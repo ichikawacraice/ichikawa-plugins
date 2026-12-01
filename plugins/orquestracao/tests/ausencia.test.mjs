@@ -1,10 +1,11 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as estado from '../lib/estado.mjs';
-import { ligar, desligar, periodo, pendente, marcarEntregue, donasLivres, isoSP } from '../lib/ausencia.mjs';
+import { ligar, desligar, periodo, pendente, marcarEntregue, donasLivres, isoSP, montarResumo, emMarkdown } from '../lib/ausencia.mjs';
 
 const arquivo = () => join(estado.raiz(), 'ausente.json');
 const DIA = 24 * 3600 * 1000;
@@ -100,4 +101,80 @@ test('donas livres: a entrega mais recente vem primeiro', () => {
   item('p', 'F2', { sessao: 'local_b', etapa: 'feito', entrega: { em: '2026-12-01T13:00:00Z' } });
   assert.deepEqual(donasLivres('p').map((d) => d.sessao), ['local_b', 'local_a']);
   assert.equal(donasLivres('p')[0].ultimaEntrega, '2026-12-01T13:00:00Z');
+});
+
+// ---- resumo ----
+const DESDE = '2026-12-01T00:00:00Z';
+const ATE = '2026-12-01T12:00:00Z';
+const DENTRO = '2026-12-01T06:00:00Z';
+const ANTES = '2026-11-30T10:00:00Z';
+const semGit = () => mkdtempSync(join(tmpdir(), 'ausencia-sem-git-'));
+
+function itemEm(projeto, id, campos, criadoEm = ANTES) {
+  const r = estado.criar('itens', projeto, { titulo: id, ...campos }, new Date(criadoEm));
+  assert.equal(r.id, id);
+}
+
+test('resumo separa entregue, andou, parado e sem dona', () => {
+  itemEm('p', 'F1', { sessao: 'local_a', etapa: 'feito', historico: [{ etapa: 'execucao', em: ANTES }, { etapa: 'feito', em: DENTRO }],
+    entrega: { desfecho: 'feito', resultado: 'ok', proximos: 'nada', em: DENTRO } });
+  itemEm('p', 'F2', { sessao: 'local_b', etapa: 'execucao', historico: [{ etapa: 'planejamento', em: ANTES }, { etapa: 'execucao', em: DENTRO }] });
+  itemEm('p', 'F3', { sessao: 'local_c', etapa: 'execucao', historico: [{ etapa: 'execucao', em: ANTES }] });
+  itemEm('p', 'F4', { etapa: 'planejamento', historico: [{ etapa: 'planejamento', em: ANTES }] });
+  itemEm('p', 'F5', { sessao: 'local_d', etapa: 'execucao', historico: [{ etapa: 'execucao', em: ANTES }] });
+  estado.criar('perguntas', 'p', { titulo: 'qual?', item: 'F3', estado: 'aberta' }, new Date(DENTRO));
+  estado.criar('perguntas', 'p', { titulo: 'velha', item: 'F5', estado: 'respondida', respondidaEm: ANTES }, new Date(ANTES));
+  estado.criar('perguntas', 'p', { titulo: 'antiga ainda aberta', estado: 'aberta' }, new Date(ANTES));
+  const r = montarResumo({ projeto: 'p', desde: DESDE, ate: ATE, repo: semGit() });
+  assert.deepEqual(r.entregues.map((x) => x.id), ['F1']);
+  assert.equal(r.entregues[0].resultado, 'ok');
+  assert.deepEqual(r.andaram, [{ id: 'F2', titulo: 'F2', de: 'planejamento', para: 'execucao' }]);
+  assert.deepEqual(r.parados.map((x) => [x.id, x.motivo]), [['F5', 'sem movimento'], ['F3', `pergunta aberta ${estado.rotulo('p', 'Q1')}`]]);
+  assert.deepEqual(r.semDona, [{ id: 'F4', titulo: 'F4' }]);
+  assert.deepEqual(r.perguntas.abertas.map((q) => q.titulo).sort(), ['antiga ainda aberta', 'qual?']);
+  assert.equal(r.perguntas.respondidas.length, 0);
+});
+
+test('resumo acha a sessão reaproveitada', () => {
+  itemEm('p', 'F1', { sessao: 'local_a', etapa: 'feito', entrega: { em: ANTES } });
+  itemEm('p', 'F2', { sessao: 'local_a', etapa: 'planejamento', historico: [{ etapa: 'planejamento', em: DENTRO }] }, DENTRO);
+  const r = montarResumo({ projeto: 'p', desde: DESDE, ate: ATE, repo: semGit() });
+  assert.deepEqual(r.reaproveitadas, [{ sessao: 'local_a', de: ['F1'], para: 'F2' }]);
+});
+
+test('resumo sem git não lança', () => {
+  const r = montarResumo({ projeto: 'p', desde: DESDE, ate: ATE, repo: semGit() });
+  assert.deepEqual(r.tronco, []);
+  assert.equal(r.avisos.length, 1);
+});
+
+test('resumo lê o tronco do repositório', () => {
+  const base = mkdtempSync(join(tmpdir(), 'ausencia-git-'));
+  const remoto = join(base, 'remoto.git');
+  const repo = join(base, 'repo');
+  mkdirSync(repo);
+  const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+    cwd, stdio: 'pipe', env: { ...process.env, GIT_AUTHOR_DATE: DENTRO, GIT_COMMITTER_DATE: DENTRO },
+  });
+  git(base, 'init', '--bare', '-q', remoto);
+  git(repo, 'init', '-q', '-b', 'develop');
+  writeFileSync(join(repo, 'a.txt'), 'x');
+  git(repo, 'add', '.');
+  git(repo, 'commit', '-q', '-m', 'feat: x (#5)');
+  git(repo, 'remote', 'add', 'origin', remoto);
+  git(repo, 'push', '-q', 'origin', 'develop');
+  const r = montarResumo({ projeto: 'p', desde: DESDE, ate: ATE, repo });
+  assert.deepEqual(r.avisos, []);
+  assert.equal(r.tronco.length, 1);
+  assert.equal(r.tronco[0].pr, 5);
+  assert.equal(r.tronco[0].titulo, 'feat: x (#5)');
+});
+
+test('markdown mostra o período em SP e diz nada quando não pede você', () => {
+  const r = montarResumo({ projeto: 'p', desde: '2026-12-01T00:00:00Z', ate: '2026-12-01T10:30:00Z', repo: semGit() });
+  const md = emMarkdown(r);
+  assert.match(md, /^## Enquanto você esteve fora — p/);
+  assert.match(md, /21:00/);
+  assert.match(md, /Pede você/);
+  assert.match(md, /nada/);
 });
