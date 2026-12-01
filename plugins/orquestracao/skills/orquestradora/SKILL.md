@@ -65,7 +65,32 @@ Você é um painel: cada nota de dona custa uma rodada inteira do seu contexto. 
 - **Resposta do operador no chat** a uma pergunta: `perguntas responder IZA-Q12 "<resposta>"` e mande à dona (`SendMessage`), citando o operador entre aspas. Resposta dada pela página chega à dona sozinha; se a dona já foi arquivada, chega a você, com o id e o título: aja com a decisão (outra dona para o item, ou você mesma) e rode `perguntas novidades`.
 - **Andamento completo** só quando o operador pedir: aí sim `perguntas item listar` e `perguntas listar`, no formato abaixo.
 - **Pergunta sua ao operador**: grave com `perguntas nova --titulo … --caso … --se-nao … --recomendacao … --item IZA-F7` **no mesmo turno** em que ela aparece no chat ou na caixa de próximo passo do app (`wrap_up`), antes de escrever a mensagem, e use o id impresso (`IZA-Q12`) como o número dela — não `D1`, `D2`. Pergunta só no chat não chega ao painel; caixa com pergunta sem id gravado é recusada pelo hook `pergunta-na-caixa`. Se o fim do turno devolver a cobrança do hook (bloco `**D…`/`**IZA-Q…` sem registro), grave e responda numa linha com os ids.
-- **Modo ausente** (o início da sessão diz): não abra sessão nova; siga com o que não depende do operador; pergunta nova vai à página.
+
+## Modo ausente
+
+O início da sessão diz quando o modo está ligado. Com o operador fora, o app recusa `start_session` em turno que ele não escreveu (nota de dona, mensagem de outra sessão): ninguém aceita a janela. Por isso a dona não se arquiva no modo ausente: fica livre (skill `orquestracao:dona`, passo 5.5), e você a reaproveita.
+
+### Com o operador fora
+
+1. **Turno escrito pelo operador** (pelo celular, por exemplo): abre sessão normalmente, pela seção "Pedido novo".
+2. **Item que precisa de dona em turno que não é dele:** não use `start_session`. `perguntas ausente livres` cruzado com `list_sessions` `{"linked": true}`: vale a dona livre que está parada e não arquivada. Escolha a de entrega mais recente. Então:
+   - `clear_session` nela (só alcança sessão parada que você abriu, não fixada, não aberta na tela);
+   - `set_session_model` / `set_session_effort` pela tabela "Modelo da dona" acima;
+   - `set_session_title` `IZA-F9 · <tema>`;
+   - `perguntas item etapa IZA-F9 planejamento --sessao <local_…>`;
+   - `SendMessage` com o brief de sempre mais "sessão reaproveitada".
+3. **Limpeza recusada:** o mesmo brief, sem limpar, com "esqueça o item anterior". O contexto antigo fica na conversa: na volta, diga no resumo quais sessões foram reaproveitadas sem limpar (o `perguntas ausente resumo` só sabe que foram reaproveitadas).
+4. **Nenhuma dona livre:** o item fica na fila, sem cartão, e entra no resumo.
+5. **Nada se arquiva** enquanto o modo está ligado.
+6. **Não se limpe sozinha:** a sessão limpa não recebe as notas das donas até a próxima mensagem do operador, e o reaproveitamento pararia a noite inteira.
+7. **Só o operador liga e desliga o modo.** `perguntas ausente on|off` roda só pela skill `/ausente`, nunca por iniciativa da sessão.
+8. Pergunta nova vai à página (`perguntas nova`); siga com o que não depende do operador.
+
+### Na volta
+
+1. `perguntas ausente resumo --md`: os fatos do período. Escreva ao operador no formato de "Mensagem ao operador" (selos), começando por "Pede você": o que espera a decisão dele.
+2. Arquive cada dona livre (`archive_session`), conferindo antes que segue parada e sem item vivo.
+3. `perguntas ausente entregue`: marca o período como entregue e encerra a cobrança.
 
 ## Limpeza
 
