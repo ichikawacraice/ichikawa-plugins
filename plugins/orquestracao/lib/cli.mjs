@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import * as estado from './estado.mjs';
 import { gravarPassagem } from '../hooks/comum.mjs';
+import * as ausencia from './ausencia.mjs';
 import { abrirPagina, arquivarTudo, servir, PORTA_PADRAO } from './pagina.mjs';
 
 const ETAPAS = new Set(['planejamento', 'execucao', 'revisao', 'pr', 'feito', 'parado', 'descartado']);
@@ -32,6 +33,10 @@ const AJUDA = `perguntas — perguntas ao operador e itens do projeto
   perguntas passar-papel --sessao-id ID     logo antes do /clear: a próxima sessão nesta pasta herda o papel
   perguntas sigla [SIG] [--todas]           a sigla do projeto (IZA em IZA-F3); com SIG, troca; --todas lista todas
   perguntas arquivar                        move para arquivo/ os itens entregues há mais de 30 dias (não apaga)
+  perguntas ausente [on|off]                o modo ausente: estado, liga ou desliga (por: chat)
+  perguntas ausente livres [--json]         as donas livres (sessões sem item vivo) e os itens que entregaram
+  perguntas ausente resumo [--md] [--desde ISO --ate ISO]   o que aconteceu no período pendente (ou no informado)
+  perguntas ausente entregue                marca o resumo pendente como entregue
   perguntas pagina [--abrir | --subir] [--porta ${PORTA_PADRAO}]
 
 Ids: F7 ou ICH-F7, Q12 ou ICH-Q12. Com a sigla e sem --projeto, a sigla escolhe o projeto.
@@ -45,6 +50,7 @@ const OPCOES = {
   desfecho: { type: 'string' }, resultado: { type: 'string' }, medido: { type: 'string' },
   'nao-medido': { type: 'string' }, proximo: { type: 'string', multiple: true }, 'sessao-id': { type: 'string' },
   feito: { type: 'string' }, falta: { type: 'string' },
+  md: { type: 'boolean' }, desde: { type: 'string' }, ate: { type: 'string' },
 };
 
 const PAPEIS = new Set(['orquestradora', 'nenhum']);
@@ -235,6 +241,48 @@ function cmdItem(args, v, projeto, out) {
   return null;
 }
 
+const horaDe = (iso) => `${ausencia.horaSP(iso)} (SP)`;
+
+function cmdAusente(args, v, projeto, out) {
+  const [acao] = args;
+  if (!acao) {
+    const a = estado.lerAusente();
+    const p = ausencia.pendente(projeto);
+    const resumo = p ? ` · resumo pendente de ${horaDe(p.desde)} → ${horaDe(p.ate)}` : '';
+    out(`${a ? `ligado desde ${horaDe(a.desde)}` : 'desligado'}${resumo}`);
+    return 0;
+  }
+  if (acao === 'on') {
+    out(`ligado desde ${horaDe(ausencia.ligar({ por: 'chat' }).desde)}`);
+    return 0;
+  }
+  if (acao === 'off') {
+    out(ausencia.desligar({ por: 'chat' }) ? 'desligado' : 'já estava desligado');
+    return 0;
+  }
+  if (acao === 'livres') {
+    const livres = ausencia.donasLivres(projeto);
+    out(v.json ? JSON.stringify(livres, null, 2) : (livres.map((d) => `${d.sessao} · ${d.itens.map((i) => estado.rotulo(projeto, i)).join(', ')}`).join('\n') || 'nenhuma dona livre'));
+    return 0;
+  }
+  if (acao === 'resumo') {
+    const informado = v.desde && v.ate ? { desde: v.desde, ate: v.ate } : null;
+    const p = informado ?? ausencia.pendente(projeto) ?? ausencia.periodo();
+    if (!p) throw new Error('sem período: passe --desde e --ate');
+    const resumo = ausencia.montarResumo({ projeto, desde: p.desde, ate: p.ate, repo: process.cwd() });
+    out(v.md ? ausencia.emMarkdown(resumo) : JSON.stringify(resumo, null, 2));
+    return 0;
+  }
+  if (acao === 'entregue') {
+    const p = ausencia.pendente(projeto);
+    if (!p) { out('nada pendente'); return 0; }
+    ausencia.marcarEntregue(projeto, p);
+    out(`resumo entregue: ${p.desde} → ${p.ate}`);
+    return 0;
+  }
+  return null;
+}
+
 export async function main(argv, out = (s) => process.stdout.write(`${s}\n`)) {
   const { values: v, positionals } = parseArgs({ args: argv, options: OPCOES, allowPositionals: true, strict: true });
   const [cmd, ...args] = positionals;
@@ -253,6 +301,7 @@ export async function main(argv, out = (s) => process.stdout.write(`${s}\n`)) {
     return 0;
   }
   if (cmd === 'item') return cmdItem(args, v, projeto, out) ?? (out(AJUDA), 1);
+  if (cmd === 'ausente') return cmdAusente(args, v, projeto, out) ?? (out(AJUDA), 1);
   if (cmd === 'pagina') {
     const porta = Number(v.porta || PORTA_PADRAO);
     if (v.abrir || v.subir) { out(await abrirPagina(porta, { navegador: Boolean(v.abrir) })); return 0; }

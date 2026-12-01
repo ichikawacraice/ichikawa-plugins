@@ -165,7 +165,7 @@ export function montarResumo({ projeto, desde, ate, repo = process.cwd(), branch
 }
 
 const sp = (iso) => new Date(Date.parse(iso) - SP_OFFSET_MS).toISOString();
-const horaSP = (iso) => sp(iso).slice(11, 16);
+export const horaSP = (iso) => sp(iso).slice(11, 16);
 const diaSP = (iso) => `${sp(iso).slice(8, 10)}/${sp(iso).slice(5, 7)}`;
 
 export function emMarkdown(r) {
