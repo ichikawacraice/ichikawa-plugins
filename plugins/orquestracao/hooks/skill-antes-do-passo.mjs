@@ -35,31 +35,34 @@ const mensagensDoCommit = (cmd) => {
 
 export const ehCommitFix = (cmd) => COMMIT.test(cmd) && mensagensDoCommit(cmd).some((m) => TIPO_FIX.test(m ?? ''));
 
+/** `chamadas`: o conjunto, ou uma função que o lê — só chamada quando o passo interessa (o transcrito pode ter dezenas de MB). */
 export function decidir(entrada, chamadas) {
   if (entrada.agent_id) return null;
   const i = entrada.tool_input ?? {};
+  let lidas = typeof chamadas === 'function' ? null : chamadas;
+  const tem = (nome) => { lidas ??= chamadas(); return lidas.has(nome); };
 
   if (entrada.tool_name === 'Write') {
     const p = caminhoDe(entrada);
     if (!PLANO.test(p) || existsSync(p)) return null;
-    if (!chamadas.has('planejar')) {
+    if (!tem('planejar')) {
       return 'plano novo sem a skill `planejar` chamada nesta sessão. Chame `orquestracao:planejar` pela ferramenta Skill e escreva o plano pelo roteiro dela; o resumo das regras não substitui.';
     }
-    if (!chamadas.has('brainstorming') && !TEM_DESENHO.test(String(i.content ?? ''))) {
+    if (!tem('brainstorming') && !TEM_DESENHO.test(String(i.content ?? ''))) {
       return 'plano novo sem desenho. Chame `orquestracao:brainstorming` pela ferramenta Skill e ponha a seção `## Desenho` no plano; se o pedido já decide tudo, escreva a linha `Desenho: dispensado — <motivo>`.';
     }
     return null;
   }
 
   if (entrada.tool_name === 'Agent' || entrada.tool_name === 'Task') {
-    if (i.subagent_type === 'orquestracao:executor' && !chamadas.has('executar-plano')) {
+    if (i.subagent_type === 'orquestracao:executor' && !tem('executar-plano')) {
       return 'executor lançado sem a skill `executar-plano` chamada nesta sessão. Chame `orquestracao:executar-plano` pela ferramenta Skill e lance o executor pelo roteiro dela.';
     }
     return null;
   }
 
   if (entrada.tool_name === 'Bash' && ehCommitFix(String(i.command ?? ''))) {
-    if (!chamadas.has('depurar') && !chamadas.has('receber-revisao')) {
+    if (!tem('depurar') && !tem('receber-revisao')) {
       return 'commit `fix` sem a skill `depurar` chamada nesta sessão. Chame `orquestracao:depurar` pela ferramenta Skill e confirme a causa antes do conserto (conserto de achado de revisão: `orquestracao:receber-revisao`).';
     }
   }
@@ -72,7 +75,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (!entrada.transcript_path || entrada.agent_id) return;
     const t = entrada.transcript_path;
     if (!existsSync(t)) return;
-    const motivo = decidir(entrada, skillsChamadas(t));
+    const motivo = decidir(entrada, () => skillsChamadas(t));
     if (motivo) responder('deny', motivo);
   });
 }

@@ -83,3 +83,14 @@ test('entrada com agent_id passa', () => {
   assert.equal(decidir({ ...agente('orquestracao:executor'), agent_id: 'a1' }, S()), null);
   assert.equal(decidir({ ...bash('git commit -m "fix: x"'), agent_id: 'a1' }, S()), null);
 });
+
+test('não lê o transcrito quando o passo não interessa', async () => {
+  const { decidir } = await import('../hooks/skill-antes-do-passo.mjs');
+  let leituras = 0;
+  const ler = () => { leituras += 1; return new Set(); };
+  decidir({ tool_name: 'Bash', tool_input: { command: 'ls -la' } }, ler);
+  decidir({ tool_name: 'Write', tool_input: { file_path: '/tmp/x/src/a.ts', content: '' } }, ler);
+  assert.equal(leituras, 0);
+  assert.match(decidir({ tool_name: 'Bash', tool_input: { command: 'git commit -m "fix: x"' } }, ler), /depurar/);
+  assert.equal(leituras, 1);
+});
