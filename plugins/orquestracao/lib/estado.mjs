@@ -26,12 +26,12 @@ const PREFIXO = { perguntas: 'Q', itens: 'F' };
 
 export const pastaDe = (colecao, projeto) => join(raiz(), colecao, projeto);
 
-function lerJson(caminho) {
+export function lerJson(caminho) {
   try { return JSON.parse(readFileSync(caminho, 'utf8')); } catch { return null; }
 }
 
 /** Grava por cima sem deixar arquivo pela metade: escreve ao lado e renomeia. */
-function gravarJson(caminho, valor) {
+export function gravarJson(caminho, valor) {
   mkdirSync(dirname(caminho), { recursive: true });
   const temp = `${caminho}.${process.pid}.tmp`;
   writeFileSync(temp, `${JSON.stringify(valor, null, 2)}\n`);
