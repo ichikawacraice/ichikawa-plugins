@@ -119,3 +119,4 @@ Onda 1: Tarefas 1, 2 · Onda 2: Tarefa 3
 - Decisão: a regex de pedido novo inclui "quero" — a própria skill `brainstorming` lista "quero que…" como gatilho — custo: lembrete a mais em pedido pequeno.
 - Tarefa 3: feita (onda 2, commit 39b8f92, node --test plugins/orquestracao/tests/*.test.mjs → 200/200)
 - Conferido à mão: contra o transcrito desta sessão, `skillsChamadas` acha `brainstorming planejar executar-plano ausente` e não acha `depurar` (só citado em texto); o executor passa.
+- Autorrevisão: o hook lia o transcrito inteiro em todo Write e Bash; passou a ler sob demanda (commit 788d514, teste novo, 201/201).
