@@ -77,11 +77,11 @@ Sem typecheck no repositório.
 
 Manual, pela sessão que coordena (o executor não tem as ferramentas do app). O `defaultMode` desta máquina é `auto`: o classificador decide cada `clear_session` e `archive_session`.
 
-- [ ] **Passo 1:** no turno do operador, `start_session` (`user_asked`, `fresh`, worktree, Haiku, título `ICH-teste · reaproveitar`) com o brief "responda OK e termine".
-- [ ] **Passo 2:** no turno acordado pela nota dela (`<side-sessions-event>`, não é turno do operador): `clear_session` nela; `set_session_model` para Sonnet; `set_session_title`; `SendMessage` "diga o seu modelo e se lembra do brief anterior, e termine".
-- [ ] **Passo 3:** anotar em "Medição": cada chamada passou ou foi recusada (texto da recusa), se a mensagem iniciou o turno, se a sessão limpa recebeu as regras do kit (início da sessão) e esqueceu o brief.
-- [ ] **Passo 4:** arquivar a sessão de teste.
-- [ ] **Passo 5:** se o `clear_session` for recusado fora do turno do operador, a Tarefa 6 troca o caminho principal para a abordagem B (brief sem limpar) e o resumo avisa o operador. Isso não muda as Tarefas 1–5.
+- [x] **Passo 1:** no turno do operador, `start_session` (`user_asked`, `fresh`, worktree, Haiku, título `ICH-teste · reaproveitar`) com o brief "responda OK e termine".
+- [x] **Passo 2:** no turno acordado pela nota dela (`<side-sessions-event>`, não é turno do operador): `clear_session` nela; `set_session_model` para Sonnet; `set_session_title`; `SendMessage` "diga o seu modelo e se lembra do brief anterior, e termine".
+- [x] **Passo 3:** anotar em "Medição": cada chamada passou ou foi recusada (texto da recusa), se a mensagem iniciou o turno, se a sessão limpa recebeu as regras do kit (início da sessão) e esqueceu o brief.
+- [x] **Passo 4:** arquivar a sessão de teste.
+- [x] **Passo 5:** se o `clear_session` for recusado fora do turno do operador, a Tarefa 6 troca o caminho principal para a abordagem B (brief sem limpar) e o resumo avisa o operador. Isso não muda as Tarefas 1–5.
 
 ### Tarefa 1: período e donas livres
 
@@ -244,7 +244,13 @@ Conteúdo fixado:
 
 ## Medição
 
-(Tarefa 0 preenche.)
+Medido em 01/12/2026, sessão de teste ICH-F55 (Haiku), em turnos acordados pela nota dela (`<side-sessions-event>`, não do operador):
+
+- `start_session` num turno submetido pela barra (resposta da página) foi **recusado**: "Start sessions only on the user's own words". A sessão saiu como card (`own_initiative`) e o operador a iniciou.
+- `clear_session`: **passou**. A primeira chamada voltou sem veredito do classificador do modo `auto` (um hook acrescenta o rótulo `session` ao input); repetida com o input devolvido, limpou.
+- `set_session_model` para Sonnet: **passou** sem pergunta.
+- `SendMessage`: **entregue e iniciou o turno**; a sessão respondeu o eco já em `claude-sonnet-5-5`.
+- Conclusão: o caminho A (limpar e reaproveitar) vale; o B segue só como reserva. A pegadinha do `clear_session` entrou na skill da orquestradora.
 
 ## Andamento
 - Decisão: Tarefa 0 adiada para o próximo turno do operador — o turno que mandou executar veio pela página (mensagem de outra sessão), e nele o app recusa start_session — não bloqueia 1–5, só a 6.
@@ -260,4 +266,4 @@ Conteúdo fixado:
 - Tarefa 6: feita (onda 4, commit 4a15274, node --test plugins/orquestracao/tests/*.test.mjs → 170/170)
 - Tarefa 7: feita (onda 4, commit 259b108, mesmo comando → 170/170)
 - Gate inteiro: orquestracao 170/170, design-wicomm 121/121, contas 257+1/0 falhas, barra 78/78.
-- Tarefa 0: pendente — precisa de um turno do operador (start_session da sessão de teste).
+- Tarefa 0: feita (ICH-F55, 01/12/2026): clear_session, set_session_model e SendMessage passaram fora do turno do operador; caminho A confirmado (ver "Medição").
