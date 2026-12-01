@@ -300,9 +300,15 @@ test('ausente: o clique liga gravando o contrato, e o seguinte desliga', async (
   expect(JSON.parse(m.arquivos.get(`${ICH}/ausente.json`) as string)).toEqual({ ligado: true, desde: '2026-11-13T21:15:00-03:00', por: 'barra' })
   ui = await montar($, 'desktop')
   expect(await textos(ui)).toMatch(/Estou de volta/)
+  await m.relogio.advance(3_600_000)
   await ui.press({ key: 'ausente' })
   await ui.unmount()
-  expect(JSON.parse(m.arquivos.get(`${ICH}/ausente.json`) as string).ligado).toBe(false)
+  expect(JSON.parse(m.arquivos.get(`${ICH}/ausente.json`) as string)).toEqual({
+    ligado: false,
+    desde: '2026-11-13T21:15:00-03:00',
+    ate: '2026-11-13T22:15:00-03:00',
+    por: 'barra',
+  })
   ui = await montar($, 'terminal')
   expect(await textos(ui)).toMatch(/Ficar ausente/)
   await ui.unmount()

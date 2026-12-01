@@ -43,9 +43,19 @@ export function lerAusente(texto: string | null): Ausente {
   return { ligado: o.ligado === true, ...(typeof o.desde === 'string' ? { desde: o.desde } : {}) }
 }
 
-/** O que a barra grava ao trocar o modo: `desde` é o momento da troca. */
-export const textoDoAusente = (ligado: boolean, agora: number): string =>
-  `${JSON.stringify({ ligado, desde: isoSaoPaulo(agora), por: 'barra' }, null, 2)}\n`
+/**
+ * O que a barra grava ao trocar o modo. Ligar: `desde` é a hora do clique. Desligar: guarda o `desde` do ligar
+ * (do `anterior`) e põe `ate` na hora do clique; sem `anterior` ligado com `desde`, não há período a guardar.
+ */
+export function textoDoAusente(ligado: boolean, agora: number, anterior?: Ausente): string {
+  const hora = isoSaoPaulo(agora)
+  const conteudo = ligado
+    ? { ligado, desde: hora, por: 'barra' }
+    : anterior?.ligado && anterior.desde
+      ? { ligado, desde: anterior.desde, ate: hora, por: 'barra' }
+      : { ligado, por: 'barra' }
+  return `${JSON.stringify(conteudo, null, 2)}\n`
+}
 
 // ---- tema.json ----
 

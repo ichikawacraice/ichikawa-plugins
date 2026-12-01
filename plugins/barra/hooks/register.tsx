@@ -148,8 +148,9 @@ export async function alternarAusente($: EngineInterface): Promise<void> {
   geracaoAusente++
   try {
     const agora = await $.clock.now()
-    await $.fs.write(`${await pastaIchikawa($)}/ausente.json`, textoDoAusente(ligando, agora))
-    await update($, ausente, () => lerAusente(textoDoAusente(ligando, agora)))
+    const texto = textoDoAusente(ligando, agora, antes ?? undefined)
+    await $.fs.write(`${await pastaIchikawa($)}/ausente.json`, texto)
+    await update($, ausente, () => lerAusente(texto))
     $.ui.toast(ligando ? 'Modo ausente ligado.' : 'Modo ausente desligado.')
   } catch (err) {
     $.ui.toast(`Não consegui ${ligando ? 'ligar' : 'desligar'} o modo ausente (${mensagem(err)}).`)

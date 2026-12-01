@@ -1,5 +1,5 @@
 /** O modo ausente como `ausente.json` o diz (contrato em docs/contratos.md). */
-export type Ausente = { ligado: boolean; desde?: string }
+export type Ausente = { ligado: boolean; desde?: string; ate?: string }
 
 /** A escolha do botão de tema, como `tema.json` a diz (contrato em docs/contratos.md). */
 export type EscolhaDeTema = 'claro' | 'escuro'
