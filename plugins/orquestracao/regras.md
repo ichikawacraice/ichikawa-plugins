@@ -5,6 +5,7 @@
 **Branches.** `develop` é o tronco de trabalho: branch nasce de `origin/develop`, PR volta para `develop`, por squash. `main` é produção e só recebe release (avanço rápido da `develop`, skill `orquestracao:release`); o push na `main` dispara o deploy. Projeto sem `develop`: o tronco é a `main`.
 
 **Qualidade sem gargalo.**
+- **Skill é chamada, não lembrada.** Passo que cita `orquestracao:<skill>` começa chamando a skill pela ferramenta Skill; o resumo aqui não substitui o roteiro dela. Pedido novo ou vago → `brainstorming`; bug → `depurar` antes de mexer; plano → `planejar`; executor → `executar-plano`; comportamento novo → `tdd`; "pronto" → `verificar-antes-de-concluir`. Hooks recusam o plano novo sem `planejar`, o executor sem `executar-plano` e o commit `fix` sem `depurar`.
 - Planeje antes de mexer (`orquestracao:planejar`); teste antes do código quando o comportamento muda (`orquestracao:tdd`).
 - Rode **só os testes afetados** e o typecheck; a suíte inteira é do gate do release (CI ou local, conforme o projeto). Os comandos estão no `CLAUDE.md` do projeto; sem eles, ou com teste lento ou instável, `orquestracao:testes-enxutos`.
 - Teste é custo: um por comportamento visível, nada que o typecheck já pegue, espera por evento e nunca por relógio, subprocesso com `timeout`.

@@ -188,13 +188,15 @@ perguntas ausente [on | off | livres [--json] | resumo [--md] [--desde ISO --ate
 
 ### Hooks
 
-A maioria avisa ou pergunta antes. Seguram: o laço de espera sem prazo, a mensagem com segredo para outra sessão, a sessão nova sem o código do item ou sem o modelo escolhido, a caixa com pergunta sem a pergunta gravada e o fim de turno com bloco de decisão sem registro (devolvido uma vez).
+A maioria avisa ou pergunta antes. Seguram: o laço de espera sem prazo, a mensagem com segredo para outra sessão, a sessão nova sem o código do item ou sem o modelo escolhido, o plano novo sem a skill `planejar`, o executor sem a `executar-plano`, o commit `fix` sem a `depurar`, a caixa com pergunta sem a pergunta gravada e o fim de turno com bloco de decisão sem registro (devolvido uma vez).
 
 | Quando | Hook | O que faz |
 |---|---|---|
 | Início da sessão | `inicio` | Injeta as regras do kit, o papel herdado com a skill dele inteira (também depois de compactar ou reiniciar, para a orquestradora não perder os selos), o modo ausente (com ele ligado, a dona que termina fica livre em vez de se arquivar) e as respostas do Painel ainda não lidas. Em projeto com script de teste cujo `CLAUDE.md` não declara o comando de testes afetados, lembra a sessão de seguir o Diagnóstico de `testes-enxutos`. |
 | Início da sessão | `prioridade-de-fundo` | No Mac, baixa a prioridade da sessão do Claude Code (`renice 10`): build, teste e servidor que ela abrir herdam, e a tela e o teclado passam na frente com muitas sessões. Não usa `taskpolicy -b`, que prende nos núcleos de eficiência e deixou o teste 170× mais lento. `ICHIKAWA_PRIORIDADE_NORMAL=1` desliga. |
 | Ao enviar o prompt | `ausencia-na-volta` | Na sessão da orquestradora, com resumo de ausência pendente (modo desligado há até 7 dias, sem a marca do projeto em `ausencias/`), lembra de entregar o resumo, arquivar as donas livres e marcar como entregue (`perguntas ausente entregue`). |
+| Ao enviar o prompt | `skill-no-pedido` | Pedido com cara de bug lembra `orquestracao:depurar`; pedido de coisa nova ou vaga lembra `orquestracao:brainstorming`. Só lembra. |
+| Antes de editar, rodar Bash ou lançar agente | `skill-antes-do-passo` | Recusa o passo sem a skill chamada na sessão: plano novo em `docs/planos/` sem `planejar` (e sem `## Desenho`, sem `brainstorming` e sem a linha `Desenho: dispensado — <motivo>`), `orquestracao:executor` sem `executar-plano` e `git commit` de tipo `fix` sem `depurar` (ou `receber-revisao`). Medido em 01/12/2026: só 6 de 314 planos e 11 de 172 executores passavam pela skill. |
 | Antes de editar | `orquestradora-nao-edita` | A orquestradora não escreve código de produto: pergunta antes. |
 | Antes de editar | `config-protegida` | Mexer em configuração de lint, formatador ou tipos pergunta antes (o certo é consertar o código). |
 | Antes de editar ou rodar Bash | `segredo-em-arquivo` | Pergunta antes de gravar segredo de verdade em arquivo e antes de `git add .env`. Nomeia o padrão, nunca o valor. |

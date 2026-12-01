@@ -17,23 +17,23 @@ Você leva o item do plano ao merge na `develop`, sozinha. Sem fila, sem gate co
 
 ## 2. Planejar
 
-`orquestracao:planejar` → `docs/planos/AAAA-MM-DD-slug.md`, com o critério de pronto do brief e `Risco: sim/não` por tarefa. Pedido de uma ou duas edições óbvias dispensa plano escrito. Decisão de arquitetura → `orquestracao:adr`. Não espere aprovação do plano, salvo decisão nova de risco: aí é pergunta (passo 6).
+Chame `orquestracao:planejar` (ferramenta Skill) e escreva por ela o `docs/planos/AAAA-MM-DD-slug.md`, com o critério de pronto do brief e `Risco: sim/não` por tarefa. Pedido de uma ou duas edições óbvias dispensa plano escrito. Decisão de arquitetura: chame `orquestracao:adr`. Não espere aprovação do plano, salvo decisão nova de risco: aí é pergunta (passo 6).
 
 ## 3. Executar
 
-`perguntas item etapa IZA-F7 execucao --feito "plano escrito" --falta "…"`. **A cada etapa, conte o que já está feito e o que falta** (`--feito`, `--falta`, frases curtas de quem está de fora): o operador lê isso no cartão da sessão no Painel, junto com o tempo de cada etapa. No meio de uma etapa longa, atualize sem mudar de etapa: `perguntas item andamento IZA-F7 --feito "…" --falta "…"`. Mais que poucas edições → `orquestracao:executar-plano` (o `orquestracao:executor` escreve, você confere). Bug → `orquestracao:depurar` antes de mexer. Comportamento novo → `orquestracao:tdd`.
+`perguntas item etapa IZA-F7 execucao --feito "plano escrito" --falta "…"`. **A cada etapa, conte o que já está feito e o que falta** (`--feito`, `--falta`, frases curtas de quem está de fora): o operador lê isso no cartão da sessão no Painel, junto com o tempo de cada etapa. No meio de uma etapa longa, atualize sem mudar de etapa: `perguntas item andamento IZA-F7 --feito "…" --falta "…"`. Mais que poucas edições: chame `orquestracao:executar-plano` (ferramenta Skill) (o `orquestracao:executor` escreve, você confere). Bug: chame `orquestracao:depurar` antes de mexer. Comportamento novo: chame `orquestracao:tdd`. O resumo de uma linha aqui não substitui o roteiro da skill: os hooks recusam o plano sem `planejar`, o executor sem `executar-plano` e o commit `fix` sem `depurar`.
 
 **Esperar sempre com prazo.** Para esperar um fundo que você lançou, não precisa de laço: o app avisa quando ele termina. Para esperar outra coisa (arquivo, porta, build alheio), o Monitor com prazo, `timeout 600 bash -c 'until <condição>; do sleep 10; done'` ou um contador (`for i in $(seq 60); do <condição> && break; sleep 10; done`). Nunca `until`/`while … sleep` sem limite: se a condição nunca vira (aspa quebrada, `grep` que acha a si mesmo no `ps`), o laço vive horas e o app recusa arquivar a sessão. O hook `laco-sem-prazo` recusa esse laço.
 
 ## 4. Conferir
 
-- `orquestracao:verificar-antes-de-concluir`: testes afetados e typecheck, saída real.
-- `orquestracao:revisar`: revisor só se o item é de risco; senão, autorrevisão. `perguntas item etapa IZA-F7 revisao --feito … --falta …` enquanto isso.
-- Tela mudou → `orquestracao:testes-de-tela`.
+- Chame `orquestracao:verificar-antes-de-concluir` (ferramenta Skill): testes afetados e typecheck, saída real.
+- Chame `orquestracao:revisar`: revisor só se o item é de risco; senão, autorrevisão. `perguntas item etapa IZA-F7 revisao --feito … --falta …` enquanto isso.
+- Tela mudou: chame `orquestracao:testes-de-tela`.
 
 ## 5. Entregar
 
-1. `orquestracao:entregar-branch` até o PR aberto para a `develop`, com o comando dos testes afetados e o fim da saída no corpo. `perguntas item etapa IZA-F7 pr --pr <N> --feito … --falta …`.
+1. Chame `orquestracao:entregar-branch` (ferramenta Skill) e siga até o PR aberto para a `develop`, com o comando dos testes afetados e o fim da saída no corpo. `perguntas item etapa IZA-F7 pr --pr <N> --feito … --falta …`.
 2. **Merge.** O operador autorizou a dona a mergear o próprio PR na `develop` por squash (D2, 13/11/2026): com o CI verde (ou sem CI na `develop`), `gh pr merge <N> --squash --delete-branch`. Conflito: `git fetch origin && git rebase origin/develop`, afetados de novo, `git push --force-with-lease`, e tente outra vez. Na `main` (projeto sem `develop`), o merge é deploy: só com o ok do operador.
 3. **Encerre os seus fundos.** Todo processo em segundo plano que você lançou e ainda roda (Bash com `run_in_background`, Monitor, servidor, laço) para antes da entrega: `TaskStop` em cada id que você lançou; o que não tem id, `kill <PID>` pelo PID que você mesma registrou ao lançar, nunca pelo nome (`pkill -f`/`killall` matam o de outras sessões). Confira que nada seu ficou vivo (`ps -o pid,etime,command -p <PIDs>` vazio). Fundo vivo faz o app recusar o arquivamento ("still has live work") e deixa a sessão aberta à toa (IZA-F624: dois laços vivos 4h28 depois do build).
 4. **Grave a entrega** antes de se arquivar, concluído ou não:

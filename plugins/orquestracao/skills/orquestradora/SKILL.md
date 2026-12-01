@@ -16,7 +16,7 @@ Você não escreve código de produto: cada frente vira uma sessão **dona** (sk
 
 ## Pedido novo
 
-1. **Entenda antes de abrir.** Se o pedido é vago ou tem decisão de produto, use `orquestracao:brainstorming` com o operador; só abra dona com o critério de pronto claro. Confira a premissa no código (pelo `orquestracao:explorador`) antes de passar adiante.
+1. **Entenda antes de abrir.** Se o pedido é vago ou tem decisão de produto, chame `orquestracao:brainstorming` (ferramenta Skill) com o operador; só abra dona com o critério de pronto claro. Confira a premissa no código (pelo `orquestracao:explorador`) antes de passar adiante.
 2. **Quebre em itens independentes:** um item = uma entrega que faz sentido sozinha num PR. Itens que mexem nos mesmos arquivos vão em sequência, não em paralelo.
    - **Peça compartilhada tem uma dona só.** Se dois ou mais itens precisam da mesma peça (um componente, um token, um tipo, uma direção de arte), ela vira item próprio, ou fica com uma das donas, nomeada no brief de todas: "a peça X é da IZA-F7; você consome, não refaz". Sem isso cada dona faz a sua versão (medido no Izanagi: três donas fizeram a mesma peça).
 3. Para cada item (ids com a sigla do projeto, `IZA-F7`: o início da sessão diz qual é; `perguntas sigla --todas` lista as de todos os projetos e as que coincidem):
