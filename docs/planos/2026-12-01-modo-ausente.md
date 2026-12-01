@@ -245,3 +245,19 @@ Conteúdo fixado:
 ## Medição
 
 (Tarefa 0 preenche.)
+
+## Andamento
+- Decisão: Tarefa 0 adiada para o próximo turno do operador — o turno que mandou executar veio pela página (mensagem de outra sessão), e nele o app recusa start_session — não bloqueia 1–5, só a 6.
+- Decisão: isoSP com fuso fixo −03:00, como a barra (a executora usou Intl) — mesmo formato nos dois gravadores — custo: nenhum enquanto SP não voltar ao horário de verão.
+- Tarefa 1: feita (onda 1, commit 78ff2df, node --test plugins/orquestracao/tests/*.test.mjs → 151/151)
+- Tarefa 4: feita (onda 1, commit 082a24b, claude plugin test plugins/barra → 78/78)
+- Decisão: "Pede você" traz toda pergunta aberta do projeto, não só as do período — quem volta precisa ver tudo o que o espera — custo: lista maior em projeto com pergunta velha esquecida.
+- Tarefa 2: feita (onda 2, commit ff5ae7c, node --test plugins/orquestracao/tests/*.test.mjs → 156/156)
+- Tarefa 3: feita (onda 3, commit c4aaf69, node --test plugins/orquestracao/tests/*.test.mjs → 166/166; perguntas ausente on/off/resumo --md rodado à mão)
+- Tarefa 5: feita (onda 3, commit 01ced46, mesmo comando → 166/166)
+- Decisão: Tarefa 6 escrita sem a Tarefa 0 — o texto já trata a recusa do clear_session na hora (brief sem limpar), então a medição só confirma — custo: se o clear_session for sempre recusado, toda reaproveitada leva o contexto antigo até ajustarmos o texto.
+- Decisão: o caminho livre da dona entrou como passo 5.5 (o plano dizia 5.4; a numeração da skill mudou com a ICH-F54).
+- Tarefa 6: feita (onda 4, commit 4a15274, node --test plugins/orquestracao/tests/*.test.mjs → 170/170)
+- Tarefa 7: feita (onda 4, commit 259b108, mesmo comando → 170/170)
+- Gate inteiro: orquestracao 170/170, design-wicomm 121/121, contas 257+1/0 falhas, barra 78/78.
+- Tarefa 0: pendente — precisa de um turno do operador (start_session da sessão de teste).
