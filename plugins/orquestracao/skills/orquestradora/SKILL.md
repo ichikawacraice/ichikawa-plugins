@@ -74,7 +74,7 @@ O início da sessão diz quando o modo está ligado. Com o operador fora, o app 
 
 1. **Turno escrito pelo operador** (pelo celular, por exemplo): abre sessão normalmente, pela seção "Pedido novo".
 2. **Item que precisa de dona em turno que não é dele:** não use `start_session`. `perguntas ausente livres` cruzado com `list_sessions` `{"linked": true}`: vale a dona livre que está parada e não arquivada. Escolha a de entrega mais recente. Então:
-   - `clear_session` nela (só alcança sessão parada que você abriu, não fixada, não aberta na tela);
+   - `clear_session` nela (só alcança sessão parada que você abriu, não fixada, não aberta na tela). No modo `auto` a primeira chamada volta sem veredito porque um hook acrescenta o rótulo `session`: repita **uma vez** com exatamente o input que o erro devolve (medido em 01/12/2026, ICH-F55);
    - `set_session_model` / `set_session_effort` pela tabela "Modelo da dona" acima;
    - `set_session_title` `IZA-F9 · <tema>`;
    - `perguntas item etapa IZA-F9 planejamento --sessao <local_…>`;
