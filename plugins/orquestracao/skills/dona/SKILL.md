@@ -22,6 +22,8 @@ Você leva o item do plano ao merge na `develop`, sozinha. Sem fila, sem gate co
 
 `perguntas item etapa IZA-F7 execucao --feito "plano escrito" --falta "…"`. **A cada etapa, conte o que já está feito e o que falta** (`--feito`, `--falta`, frases curtas de quem está de fora): o operador lê isso no cartão da sessão no Painel, junto com o tempo de cada etapa. No meio de uma etapa longa, atualize sem mudar de etapa: `perguntas item andamento IZA-F7 --feito "…" --falta "…"`. Mais que poucas edições → `orquestracao:executar-plano` (o `orquestracao:executor` escreve, você confere). Bug → `orquestracao:depurar` antes de mexer. Comportamento novo → `orquestracao:tdd`.
 
+**Esperar sempre com prazo.** Para esperar um fundo que você lançou, não precisa de laço: o app avisa quando ele termina. Para esperar outra coisa (arquivo, porta, build alheio), o Monitor com prazo, `timeout 600 bash -c 'until <condição>; do sleep 10; done'` ou um contador (`for i in $(seq 60); do <condição> && break; sleep 10; done`). Nunca `until`/`while … sleep` sem limite: se a condição nunca vira (aspa quebrada, `grep` que acha a si mesmo no `ps`), o laço vive horas e o app recusa arquivar a sessão. O hook `laco-sem-prazo` recusa esse laço.
+
 ## 4. Conferir
 
 - `orquestracao:verificar-antes-de-concluir`: testes afetados e typecheck, saída real.
@@ -32,13 +34,14 @@ Você leva o item do plano ao merge na `develop`, sozinha. Sem fila, sem gate co
 
 1. `orquestracao:entregar-branch` até o PR aberto para a `develop`, com o comando dos testes afetados e o fim da saída no corpo. `perguntas item etapa IZA-F7 pr --pr <N> --feito … --falta …`.
 2. **Merge.** O operador autorizou a dona a mergear o próprio PR na `develop` por squash (D2, 13/11/2026): com o CI verde (ou sem CI na `develop`), `gh pr merge <N> --squash --delete-branch`. Conflito: `git fetch origin && git rebase origin/develop`, afetados de novo, `git push --force-with-lease`, e tente outra vez. Na `main` (projeto sem `develop`), o merge é deploy: só com o ok do operador.
-3. **Grave a entrega** antes de se arquivar, concluído ou não:
+3. **Encerre os seus fundos.** Todo processo em segundo plano que você lançou e ainda roda (Bash com `run_in_background`, Monitor, servidor, laço) para antes da entrega: `TaskStop` em cada id que você lançou; o que não tem id, `kill <PID>` pelo PID que você mesma registrou ao lançar, nunca pelo nome (`pkill -f`/`killall` matam o de outras sessões). Confira que nada seu ficou vivo (`ps -o pid,etime,command -p <PIDs>` vazio). Fundo vivo faz o app recusar o arquivamento ("still has live work") e deixa a sessão aberta à toa (IZA-F624: dois laços vivos 4h28 depois do build).
+4. **Grave a entrega** antes de se arquivar, concluído ou não:
    ```
    perguntas item entregar IZA-F7 --desfecho entregue|parcial|parado --resultado "o que mudou para quem usa" \
      --medido "o que mediu e como" --nao-medido "o que ficou sem medir" --proximo "…" --pr <N>
    ```
    `parado` (não deu): o motivo vai no `--resultado`. Com PR aberto, o `--pr <N>` é obrigatório: é por ele que a orquestradora confere o merge.
-4. **Arquive-se** (`archive_session` com `"self"`). O arquivamento encerra a conversa no meio do turno: a nota de fim de turno **não chega** à orquestradora, que recebe só o aviso de "arquivada" e confere a entrega gravada (`perguntas item ver`) e o PR. Por isso a entrega gravada é o seu recado, não o wrap_up. Chame o `wrap_up` antes do `archive_session`, começando por `IZA-F7 entregue · PR #N mergeado` (ou `IZA-F7 parado · <motivo>`): é o que o operador lê se abrir a sessão.
+5. **Arquive-se** (`archive_session` com `"self"`). O arquivamento encerra a conversa no meio do turno: a nota de fim de turno **não chega** à orquestradora, que recebe só o aviso de "arquivada" e confere a entrega gravada (`perguntas item ver`) e o PR. Por isso a entrega gravada é o seu recado, não o wrap_up. Chame o `wrap_up` antes do `archive_session`, começando por `IZA-F7 entregue · PR #N mergeado` (ou `IZA-F7 parado · <motivo>`): é o que o operador lê se abrir a sessão.
 
 ## 6. Perguntas
 
