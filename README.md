@@ -186,7 +186,7 @@ perguntas sigla [SIG] | arquivar | pagina [--abrir | --subir] [--porta 4747]
 
 ### Hooks
 
-A maioria avisa ou pergunta antes. Seguram: a mensagem com segredo para outra sessão, a sessão nova sem o código do item ou sem o modelo escolhido, a caixa com pergunta sem a pergunta gravada e o fim de turno com bloco de decisão sem registro (devolvido uma vez).
+A maioria avisa ou pergunta antes. Seguram: o laço de espera sem prazo, a mensagem com segredo para outra sessão, a sessão nova sem o código do item ou sem o modelo escolhido, a caixa com pergunta sem a pergunta gravada e o fim de turno com bloco de decisão sem registro (devolvido uma vez).
 
 | Quando | Hook | O que faz |
 |---|---|---|
@@ -196,6 +196,7 @@ A maioria avisa ou pergunta antes. Seguram: a mensagem com segredo para outra se
 | Antes de editar | `config-protegida` | Mexer em configuração de lint, formatador ou tipos pergunta antes (o certo é consertar o código). |
 | Antes de editar ou rodar Bash | `segredo-em-arquivo` | Pergunta antes de gravar segredo de verdade em arquivo e antes de `git add .env`. Nomeia o padrão, nunca o valor. |
 | Antes de rodar Bash | `sem-no-verify` | `--no-verify` e afins perguntam antes. |
+| Antes de rodar Bash | `laco-sem-prazo` | Recusa o laço de espera sem prazo (`until`/`while … sleep` sem `timeout` por fora nem contador), que fica vivo depois de a condição falhar e impede o app de arquivar a sessão; a mensagem traz o comando com prazo. |
 | Antes de mandar mensagem a outra sessão | `segredo-sai` | Recusa a mensagem que leva segredo a outra sessão. |
 | Antes de abrir sessão | `sessao-com-codigo` | Recusa a sessão cujo título não começa pelo código do item (`IZA-F7 · `). |
 | Antes de abrir sessão | `modelo-da-dona` | Recusa o `start_session` com brief sem `model` e `effort` explícitos (sem eles a dona herda o Opus alto do settings global) ou sem a linha `Modelo:` no brief. A tabela está na skill `orquestradora`: Opus alto no item de risco, Opus médio no comum, Sonnet médio no mecânico, Haiku na ronda que só lê. |
