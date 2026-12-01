@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import * as estado from '../lib/estado.mjs';
 import { textoDoResumo } from './ausencia-na-volta.mjs';
 import { pendente } from '../lib/ausencia.mjs';
+import { lerSessoesDoApp, sessoesDaPagina } from '../lib/sessoes.mjs';
 import { herdarPapel, lerEntrada, papelDe, rodar } from './comum.mjs';
 
 const REGRAS = fileURLToPath(new URL('../regras.md', import.meta.url));
@@ -51,6 +52,29 @@ export function avisoDeTestes(cwd) {
   return 'Este projeto tem testes, mas o `CLAUDE.md` não declara o comando de testes afetados: antes de rodar a suíte inteira durante o trabalho, siga o Diagnóstico de `orquestracao:testes-enxutos` e proponha ao operador o degrau que cabe (e as linhas do `CLAUDE.md`).';
 }
 
+/**
+ * Para a orquestradora: os itens do projeto sem dona (a fila) e as donas paradas, com o comando para agir. O Painel já os
+ * mostra, mas ninguém agia (auditoria de 01/12: ESL-F209, F223, F230 e SEW-F1 parados). Com o status do app velho, só a
+ * fila: dizer que uma dona parou sem ler o app seria chute. `null` sem nada a listar.
+ */
+export function filaEParadas(projeto, agora = Date.now()) {
+  const itens = estado.listar('itens', projeto).filter((i) => !i.entrega && !estado.etapaFinal(i.etapa)).map((i) => ({ projeto, i }));
+  if (!itens.length) return null;
+  const perguntas = estado.listar('perguntas', projeto).filter((p) => p.estado === 'aberta').map((p) => ({ projeto, p }));
+  const { grupos, fresca } = sessoesDaPagina({ itens, perguntas, app: lerSessoesDoApp(estado.raiz()), projetos: [projeto], sigla: estado.sigla, agora });
+  const g = grupos.find((x) => x.projeto === projeto);
+  const sig = estado.sigla(projeto);
+  const codigo = (id) => (sig ? `${sig}-${id}` : id);
+  const fila = g?.fila ?? [];
+  const paradas = fresca ? (g?.sessoes ?? []).filter((s) => s.estado === 'parada' || s.estado === 'falta-fechar') : [];
+  if (!fila.length && !paradas.length) return null;
+  const partes = [];
+  if (fila.length) partes.push(`Fila do projeto (itens sem dona): ${fila.map((f) => `${codigo(f.item)} · ${f.titulo}`).join('; ')}. Abra a dona de cada um ou marque \`perguntas item etapa F7 descartado\`.`);
+  if (paradas.length) partes.push(`Donas paradas: ${paradas.map((s) => `${codigo(s.item)} · ${s.titulo} — ${s.motivo.replace(/\.$/, '')}`).join('; ')}. Retome (nova dona e \`perguntas item etapa F7 <etapa> --sessao local_…\`), feche (\`perguntas item entregar F7 …\`) ou descarte (\`perguntas item etapa F7 descartado\`).`);
+  else if (!fresca) partes.push('Donas paradas: sem o status do app recente (a barra grava a cada minuto), não conferidas; veja o Painel.');
+  return partes.join('\n');
+}
+
 export function contexto(entrada) {
   const partes = [readFileSync(REGRAS, 'utf8').trim()];
   if (entrada.session_id) partes.push(`ID desta sessão para \`perguntas papel\`: ${entrada.session_id}`);
@@ -73,6 +97,8 @@ export function contexto(entrada) {
   if (ausente) partes.push(`O operador está AUSENTE desde ${ausente.desde ?? '?'}: pergunte pela página (\`perguntas nova\`), não pare esperando no chat; siga com o que não depende dele. Dona que termina não se arquiva: fica livre para a orquestradora.`);
   const volta = papel === 'orquestradora' && !ausente ? pendente(projeto) : null;
   if (volta) partes.push(textoDoResumo(volta));
+  const fila = papel === 'orquestradora' ? filaEParadas(projeto) : null;
+  if (fila) partes.push(fila);
   const novas = estado.listar('perguntas', projeto).filter((p) => p.estado === 'respondida' && p.lida === false);
   if (novas.length) partes.push(`Há ${novas.length} resposta(s) dada(s) pela página e não lida(s): rode \`perguntas novidades\`.`);
   return partes.join('\n\n');
