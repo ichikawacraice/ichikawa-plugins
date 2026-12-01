@@ -5,6 +5,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as estado from '../lib/estado.mjs';
+import { textoDoResumo } from './ausencia-na-volta.mjs';
+import { pendente } from '../lib/ausencia.mjs';
 import { herdarPapel, lerEntrada, papelDe, rodar } from './comum.mjs';
 
 const REGRAS = fileURLToPath(new URL('../regras.md', import.meta.url));
@@ -68,7 +70,9 @@ export function contexto(entrada) {
   const testes = avisoDeTestes(entrada.cwd || process.cwd());
   if (testes) partes.push(testes);
   const ausente = estado.lerAusente();
-  if (ausente) partes.push(`O operador está AUSENTE desde ${ausente.desde ?? '?'}: pergunte pela página (\`perguntas nova\`), não pare esperando no chat; siga com o que não depende dele.`);
+  if (ausente) partes.push(`O operador está AUSENTE desde ${ausente.desde ?? '?'}: pergunte pela página (\`perguntas nova\`), não pare esperando no chat; siga com o que não depende dele. Dona que termina não se arquiva: fica livre para a orquestradora.`);
+  const volta = papel === 'orquestradora' && !ausente ? pendente(projeto) : null;
+  if (volta) partes.push(textoDoResumo(volta));
   const novas = estado.listar('perguntas', projeto).filter((p) => p.estado === 'respondida' && p.lida === false);
   if (novas.length) partes.push(`Há ${novas.length} resposta(s) dada(s) pela página e não lida(s): rode \`perguntas novidades\`.`);
   return partes.join('\n\n');

@@ -153,6 +153,14 @@ test('ausente: sem arquivo ou ligado != true é presente; o texto gravado segue 
   expect(JSON.parse(textoDoAusente(true, agora))).toEqual({ ligado: true, desde: '2026-11-13T21:15:00-03:00', por: 'barra' })
 })
 
+test('desligar guarda o desde do ligar e o ate', () => {
+  const agora = Date.UTC(2026, 10, 14, 1, 15)
+  const ligado = { ligado: true, desde: '2026-11-13T21:15:00-03:00' }
+  expect(JSON.parse(textoDoAusente(false, agora, ligado))).toEqual({ ligado: false, desde: '2026-11-13T21:15:00-03:00', ate: '2026-11-13T22:15:00-03:00', por: 'barra' })
+  expect(JSON.parse(textoDoAusente(false, agora))).toEqual({ ligado: false, por: 'barra' })
+  expect(JSON.parse(textoDoAusente(false, agora, { ligado: false }))).toEqual({ ligado: false, por: 'barra' })
+})
+
 test('lerPedido: tipos, sessão, texto e o prazo de 30 min', () => {
   const agora = Date.UTC(2026, 10, 14, 0, 0)
   const criadoEm = new Date(agora - 60_000).toISOString()

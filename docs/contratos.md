@@ -8,7 +8,8 @@ Tudo o que é de máquina (não de projeto) mora em `~/.claude/ichikawa/` (`$ICH
 
 | Caminho | Dono (quem grava) | Quem lê |
 |---|---|---|
-| `ausente.json` | `barra` | `orquestracao` |
+| `ausente.json` | `barra`, `orquestracao` (`perguntas ausente on\|off`) | `orquestracao` (início da sessão, Painel, hook `ausencia-na-volta`, `perguntas ausente`) |
+| `ausencias/<projeto>/<desde>.json` | `orquestracao` (`perguntas ausente entregue`) | `orquestracao` (hook `ausencia-na-volta`, `perguntas ausente`) |
 | `tema.json` | `barra`, Painel do `orquestracao`, painel do `contas` (o botão de tema) | os três |
 | `tema-do-app.json` | Painel do `orquestracao`, painel do `contas` (a gaveta de temas, botão do canto esquerdo do topo) | `barra` e as duas páginas |
 | `tema-do-painel.json` | Painel do `orquestracao`, painel do `contas` (a gaveta de temas) | as duas páginas |
@@ -31,7 +32,21 @@ Tudo o que é de máquina (não de projeto) mora em `~/.claude/ichikawa/` (`$ICH
 { "ligado": true, "desde": "2026-11-13T21:15:00-03:00", "por": "barra" }
 ```
 
-Ausente o arquivo, ou `ligado` diferente de `true`: o operador está presente. `desde` é o momento da última troca (ligar ou desligar), em horário de São Paulo; a barra grava `{ "ligado": false, "desde": …, "por": "barra" }` ao desligar.
+Ausente o arquivo, ou `ligado` diferente de `true`: o operador está presente. `desde` é o momento em que ligou, em horário de São Paulo; `por` é `barra` ou `chat`. Ao desligar depois de um período, quem grava guarda o período:
+
+```json
+{ "ligado": false, "desde": "2026-12-01T21:00:00-03:00", "ate": "2026-12-02T08:30:00-03:00", "por": "barra" }
+```
+
+Desligado sem período anterior: `{ "ligado": false, "por": "barra" }`. Arquivo antigo sem `ate` não vira período. Gravam a `barra` (o botão) e a `orquestracao` (`perguntas ausente on|off`).
+
+### `ausencias/<projeto>/<desde>.json`
+
+```json
+{ "periodo": { "desde": "2026-12-01T21:00:00-03:00", "ate": "2026-12-02T08:30:00-03:00" }, "entregueEm": "2026-12-02T08:35:00-03:00" }
+```
+
+O nome do arquivo é o `desde` do período com `:` trocado por `-`. É a marca de que o resumo daquele período já saiu naquele projeto, gravada por `perguntas ausente entregue`. **Período pendente** = desligado há até 7 dias, sem a marca do projeto. O hook `ausencia-na-volta` (`UserPromptSubmit`) lê o pendente e, na sessão da orquestradora, lembra de entregar o resumo (`perguntas ausente resumo --md`), arquivar as donas livres (`perguntas ausente livres`: sessões de itens fechados que não são de item vivo) e marcar entregue. Com o modo ligado, a dona que termina não se arquiva: fica livre, e a orquestradora a reaproveita (limpa a conversa, ajusta o modelo, manda o brief; sem limpeza possível, manda o brief sem limpar).
 
 ### `tema.json`
 

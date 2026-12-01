@@ -148,6 +148,7 @@ perguntas item nova "título" | item etapa F7 execucao --feito "…" --falta "�
 perguntas item entregar F7 --desfecho entregue --resultado "…" --medido "…" --nao-medido "…" --proximo "…" --pr 12
 perguntas papel orquestradora --sessao-id ID | passar-papel --sessao-id ID
 perguntas sigla [SIG] | arquivar | pagina [--abrir | --subir] [--porta 4747]
+perguntas ausente [on | off | livres [--json] | resumo [--md] [--desde ISO --ate ISO] | entregue]   # modo ausente: estado e resumo pendente, liga, desliga, donas livres, resumo, marca de entregue
 ```
 
 ### Skills
@@ -155,6 +156,7 @@ perguntas sigla [SIG] | arquivar | pagina [--abrir | --subir] [--porta 4747]
 | Skill | Para quê |
 |---|---|
 | `orquestradora` | O papel: quebrar o pedido em itens, abrir as donas, responder a elas, levar a você só o que é seu e sugerir o release. Quando o contexto passa de ~150 mil tokens, pergunta numa caixa se pode se limpar e só limpa quando você diz "limpa". |
+| `ausente` | `/ausente on` e `/ausente off`, só a pedido seu. `on` liga o modo ausente e, na orquestradora, abre no mesmo turno as donas dos itens na fila; `off` desliga e entrega o resumo do período. |
 | `dona` | O papel de dona de um item: planejar, executar, conferir, PR, merge por squash, gravar a entrega e se arquivar. |
 | `brainstorming` | Desenhar antes de planejar: duas ou três abordagens com a recomendada, e o desenho aprovado no topo do plano. |
 | `entrevistar` | Uma entrevista rodada a rodada até o plano ficar sem ponto cego (*"me entrevista"*, *"grill me"*). |
@@ -190,8 +192,9 @@ A maioria avisa ou pergunta antes. Seguram: o laço de espera sem prazo, a mensa
 
 | Quando | Hook | O que faz |
 |---|---|---|
-| Início da sessão | `inicio` | Injeta as regras do kit, o papel herdado com a skill dele inteira (também depois de compactar ou reiniciar, para a orquestradora não perder os selos), o modo ausente e as respostas do Painel ainda não lidas. Em projeto com script de teste cujo `CLAUDE.md` não declara o comando de testes afetados, lembra a sessão de seguir o Diagnóstico de `testes-enxutos`. |
+| Início da sessão | `inicio` | Injeta as regras do kit, o papel herdado com a skill dele inteira (também depois de compactar ou reiniciar, para a orquestradora não perder os selos), o modo ausente (com ele ligado, a dona que termina fica livre em vez de se arquivar) e as respostas do Painel ainda não lidas. Em projeto com script de teste cujo `CLAUDE.md` não declara o comando de testes afetados, lembra a sessão de seguir o Diagnóstico de `testes-enxutos`. |
 | Início da sessão | `prioridade-de-fundo` | No Mac, baixa a prioridade da sessão do Claude Code (`renice 10`): build, teste e servidor que ela abrir herdam, e a tela e o teclado passam na frente com muitas sessões. Não usa `taskpolicy -b`, que prende nos núcleos de eficiência e deixou o teste 170× mais lento. `ICHIKAWA_PRIORIDADE_NORMAL=1` desliga. |
+| Ao enviar o prompt | `ausencia-na-volta` | Na sessão da orquestradora, com resumo de ausência pendente (modo desligado há até 7 dias, sem a marca do projeto em `ausencias/`), lembra de entregar o resumo, arquivar as donas livres e marcar como entregue (`perguntas ausente entregue`). |
 | Antes de editar | `orquestradora-nao-edita` | A orquestradora não escreve código de produto: pergunta antes. |
 | Antes de editar | `config-protegida` | Mexer em configuração de lint, formatador ou tipos pergunta antes (o certo é consertar o código). |
 | Antes de editar ou rodar Bash | `segredo-em-arquivo` | Pergunta antes de gravar segredo de verdade em arquivo e antes de `git add .env`. Nomeia o padrão, nunca o valor. |
@@ -261,7 +264,7 @@ Detalhes e fontes: [`plugins/stack/README.md`](plugins/stack/README.md).
 
 - **⧗ Cache:** quanto falta do cache de 1 h desde a última resposta. Fica âmbar aos 20 min e vira etiqueta vermelha aos 10.
 - **☀ / ☾ Tema:** troca entre o dia e a noite e grava `~/.claude/ichikawa/tema.json`, a mesma escolha do Painel e do painel de contas.
-- **◌ Ficar ausente / ↩ Estou de volta:** liga o modo ausente. Com ele ligado, as sessões perguntam pelo Painel e seguem com o que não depende de você.
+- **◌ Ficar ausente / ↩ Estou de volta:** liga o modo ausente. Com ele ligado, as sessões perguntam pelo Painel e seguem com o que não depende de você; a dona que termina não se arquiva, fica livre, e a orquestradora a reaproveita para o próximo item. Ao desligar, a barra guarda o período, e na volta a orquestradora traz o resumo do que aconteceu e arquiva as donas livres.
 - **Botões dos outros plugins:** de cada plugin ligado lê o `barra.json` e mostra os botões (◫ Painel do `orquestracao`, ◉ Contas do `contas`), com selo de contador.
 - **Por trás:** a cada 60 s grava o status das sessões do app para a seção Sessões do Painel e, a cada 5 s, executa o que o Painel pediu (responder a uma sessão, abrir uma sessão). Nada disso entra no contexto do modelo.
 

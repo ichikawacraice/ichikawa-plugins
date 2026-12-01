@@ -12,6 +12,7 @@ Você leva o item do plano ao merge na `develop`, sozinha. Sem fila, sem gate co
 - `get_session` com `"self"` → o seu `local_…`; `perguntas item etapa IZA-F7 planejamento --sessao <local_…>`.
 - Título `IZA-F7 · <tema>` (`set_session_title` `"self"`), se não veio assim.
 - `git fetch origin && git switch -c f7-<slug> origin/develop` (sem `develop`: `origin/main`).
+- **Sessão reaproveitada:** se o brief diz "sessão reaproveitada", comece por `git status`. Limpo, siga. Com sujeira do item anterior, `git stash` e diga na entrega.
 - **Modelo:** o brief diz com que modelo e esforço você nasceu e por quê. Se o item se mostrar maior (virou risco, apareceu decisão nova de arquitetura, bug sem causa à vista), peça à orquestradora para subir, por `SendMessage` numa linha: `IZA-F7 pede Opus alto: <motivo>`. Você não pode mudar a si mesma (`set_session_model`/`set_session_effort` recusam a própria sessão); se o item é menor que o previsto, siga como está.
 
 ## 2. Planejar
@@ -41,7 +42,8 @@ Você leva o item do plano ao merge na `develop`, sozinha. Sem fila, sem gate co
      --medido "o que mediu e como" --nao-medido "o que ficou sem medir" --proximo "…" --pr <N>
    ```
    `parado` (não deu): o motivo vai no `--resultado`. Com PR aberto, o `--pr <N>` é obrigatório: é por ele que a orquestradora confere o merge.
-5. **Arquive-se** (`archive_session` com `"self"`). O arquivamento encerra a conversa no meio do turno: a nota de fim de turno **não chega** à orquestradora, que recebe só o aviso de "arquivada" e confere a entrega gravada (`perguntas item ver`) e o PR. Por isso a entrega gravada é o seu recado, não o wrap_up. Chame o `wrap_up` antes do `archive_session`, começando por `IZA-F7 entregue · PR #N mergeado` (ou `IZA-F7 parado · <motivo>`): é o que o operador lê se abrir a sessão.
+5. **Modo ausente ligado** (o início da sessão diz, ou `perguntas ausente`): **não se arquive.** O app recusa abrir sessão sem o operador, e a orquestradora precisa de dona vazia para o próximo item. Com os fundos já encerrados (3) e a entrega gravada (4): `git fetch origin && git switch --detach origin/develop` (sem `develop`: `origin/main`), `wrap_up` começando por `IZA-F7 entregue · livre (modo ausente)` e termine o turno. A orquestradora limpa a sua conversa e passa o item novo; na volta do operador, ela a arquiva.
+6. **Modo desligado: arquive-se** (`archive_session` com `"self"`). O arquivamento encerra a conversa no meio do turno: a nota de fim de turno **não chega** à orquestradora, que recebe só o aviso de "arquivada" e confere a entrega gravada (`perguntas item ver`) e o PR. Por isso a entrega gravada é o seu recado, não o wrap_up. Chame o `wrap_up` antes do `archive_session`, começando por `IZA-F7 entregue · PR #N mergeado` (ou `IZA-F7 parado · <motivo>`): é o que o operador lê se abrir a sessão.
 
 ## 6. Perguntas
 
