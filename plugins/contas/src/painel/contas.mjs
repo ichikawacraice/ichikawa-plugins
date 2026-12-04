@@ -23,6 +23,26 @@ let filho = null;
 
 const appDe = (env, app) => app ?? criarApp({ dir: env.CLAUDE_APP_DIR || undefined });
 
+const aspas = (s) => `"${String(s).replace(/"/g, '')}"`;
+
+/**
+ * Windows: lança o CLI fora do Job Object do app. O painel aberto de dentro do app (terminal, sessão do Code) herda o
+ * Job dele, e `detached: true` não tira o filho do Job: ao fechar o Claude.exe o Windows mata a troca no meio de
+ * "fechando" e nada reabre o app (04/12/2026). O `Win32_Process.Create` do WMI cria o processo sob o WmiPrvSE, fora do
+ * Job. Ele não herda nem o env nem os descritores: o env é o do usuário e a saída vai para o log por `cmd /c >>`.
+ * Mesma forma do `spawn` (devolve `{ pid }`); `opcoes.log` é o caminho do log. `executar` existe para o teste.
+ */
+export function spawnForaDoJob(cmd, args, opcoes = {}, { executar = execFileSync } = {}) {
+  const linha = `cmd.exe /d /s /c "${[cmd, ...args].map(aspas).join(' ')}${opcoes.log ? ` >> ${aspas(opcoes.log)} 2>&1` : ''}"`;
+  const script = `$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = '${linha.replace(/'/g, "''")}' }; if ($r.ReturnValue -ne 0) { exit 1 }; $r.ProcessId`;
+  const saida = executar('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+  const pid = Number.parseInt(String(saida).trim(), 10);
+  if (!Number.isInteger(pid) || pid <= 0) throw new Error('não consegui lançar a troca fora do app');
+  return { pid };
+}
+
+const spawnPadrao = process.platform === 'win32' ? spawnForaDoJob : spawnReal;
+
 function vivo(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
@@ -115,7 +135,7 @@ export function esquecerFilho() { filho = null; }
 const recusa = (codigo) => ({ ok: false, codigo });
 
 /** Valida e lança o CLI solto (sem shell). `conta` só vale para `trocar`: exatamente um uuid listado. `sincronizar` não recebe conta: vale para a ativa. `voltar: true` só vale para `adicionar` (`adicionar --voltar`). */
-export function lancar({ comando, conta, voltar = false, env = process.env, app, cli = CLI_DA_TROCA, spawn = spawnReal } = {}) {
+export function lancar({ comando, conta, voltar = false, env = process.env, app, cli = CLI_DA_TROCA, spawn = spawnPadrao } = {}) {
   if (comando !== 'trocar' && comando !== 'adicionar' && comando !== 'sincronizar') return recusa('invalida');
   if (comando === 'trocar' && typeof conta !== 'string') return recusa('invalida');
   const andamento = lerAndamento(env);
@@ -139,7 +159,7 @@ export function lancar({ comando, conta, voltar = false, env = process.env, app,
   const fd = openSync(log, 'a', 0o600);
   try {
     chmodSync(log, 0o600);
-    const filha = spawn(process.execPath, comando === 'trocar' ? [cli, conta] : comando === 'sincronizar' ? [cli, 'sincronizar'] : voltar === true ? [cli, 'adicionar', '--voltar'] : [cli, 'adicionar'], { detached: true, stdio: ['ignore', fd, fd], env });
+    const filha = spawn(process.execPath, comando === 'trocar' ? [cli, conta] : comando === 'sincronizar' ? [cli, 'sincronizar'] : voltar === true ? [cli, 'adicionar', '--voltar'] : [cli, 'adicionar'], { detached: true, stdio: ['ignore', fd, fd], env, log });
     const desde = new Date().toISOString();
     const quem = { comando, conta: comando === 'trocar' ? conta : comando === 'sincronizar' ? ativa : null };
     filho = { pid: filha.pid, desde, ...quem };

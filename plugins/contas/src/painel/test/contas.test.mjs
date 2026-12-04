@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawn as spawnProcesso, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { lerContas, lancar, nomear, cancelarAdicionar, esquecerFilho, CLI_DA_TROCA } from '../contas.mjs';
+import { lerContas, lancar, nomear, cancelarAdicionar, esquecerFilho, spawnForaDoJob, CLI_DA_TROCA } from '../contas.mjs';
 import { criarServidor } from '../servidor.mjs';
 import { montar, entrada, CONTA_A, CONTA_B, SENTINELAS, textoDeConfig, configDe } from '../../troca/test/fabrica.mjs';
 import { gravarResiduo } from '../../troca/conversas.mjs';
@@ -711,4 +711,16 @@ test('F559 lerContas: ultima do sincronizar repassa removidas só quando é inte
   }
   writeFileSync(arq, JSON.stringify(boa));
   assert.equal('removidas' in lerContas({ env: m.env }).ultima, false, 'sem o campo, sem o campo');
+});
+
+test('spawnForaDoJob: cria pelo WMI com a saída no log e devolve o pid; sem pid, falha', () => {
+  let chamada;
+  const executar = (cmd, args) => { chamada = { cmd, args }; return '4321\r\n'; };
+  const r = spawnForaDoJob('C:/node.exe', ['C:/x/cli.mjs', 'adicionar'], { log: 'C:/d/pagina-troca.log' }, { executar });
+  assert.deepEqual(r, { pid: 4321 });
+  assert.equal(chamada.cmd, 'powershell.exe');
+  const script = Buffer.from(chamada.args.at(-1), 'base64').toString('utf16le');
+  assert.match(script, /Win32_Process -MethodName Create/);
+  assert.ok(script.includes('"C:/node.exe" "C:/x/cli.mjs" "adicionar" >> "C:/d/pagina-troca.log" 2>&1'), script);
+  assert.throws(() => spawnForaDoJob('n', [], {}, { executar: () => '' }), /fora do app/);
 });
