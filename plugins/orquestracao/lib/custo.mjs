@@ -1,6 +1,7 @@
 // Medidor de custo: soma incremental dos tokens dos transcripts da sessão, em tokens-equivalentes.
 import { closeSync, existsSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { lerJson, pastaDe } from './estado.mjs';
 
 /** Pesos por tipo de token, os mesmos da medição. Não são preço: o texto ao operador diz "tokens-equivalentes". */
 export const PESOS = { entrada: 1, escrita1h: 2, escrita5m: 1.25, leitura: 0.1, saida: 5 };
@@ -115,4 +116,32 @@ export function transcriptsDaSessao(transcriptPath) {
     }
   }
   return lista;
+}
+
+/** O custo acumulado do item (`custo/<projeto>/<id>.json`), ou `null` se ainda não há medida. */
+export function custoDoItem(projeto, id) {
+  return lerJson(join(pastaDe('custo', projeto), `${String(id).toUpperCase()}.json`))?.totais ?? null;
+}
+
+const MILHAO = 1_000_000;
+const MIL = 1_000;
+const PT_BR = 'pt-BR';
+
+/** `50,5 M` a partir de 1 M, senão `850k`. */
+export function abreviar(n) {
+  if (n >= MILHAO) return `${(n / MILHAO).toLocaleString(PT_BR, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} M`;
+  return `${Math.round(n / MIL).toLocaleString(PT_BR)}k`;
+}
+
+/**
+ * `50,5 M tokens-equivalentes · 1.873 chamadas · 18 compactações · contexto máx. 267k`.
+ * Com `{ chamadas: false }` omite a parte das chamadas (o cartão do Painel).
+ */
+export function formatarCusto(totais, { chamadas = true } = {}) {
+  return [
+    `${abreviar(totais.equivalente)} tokens-equivalentes`,
+    chamadas ? `${totais.chamadas.toLocaleString(PT_BR)} chamadas` : null,
+    `${totais.compactacoes.toLocaleString(PT_BR)} compactações`,
+    `contexto máx. ${Math.round(totais.contextoMax / MIL).toLocaleString(PT_BR)}k`,
+  ].filter(Boolean).join(' · ');
 }

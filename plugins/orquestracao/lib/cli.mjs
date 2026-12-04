@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as estado from './estado.mjs';
 import { gravarPassagem } from '../hooks/comum.mjs';
 import * as ausencia from './ausencia.mjs';
+import { custoDoItem, formatarCusto } from './custo.mjs';
 import { areaDoPlano, normalizarArea } from './area.mjs';
 import { abrirPagina, arquivarTudo, servir, PORTA_PADRAO } from './pagina.mjs';
 
@@ -31,6 +32,7 @@ const AJUDA = `perguntas — perguntas ao operador e itens do projeto
                                             a dona grava ao terminar, logo antes de se arquivar
   perguntas item listar [--json]            os itens abertos (os entregues não aparecem)
   perguntas item ver F7 [--json]            um item, entregue ou não: etapa, desfecho da entrega e PR
+  perguntas custo [F7] [--json]             o custo medido por item (tokens-equivalentes), do maior ao menor; com id, por modelo
   perguntas papel <orquestradora|nenhum> --sessao-id ID   marca o papel desta sessão (o ID vem do início da sessão)
   perguntas passar-papel --sessao-id ID     logo antes do /clear: a próxima sessão nesta pasta herda o papel
   perguntas sigla [SIG] [--todas]           a sigla do projeto (IZA em IZA-F3); com SIG, troca; --todas lista todas
@@ -258,6 +260,28 @@ function cmdItem(args, v, projeto, out) {
   return null;
 }
 
+function cmdCusto(args, v, projeto, out) {
+  const linha = (alvo, i, t) => `${linhaDeItem(alvo, i).replace(/ — [^—]*$/, '')} — ${formatarCusto(t).replace(' tokens-equivalentes', ' eq')}`;
+  if (args[0]) {
+    const { id, projeto: alvo } = resolver(args[0], 'F', v, projeto);
+    const it = estado.ler('itens', alvo, id);
+    if (!it) throw new Error(`${estado.rotulo(alvo, id)} não existe em ${alvo}`);
+    const t = custoDoItem(alvo, id);
+    if (!t) throw new Error(`${estado.rotulo(alvo, id)} ainda sem custo medido`);
+    if (v.json) { out(JSON.stringify(t, null, 2)); return 0; }
+    const modelos = Object.entries(t.porModelo).sort((a, b) => b[1] - a[1])
+      .map(([m, valor]) => `${m} ${Math.round((valor / (t.equivalente || 1)) * 100)}%`);
+    out(`${linha(alvo, it, t)}${modelos.length ? `\n  por modelo: ${modelos.join(', ')}` : ''}`);
+    return 0;
+  }
+  const com = estado.listar('itens', projeto)
+    .map((i) => ({ i, t: custoDoItem(projeto, i.id) })).filter((x) => x.t)
+    .sort((a, b) => b.t.equivalente - a.t.equivalente);
+  out(v.json ? JSON.stringify(com.map(({ i, t }) => ({ item: i.id, titulo: i.titulo, totais: t })), null, 2)
+    : (com.map(({ i, t }) => linha(projeto, i, t)).join('\n') || 'nenhum item com custo medido'));
+  return 0;
+}
+
 const horaDe = (iso) => `${ausencia.horaSP(iso)} (SP)`;
 
 function cmdAusente(args, v, projeto, out) {
@@ -318,6 +342,7 @@ export async function main(argv, out = (s) => process.stdout.write(`${s}\n`)) {
     return 0;
   }
   if (cmd === 'item') return cmdItem(args, v, projeto, out) ?? (out(AJUDA), 1);
+  if (cmd === 'custo') return cmdCusto(args, v, projeto, out);
   if (cmd === 'ausente') return cmdAusente(args, v, projeto, out) ?? (out(AJUDA), 1);
   if (cmd === 'pagina') {
     const porta = Number(v.porta || PORTA_PADRAO);
