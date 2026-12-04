@@ -14,12 +14,13 @@ Tudo o que é de máquina (não de projeto) mora em `~/.claude/ichikawa/` (`$ICH
 | `tema-do-app.json` | Painel do `orquestracao`, painel do `contas` (a gaveta de temas, botão do canto esquerdo do topo) | `barra` e as duas páginas |
 | `tema-do-painel.json` | Painel do `orquestracao`, painel do `contas` (a gaveta de temas) | as duas páginas |
 | `efeitos.json` | Painel do `orquestracao`, painel do `contas` (a gaveta de temas) | `barra` e as duas páginas |
-| `perguntas/<projeto>/Q<n>.json` | `orquestracao` | `orquestracao` (página) |
+| `perguntas/<projeto>/Q<n>.json` | `orquestracao` (cria; `perguntas novidades` marca `lida`), Painel e Inari (resposta e descarte) — contrato versionado, abaixo | `orquestracao` (Painel; `perguntas contar` entrega a resposta), Inari |
 | `itens/<projeto>/F<n>.json` | `orquestracao` | `orquestracao` (página) |
-| `siglas.json` | `orquestracao` (`perguntas sigla`) | `orquestracao` |
-| `pedidos/<uuid>.json` | página do `orquestracao` | `barra` (o mod toma, executa e apaga) |
+| `siglas.json` | `orquestracao` (`perguntas sigla`) — contrato versionado, abaixo | `orquestracao`, Inari |
+| `pedidos/<uuid>.json` | `orquestracao` (a entrega da resposta, em `perguntas contar` e no Painel) | `barra` (o mod toma, executa e apaga) |
+| `respostas-entregues/<projeto>/Q<n>-<chave>.json` | `orquestracao` (a marca de que a resposta já foi entregue) | `orquestracao` |
 | `orquestradoras.json` | `orquestracao` (`perguntas papel orquestradora` e o início da sessão com o papel) | `orquestracao` (página, para onde vai a resposta de dona arquivada) |
-| `sessoes-do-app.json` | `barra` (a cada 60 s) | `orquestracao` (página, seção Sessões) |
+| `sessoes-do-app.json` | `barra` (a cada 60 s) | `orquestracao` (página, seção Sessões; a entrega da resposta, para saber se a dona vive) |
 | `sessoes-procuradas.json` | `orquestracao` (página, quando a lista muda) | `barra` (pergunta ao app por cada uma) |
 
 - **`<projeto>`** é o nome da pasta raiz do repositório principal (pai do `git rev-parse --path-format=absolute --git-common-dir`), para todos os worktrees darem o mesmo nome.
@@ -82,7 +83,9 @@ Quanto o céu se mexe, no app e nas duas páginas. `nenhum` ("Mínimo" na gaveta
 
 **Gaveta de temas** (`BOTAO_DE_TEMAS`, `GAVETA_DE_TEMAS` e `ligarGavetaDeTemas` de `tema.js`): o botão do canto esquerdo do topo abre um `<dialog>` com três chaves — tema do Claude, tema do painel e os dois (indeterminada quando só um está ligado; com os dois ligados desliga os dois, senão liga os dois) — e os três níveis de **Efeitos do céu** (`ligarEfeitos`, rádio: Mínimo, Poucos efeitos, Completo). A chave muda o atributo na hora e volta atrás, com o erro na gaveta, se a gravação falhar. Fecha pelo X, pelo fundo e por Esc; com ela aberta o Painel não recarrega.
 
-### `perguntas/<projeto>/Q<n>.json`
+### `perguntas/<projeto>/Q<n>.json` — versão 1
+
+**Contrato versionado** (versão 1, de 04/12/2026, ICH-F62): outro programa (o Inari) lê e grava este arquivo. Acrescentar campo opcional não muda a versão; tirar ou renomear campo, mudar o sentido de um valor ou acrescentar estado é **mudança incompatível**: sobe a versão e é avisada à orquestradora do Inari antes do merge. Quem grava preserva os campos que não conhece e grava atômico (temporário na mesma pasta + `rename`); ninguém apaga o arquivo.
 
 ```json
 {
@@ -103,9 +106,24 @@ Quanto o céu se mexe, no app e nas duas páginas. `nenhum` ("Mínimo" na gaveta
 }
 ```
 
-`via` só existe em pergunta respondida pela ilha do Inari (`"inari"`); ausente, a resposta veio do Painel ou do CLI. `sessao` é quem perguntou e recebe a resposta da página: o `--sessao`, senão a sessão do app que rodou o `perguntas nova` (`CLAUDE_CODE_HOST_SESSION_ID`), senão a dona gravada no item.
+| Campo | Quem grava | Sentido |
+|---|---|---|
+| `id`, `titulo`, `caso`, `seNaoDecidir`, `recomendacao`, `sessao`, `item`, `criadoEm` | `orquestracao` (`perguntas nova`), só na criação | `id` sem sigla (`Q12`, igual ao nome do arquivo); `item` sem sigla ou `null`; `sessao` `local_…` ou `null` |
+| `estado` | `orquestracao`, Painel, Inari | `aberta` · `respondida` · `descartada` |
+| `resposta`, `respondidaEm` | quem responde (`perguntas responder`, Painel, Inari) | texto não vazio e ISO-8601; `null` enquanto aberta |
+| `lida` | quem responde grava `false` (Painel, Inari) ou `true` (o CLI, a sessão respondeu a si mesma); `perguntas novidades` grava `true` | `false` = a sessão ainda não leu a resposta |
+| `via` | quem responde, opcional | `"inari"` quando veio do Inari; ausente, do Painel ou do CLI |
+| `atualizadoEm` | todo mundo que grava | ISO-8601 da última gravação |
 
-`estado`: `aberta` · `respondida` · `descartada`. `lida: false` marca resposta dada pela página que a sessão ainda não leu (`perguntas novidades`).
+`sessao` é quem perguntou e recebe a resposta: o `--sessao`, senão a sessão do app que rodou o `perguntas nova` (`CLAUDE_CODE_HOST_SESSION_ID`), senão a dona gravada no item.
+
+**Responder** (Painel e Inari): `estado: "respondida"`, `resposta`, `respondidaEm`, `atualizadoEm`, `lida: false`. Aceitar a recomendação grava a resposta `"Sim, siga a recomendação."`. **Descartar:** `estado: "descartada"`, `atualizadoEm`. Só se responde ou descarta pergunta `aberta`.
+
+**Entrega da resposta** (ICH-F62, [ADR](adr/2026-12-04-vigia-das-respostas-no-contar.md)): quem grava a resposta não manda nada a ninguém; a entrega sai do estado do arquivo. Pergunta `respondida`, com `lida: false`, `resposta` não vazia e `respondidaEm` de até 30 min atrás vai à sessão (regra de destino em `pedidos/`, abaixo) uma vez só: quem entrega cria antes, com `wx`, a marca `respostas-entregues/<projeto>/Q<n>-<chave>.json` (`chave` = 16 primeiros hex do sha256 de `respondidaEm` + `\n` + `resposta`), e só quem criou grava o pedido. Roda em `perguntas contar` (a barra chama a cada 30 s em toda sessão) e no Painel logo depois de responder. Sem destino, nada é marcado e a próxima volta tenta de novo; passados 30 min, a resposta fica para `perguntas novidades` (o início da sessão mostra as não lidas). Resposta nova à mesma pergunta (outro `respondidaEm`) é outra entrega. O entregador nunca regrava o arquivo da pergunta; as marcas de mais de 1 dia são apagadas na própria volta.
+
+### `siglas.json` — versão 1
+
+Contrato versionado junto com o da pergunta (versão 1, 04/12/2026; mesma regra de mudança incompatível). Um objeto `{ "<projeto>": "<SIGLA>" }`: `<projeto>` como em `perguntas/<projeto>/`, `<SIGLA>` com 3 letras maiúsculas ou dígitos (`^[A-Z0-9]{3}$`), única entre os projetos. Só o `orquestracao` grava (`perguntas sigla`, que recusa formato inválido e sigla de outro projeto); os outros só leem. Projeto fora do arquivo, ou com valor inválido, usa a sigla calculada: as 3 primeiras letras ou dígitos do nome em maiúsculas, completadas com `X` (`p` → `PXX`). O rótulo que o operador lê é `<SIGLA>-<id>` (`ICH-Q12`).
 
 ### `itens/<projeto>/F<n>.json`
 
@@ -206,7 +224,7 @@ O detalhe do brief que a orquestradora manda à dona (o brief da `start_session`
 
 ### `pedidos/<uuid>.json`
 
-O navegador não alcança as ferramentas do app; o mod da `barra` alcança. A página grava o pedido e o mod da sessão de destino o executa na hora; os outros só entram como reserva depois de um prazo (abaixo).
+O kit (Node) não alcança as ferramentas do app; o mod da `barra` alcança. A entrega da resposta (`perguntas contar` ou o Painel, acima) grava o pedido e o mod da sessão de destino o executa na hora; os outros só entram como reserva depois de um prazo (abaixo).
 
 ```json
 { "tipo": "abrir-sessao", "sessao": "local_…", "texto": null, "criadoEm": "ISO-8601" }
@@ -231,7 +249,7 @@ Com o app Inari instalado, `perguntas nova` também deixa um cartão na ilha del
 - **`<caixa>`** é `$INARI_CAIXA`; sem ela, `~/Library/Application Support/Inari/caixa`. Com `ICHIKAWA_HOME` definido e `INARI_CAIXA` não (os testes), a caixa fica desligada: nada é lido nem gravado. Sem a pasta do Inari (`Application Support/Inari`) nada acontece e nenhuma pasta é criada. Falha de disco na caixa vira uma linha em stderr; a pergunta grava do mesmo jeito.
 - **Entrada** (por temporário com `.` no começo + `rename`, modo 0600, até 64 KiB), campo ← pergunta: `id` ← rótulo com sigla · `origem` ← `kit-orquestracao` · `titulo` ← `titulo` · `corpo` ← `caso` · `seNaoDecidir` ← `seNaoDecidir` · `recomendacao` ← `recomendacao` · `projeto` ← projeto · `criadoEm` ← `criadoEm` · `resposta` ← `{ "tipo": "texto", "padrao": "Sim, siga a recomendação." }` · `versao` 1, `expiraEm` null.
 - **Saída:** `{ "versao": 1, "id", "resposta", "respondidoEm" }`. Inválida ou pela metade, é ignorada e fica onde está; id que não seja de pergunta do kit existente também fica intocado.
-- **Quando é consumida:** o servidor do Painel vigia `saida/` (varredura ao subir e a cada minuto, e `fs.watch` com espera de 200 ms); sem servidor, `perguntas novidades`, `listar` e `contar` consomem antes de ler. A pergunta ainda `aberta` vira `respondida` com `lida: false` e `via: "inari"` (o mesmo caminho do botão do Painel: aparece em `perguntas novidades` e o pedido `responder` vai à sessão); respondida por outra via, a saída só é apagada, sem regravar a resposta.
+- **Quando é consumida:** o servidor do Painel vigia `saida/` (varredura ao subir e a cada minuto, e `fs.watch` com espera de 200 ms); sem servidor, `perguntas novidades`, `listar` e `contar` consomem antes de ler. A pergunta ainda `aberta` vira `respondida` com `lida: false` e `via: "inari"` (o mesmo caminho do botão do Painel: aparece em `perguntas novidades` e a entrega pelo arquivo, acima, leva a resposta à sessão); respondida por outra via, a saída só é apagada, sem regravar a resposta.
 - Responder ou descartar por qualquer via apaga a entrada e a saída.
 
 ### Kit novo (leitura de fora da pasta de estado)
