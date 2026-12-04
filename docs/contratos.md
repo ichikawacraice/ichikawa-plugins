@@ -158,7 +158,7 @@ A marca de leitura do transcript de cada sessão, gravada pelo hook `custo-do-tu
 ```json
 {
   "item": "F7",
-  "totais": { "equivalente": 0, "entrada": 0, "escrita1h": 0, "escrita5m": 0, "leitura": 0, "saida": 0, "chamadas": 0, "compactacoes": 0, "contextoMax": 0, "porModelo": { "<modelo>": { } } },
+  "totais": { "equivalente": 0, "entrada": 0, "escrita1h": 0, "escrita5m": 0, "leitura": 0, "saida": 0, "chamadas": 0, "compactacoes": 0, "contextoMax": 0, "porModelo": { "<modelo>": 0 } },
   "atualizadoEm": "ISO-8601"
 }
 ```

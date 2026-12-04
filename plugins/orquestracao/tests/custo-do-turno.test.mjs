@@ -52,6 +52,19 @@ test('sessão reaproveitada: o turno novo vai para o item novo', async () => {
   assert.equal(custoDoItem(PROJETO, 'F1'), null);
 });
 
+test('o turno da entrega soma no item entregue nele; o turno seguinte, não', async () => {
+  const f1 = item({});
+  const em = (min) => new Date(Date.parse('2026-12-03T10:00:00.000Z') + min * 60_000);
+  registrarTurno({ transcriptPath: transcript, sessaoApp: SESSAO, projeto: PROJETO }, em(0));
+  estado.atualizar('itens', PROJETO, f1.id, { etapa: 'feito', entrega: { desfecho: 'entregue', em: em(5).toISOString() } });
+  appendFileSync(transcript, msg('m3'));
+  assert.equal(registrarTurno({ transcriptPath: transcript, sessaoApp: SESSAO, projeto: PROJETO }, em(6)).item, 'F1');
+  assert.equal(custoDoItem(PROJETO, 'F1').chamadas, 3);
+  appendFileSync(transcript, msg('m4'));
+  assert.equal(registrarTurno({ transcriptPath: transcript, sessaoApp: SESSAO, projeto: PROJETO }, em(9)).item, null);
+  assert.equal(custoDoItem(PROJETO, 'F1').chamadas, 3);
+});
+
 test('mais de um vivo na mesma sessão: o mais recente', async () => {
   item({});
   item({});

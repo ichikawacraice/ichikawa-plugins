@@ -96,7 +96,8 @@ const itensVivos = (projeto) => estado.listar('itens', projeto).filter((i) => !i
  * saber onde não mexer sem combinar. Corta em `LIMITE_DO_MURAL` na última linha inteira. `null` sem item de outra sessão.
  */
 export function muralDoProjeto(projeto, sessaoAtual) {
-  const itens = itensVivos(projeto).filter((i) => i.sessao !== sessaoAtual);
+  // Item sem `sessao` está na fila, sem dona: não está em andamento (a orquestradora o vê na fila).
+  const itens = itensVivos(projeto).filter((i) => i.sessao && i.sessao !== sessaoAtual);
   if (!itens.length) return null;
   const linhas = itens.map((i) => linhaDoMural(projeto, i));
   const completo = [CABECALHO_DO_MURAL, ...linhas].join('\n');

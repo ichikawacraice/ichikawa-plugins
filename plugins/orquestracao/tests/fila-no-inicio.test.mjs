@@ -65,7 +65,7 @@ test('leitura velha do app: só a fila, e avisa que as paradas não foram confer
 
 test('sem fila nem parada, nada; sessão sem papel não recebe a lista', async () => {
   estado.criar('itens', projeto, { titulo: 'Sem dona ainda', etapa: 'planejamento' });
-  assert.doesNotMatch(contexto({ session_id: 'sessao-fila-3', cwd: pasta }), /Fila do projeto/);
+  assert.doesNotMatch(contexto({ session_id: 'sessao-fila-3', cwd: pasta }), /Sem dona ainda/);
   estado.criar('itens', projeto, { titulo: 'Fechado', etapa: 'descartado' });
   const outra = mkdtempSync(join(tmpdir(), 'vazio-'));
   assert.doesNotMatch(contexto({ session_id: await orquestradora('sessao-fila-4'), cwd: outra }), /Fila do projeto/);

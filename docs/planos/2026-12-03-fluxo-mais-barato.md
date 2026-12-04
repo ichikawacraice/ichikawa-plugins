@@ -378,3 +378,18 @@ O operador quer o fluxo mais barato. Quer também que sessões abertas por ele m
 - Decisão: `perguntas custo F7` põe o `por modelo` numa segunda linha indentada; sem custo medido, erro "ainda sem custo medido" — custo se errado: só formato.
 - Decisão: a Tarefa 3 foi feita direto (pequena) e ganhou a regra `.custo` em `lib/publico/perguntas.css`, fora da lista de arquivos — sem estilo a linha herdaria o corpo do cartão — custo se errado: nenhum.
 - Decisão: o `plugins/orquestracao/README.md` não existe; a documentação foi só no README da raiz — custo se errado: nenhum.
+- Revisão (orquestracao:revisor, diff de ~473 linhas de código): 1 Crítico, 1 Importante, 12 Menores. Corrigidos, com teste vermelho→verde (gate do orquestracao → 260/260):
+  - Crítico: o mural listava item da fila (sem `sessao`) como em andamento; agora só itens com dona de outra sessão, e o assert de `fila-no-inicio` voltou a procurar `Sem dona ainda`.
+  - Importante: o turno em que a dona entrega não chegava ao item; sem item vivo, vai para o item da sessão entregue depois do último Stop.
+  - Menor 13: `porModelo` em `docs/contratos.md` é número (erro de doc deste PR).
+- Menor (adiado): linha maior que `MAX_BYTES_POR_RODADA` trava o medidor da sessão (`lib/custo.mjs`, `lerBloco`).
+- Menor (adiado): fora do app o hook de custo relê o transcript e descarta (sair cedo sem `sessaoApp`).
+- Menor (adiado): na primeira rodada após o release, o histórico inteiro da sessão cai no item vivo atual.
+- Menor (adiado): `claude -p` filho herda o `local_…` do pai e grava o custo sem trava (marca por `session_id`).
+- Menor (adiado): área com caminho absoluto ou pasta sem `/` final grava e nunca casa (converter no CLI).
+- Menor (adiado): `area-de-outro` e `custo-do-turno` tiram o projeto do `cwd`, não do arquivo.
+- Menor (adiado): a linha "Esta sessão não tem item" vai também para a orquestradora.
+- Menor (adiado): a recusa do subagente diz "roda em Opus" mesmo em sessão Sonnet.
+- Menor (adiado): `leitura-grande` conta linhas com `readFileSync` do arquivo inteiro.
+- Menor (adiado): dona desligada que termina com o modo ausente ligado fica livre e órfã (não se arquiva).
+- Menor (adiado): arquivo de custo incompleto derruba o `html()` do Painel (`custoDoItem` sem `totaisVazios()` por baixo).

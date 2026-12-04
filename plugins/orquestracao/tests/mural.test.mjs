@@ -46,6 +46,12 @@ test('o item da própria sessão fica de fora', () => {
   assert.doesNotMatch(mural, /Meu/);
 });
 
+test('item sem dona (na fila) fica de fora do mural', () => {
+  estado.criar('itens', projeto, { titulo: 'Na fila', etapa: 'planejamento' });
+  assert.equal(muralDoProjeto(projeto, 'local_atual'), null);
+  assert.equal(muralDoProjeto(projeto, undefined), null);
+});
+
 test('corta em LIMITE_DO_MURAL e diz quantos faltam', () => {
   const longa = Array.from({ length: 5 }, (_, i) => `src/pasta-bem-comprida/outra-pasta/arquivo-${i}.ts`);
   for (let i = 0; i < 30; i += 1) estado.criar('itens', projeto, { titulo: `Item ${i}`, etapa: 'execucao', sessao: `local_${i}`, area: area(longa) });
