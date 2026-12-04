@@ -1,6 +1,6 @@
 # Perguntas do kit no Inari (ICH-F57) — plano
 
-> Para quem executa: use orquestracao:executar-plano. Passos em checkbox (`- [ ]`).
+> Para quem executa: use orquestracao:executar-plano. Passos em checkbox (`- [x]`).
 
 Desenho: dispensado — o brief e o contrato do Inari (INA-F5, `docs/contratos.md` do repo inari) já decidem formato, pastas e quem apaga; o plano só escolhe onde o kit consome a saída.
 
@@ -56,16 +56,16 @@ Desenho: dispensado — o brief e o contrato do Inari (INA-F5, `docs/contratos.m
   - `lerSaidas(env = process.env): Array<{ id: string, resposta: string, respondidoEm: string|null, projeto: string|null }>` — cada `saida/*.json` não oculto, ≤ 64 KiB, JSON com `id` string igual ao nome e `resposta` string não vazia; `projeto` = `entrada/<id>.json`.projeto se a entrada existe e tem `origem === 'kit-orquestracao'`, senão `null`. Arquivo ruim é pulado. Pasta ausente ou caixa desligada → `[]`.
   - `limparCartao(projeto, idDaPergunta, env = process.env): void` — apaga `entrada/<rotulo>.json` e `saida/<rotulo>.json` se existirem; ignora `ENOENT` e caixa desligada.
 
-- [ ] **Passo 1: testes que falham** em `tests/caixa.test.mjs` (cada teste com `ICHIKAWA_HOME` e `INARI_CAIXA` em `mkdtemp`; `INARI_CAIXA` = `<tmp>/Inari/caixa` com `<tmp>/Inari` criado; apagar `CLAUDE_CODE_HOST_SESSION_ID` do ambiente como o `beforeEach` de `orquestracao.test.mjs`):
+- [x] **Passo 1: testes que falham** em `tests/caixa.test.mjs` (cada teste com `ICHIKAWA_HOME` e `INARI_CAIXA` em `mkdtemp`; `INARI_CAIXA` = `<tmp>/Inari/caixa` com `<tmp>/Inari` criado; apagar `CLAUDE_CODE_HOST_SESSION_ID` do ambiente como o `beforeEach` de `orquestracao.test.mjs`):
   - `sem a pasta do Inari não grava nada`: `INARI_CAIXA` aponta para `<tmp>/nada/caixa` → `gravarCartao` devolve `null` e `<tmp>/nada` não existe.
   - `com ICHIKAWA_HOME e sem INARI_CAIXA a caixa fica desligada`: `pastaDaCaixa({ ICHIKAWA_HOME: '/x' }) === null`.
   - `grava o cartão no formato do Inari`: pergunta `{ id: 'Q7', titulo: 'T', caso: 'C', seNaoDecidir: 'S', recomendacao: 'R', criadoEm: '2026-12-04T12:00:00.000Z' }` em projeto `ichikawa-plugins` → arquivo `entrada/ICH-Q7.json`, modo `0o600`, JSON `deepEqual` ao cartão com `id: 'ICH-Q7'`, `corpo: 'C'`, `resposta: { tipo: 'texto', padrao: 'Sim, siga a recomendação.' }`, `expiraEm: null`; nenhum outro arquivo na pasta.
   - `lê só saídas válidas`: saídas `ICH-Q7.json` válida, `.oculta.json`, `torta.json` (`{`), `ICH-Q8.json` com `id: 'OUTRO'`, `ICH-Q9.json` sem `resposta` → só a de `ICH-Q7`, com `projeto: 'ichikawa-plugins'` quando a entrada foi gravada e `projeto: null` quando não; os arquivos ruins continuam na pasta.
   - `limpar apaga entrada e saída`: depois de `limparCartao('ichikawa-plugins', 'Q7')` nenhum dos dois existe; segunda chamada não lança.
-- [ ] **Passo 2: ver falhar** — `node --test plugins/orquestracao/tests/caixa.test.mjs` → FAIL, módulo inexistente.
-- [ ] **Passo 3: implementar** `lib/caixa.mjs` com as assinaturas acima (usa `estado.rotulo`).
-- [ ] **Passo 4: ver passar** — mesmo comando → PASS.
-- [ ] **Passo 5: commit** — `feat: cartão da pergunta na caixa do Inari (ICH-F57)`
+- [x] **Passo 2: ver falhar** — `node --test plugins/orquestracao/tests/caixa.test.mjs` → FAIL, módulo inexistente.
+- [x] **Passo 3: implementar** `lib/caixa.mjs` com as assinaturas acima (usa `estado.rotulo`).
+- [x] **Passo 4: ver passar** — mesmo comando → PASS.
+- [x] **Passo 5: commit** — `feat: cartão da pergunta na caixa do Inari (ICH-F57)`
 
 ### Tarefa 2: ligar a caixa ao CLI e ao Painel, e docs
 
@@ -84,21 +84,26 @@ Desenho: dispensado — o brief e o contrato do Inari (INA-F5, `docs/contratos.m
   - `consumirRespostasDaCaixa(agora = Date.now(), app = lerSessoesDoApp(estado.raiz())): string[]` em `pagina.mjs` — para cada saída de `lerSaidas()`: `estado.separarId(id)` precisa dar sigla e `Q…`; projeto = `saida.projeto` ou o único de `estado.projetosDaSigla(sigla)` (zero ou mais de um → pula, intocada); pergunta inexistente → pula, intocada. Pergunta `aberta` → `estado.atualizar(..., { estado: 'respondida', resposta, respondidaEm: new Date().toISOString(), lida: false, via: 'inari' })` + `entregarResposta(p, projeto, resposta, app, agora)`. Aberta ou não, depois `limparCartao(projeto, p.id)`. Devolve os rótulos consumidos. Erro de uma saída (try/catch por saída) não para as outras.
   - `vigiarCaixa(): () => void` em `pagina.mjs` — se `caixaLigada()`: `mkdir -p saida`, `consumirRespostasDaCaixa()` uma vez, `fs.watch(saida)` com debounce de 200 ms chamando `consumirRespostasDaCaixa()`; devolve a função que fecha o watcher e o timer (noop sem caixa). `servir` chama e fecha no evento `close` do servidor; `criarServidor` não.
 
-- [ ] **Passo 1: testes que falham** em `tests/caixa.test.mjs`:
+- [x] **Passo 1: testes que falham** em `tests/caixa.test.mjs`:
   - `perguntas nova grava o cartão e responder limpa`: rodar `main(['nova', '--titulo', 'T', '--caso', 'C', '--se-nao', 'S', '--recomendacao', 'R'], out)` como os testes de `orquestracao.test.mjs` fazem (mesmo jeito de fixar o projeto) → `entrada/<rótulo impresso>.json` existe; `main(['responder', '<rótulo>', 'ok'])` → entrada some.
   - `resposta do Inari vira novidade e vai à sessão`: pergunta aberta com `sessao: SESSAO_DO_APP` e cartão gravado; escrever `saida/<rótulo>.json` `{ versao:1, id, resposta:'pode', respondidoEm }`; `main(['novidades'])` → saída contém `→ pode`; pergunta `respondida`, `via: 'inari'`; um arquivo em `pedidos/` com `sessao: SESSAO_DO_APP` e texto terminando em `: pode`; entrada e saída apagadas.
   - `saída de pergunta já respondida só limpa`: pergunta `respondida` com `resposta: 'antes'` + saída `'depois'` → `consumirRespostasDaCaixa()` não muda `resposta`, nenhum pedido, saída apagada.
   - `saída alheia fica intocada`: `saida/OUTRA-COISA.json` válida e `saida/ZZZ-Q99.json` (sem pergunta) → continuam lá, nada lança.
   - `consumir duas vezes registra uma`: duas chamadas seguidas → um pedido só.
   - `o Painel consome a saída por evento`: `const fechar = vigiarCaixa()`; gravar a saída; esperar com prazo (laço `for` de até 50 × 100 ms) a pergunta ficar `respondida`; `fechar()` no `finally`.
-- [ ] **Passo 2: ver falhar** — `node --test plugins/orquestracao/tests/caixa.test.mjs` → FAIL nos novos.
-- [ ] **Passo 3: implementar** as mudanças em `cli.mjs` e `pagina.mjs` acima. `nova` chama `gravarCartao(alvo, p)` depois de `estado.criar` (imprime só o rótulo, como hoje). O `responder` do Painel chama `limparCartao(projeto, p.id)` depois de `entregarResposta`.
-- [ ] **Passo 4: docs** — `docs/contratos.md`: caminho, quem grava/apaga, formato do cartão (campo ← pergunta), quando é consumido (watch do Painel; `novidades`/`listar`/`contar`), `via: 'inari'`, a variável `INARI_CAIXA` e a regra do `ICHIKAWA_HOME`. README da raiz: uma frase.
-- [ ] **Passo 5: ver passar** — `node --test plugins/orquestracao/tests/*.test.mjs` → todos PASS.
-- [ ] **Passo 6: commit** — `feat: resposta dada no Inari volta pela caixa (ICH-F57)`
+- [x] **Passo 2: ver falhar** — `node --test plugins/orquestracao/tests/caixa.test.mjs` → FAIL nos novos.
+- [x] **Passo 3: implementar** as mudanças em `cli.mjs` e `pagina.mjs` acima. `nova` chama `gravarCartao(alvo, p)` depois de `estado.criar` (imprime só o rótulo, como hoje). O `responder` do Painel chama `limparCartao(projeto, p.id)` depois de `entregarResposta`.
+- [x] **Passo 4: docs** — `docs/contratos.md`: caminho, quem grava/apaga, formato do cartão (campo ← pergunta), quando é consumido (watch do Painel; `novidades`/`listar`/`contar`), `via: 'inari'`, a variável `INARI_CAIXA` e a regra do `ICHIKAWA_HOME`. README da raiz: uma frase.
+- [x] **Passo 5: ver passar** — `node --test plugins/orquestracao/tests/*.test.mjs` → todos PASS.
+- [x] **Passo 6: commit** — `feat: resposta dada no Inari volta pela caixa (ICH-F57)`
 
 ## Ondas
 
 Onda 1: Tarefa 1 · Onda 2: Tarefa 2
 
 ## Andamento
+Pré-voo: Tarefa 2 consome as 7 funções da Tarefa 1 como declaradas.
+Tarefa 1: feita (onda 1, commit edcdd24, `node --test plugins/orquestracao/tests/caixa.test.mjs` → 5/5)
+Tarefa 2: feita (onda 2, commit abaixo, `node --test plugins/orquestracao/tests/*.test.mjs` → 271/271, 5 rodadas seguidas)
+Decisão: `consumirRespostasDaCaixa(agora, app = null)` lê o arquivo de sessões do app só quando há pergunta aberta a entregar — evita leitura a cada `listar` — custo se errado: nenhum.
+Decisão: o Painel também varre a `saida/` a cada 60 s (`setInterval` com `unref`), além do `fs.watch` — o teste do evento falhou 1 em 3 sob carga: o FSEvents perde evento logo depois de começar a vigiar — custo se errado: um `readdir` por minuto.

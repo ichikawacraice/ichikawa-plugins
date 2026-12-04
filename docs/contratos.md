@@ -97,12 +97,13 @@ Quanto o céu se mexe, no app e nas duas páginas. `nenhum` ("Mínimo" na gaveta
   "resposta": null,
   "respondidaEm": null,
   "lida": true,
+  "via": "inari",
   "criadoEm": "ISO-8601",
   "atualizadoEm": "ISO-8601"
 }
 ```
 
-`sessao` é quem perguntou e recebe a resposta da página: o `--sessao`, senão a sessão do app que rodou o `perguntas nova` (`CLAUDE_CODE_HOST_SESSION_ID`), senão a dona gravada no item.
+`via` só existe em pergunta respondida pela ilha do Inari (`"inari"`); ausente, a resposta veio do Painel ou do CLI. `sessao` é quem perguntou e recebe a resposta da página: o `--sessao`, senão a sessão do app que rodou o `perguntas nova` (`CLAUDE_CODE_HOST_SESSION_ID`), senão a dona gravada no item.
 
 `estado`: `aberta` · `respondida` · `descartada`. `lida: false` marca resposta dada pela página que a sessão ainda não leu (`perguntas novidades`).
 
@@ -217,6 +218,21 @@ O navegador não alcança as ferramentas do app; o mod da `barra` alcança. A p�
 `tipo`: `responder` (manda `texto` à sessão como mensagem) · `abrir-sessao` (foca a sessão da pergunta; a página não grava mais esse pedido desde a ICH-F34, porque o app só foca a própria sessão — a barra ainda o aceita). **Quem toma.** O mod da sessão de destino (`sessao`) toma na hora e entrega o `texto` como prompt na própria sessão, sem remetente. O da orquestradora da `reserva` toma depois de 20 s do `criadoEm`, e o de qualquer outra sessão viva depois de 40 s (a dona fechada ou parada). O que sai por `send_message` (de uma sessão para outra) começa com o aviso de que veio da página e de que o remetente que o app mostra não sabe do que se trata, para ninguém responder a ele (ICH-F47). O mod toma o pedido renomeando-o para `pedidos/tomados/` (só um mod ganha), executa e apaga; falha vai a `pedidos/falhos/` com o motivo. Pedido de mais de 30 min é descartado.
 
 Pedido vencido ou inválido também vai a `falhos/` com o motivo (fica o rastro). O nome do arquivo segue `[A-Za-z0-9_-]+.json` e `sessao` segue `local_[A-Za-z0-9-]+`. **Limite do app:** `abrir-sessao` usa `open_session_in` com `target: "focus"`, que só mostra a própria sessão (`self`) ou uma que a sessão que tomou o pedido abriu, e só age com essa sessão na tela; fora disso o app diz que não mudou nada e o mod registra o texto no log.
+
+### Caixa do Inari (fora da pasta de estado)
+
+Com o app Inari instalado, `perguntas nova` também deixa um cartão na ilha dele. O contrato é do Inari (`docs/contratos.md` do repo inari, "Caixa de cartões"); aqui só o que o kit faz.
+
+| Arquivo | Quem grava | Quem apaga |
+|---|---|---|
+| `<caixa>/entrada/<ROTULO>.json` (`ICH-Q34`) | `orquestracao` (`perguntas nova`) | `orquestracao` (ao responder, descartar ou consumir a saída) |
+| `<caixa>/saida/<ROTULO>.json` | Inari (a resposta dada na ilha) | `orquestracao` (o Inari nunca apaga) |
+
+- **`<caixa>`** é `$INARI_CAIXA`; sem ela, `~/Library/Application Support/Inari/caixa`. Com `ICHIKAWA_HOME` definido e `INARI_CAIXA` não (os testes), a caixa fica desligada: nada é lido nem gravado. Sem a pasta do Inari (`Application Support/Inari`) nada acontece e nenhuma pasta é criada. Falha de disco na caixa vira uma linha em stderr; a pergunta grava do mesmo jeito.
+- **Entrada** (por temporário com `.` no começo + `rename`, modo 0600, até 64 KiB), campo ← pergunta: `id` ← rótulo com sigla · `origem` ← `kit-orquestracao` · `titulo` ← `titulo` · `corpo` ← `caso` · `seNaoDecidir` ← `seNaoDecidir` · `recomendacao` ← `recomendacao` · `projeto` ← projeto · `criadoEm` ← `criadoEm` · `resposta` ← `{ "tipo": "texto", "padrao": "Sim, siga a recomendação." }` · `versao` 1, `expiraEm` null.
+- **Saída:** `{ "versao": 1, "id", "resposta", "respondidoEm" }`. Inválida ou pela metade, é ignorada e fica onde está; id que não seja de pergunta do kit existente também fica intocado.
+- **Quando é consumida:** o servidor do Painel vigia `saida/` (varredura ao subir e a cada minuto, e `fs.watch` com espera de 200 ms); sem servidor, `perguntas novidades`, `listar` e `contar` consomem antes de ler. A pergunta ainda `aberta` vira `respondida` com `lida: false` e `via: "inari"` (o mesmo caminho do botão do Painel: aparece em `perguntas novidades` e o pedido `responder` vai à sessão); respondida por outra via, a saída só é apagada, sem regravar a resposta.
+- Responder ou descartar por qualquer via apaga a entrada e a saída.
 
 ### Kit novo (leitura de fora da pasta de estado)
 
