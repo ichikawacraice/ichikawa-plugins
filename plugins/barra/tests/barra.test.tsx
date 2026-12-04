@@ -300,13 +300,15 @@ test('ausente: o clique liga gravando o contrato, e o seguinte desliga', async (
   expect(JSON.parse(m.arquivos.get(`${ICH}/ausente.json`) as string)).toEqual({ ligado: true, desde: '2026-11-13T21:15:00-03:00', por: 'barra' })
   ui = await montar($, 'desktop')
   expect(await textos(ui)).toMatch(/Estou de volta/)
-  await m.relogio.advance(3_600_000)
+  // 1 min basta para o `ate` diferir do `desde`. Avançar 1 h dispara cada temporizador da
+  // barra (o tique de 1 s, 3 600 vezes) e levava o teste a ~4 s, perto do teto de 5 s (ICH-F60).
+  await m.relogio.advance(60_000)
   await ui.press({ key: 'ausente' })
   await ui.unmount()
   expect(JSON.parse(m.arquivos.get(`${ICH}/ausente.json`) as string)).toEqual({
     ligado: false,
     desde: '2026-11-13T21:15:00-03:00',
-    ate: '2026-11-13T22:15:00-03:00',
+    ate: '2026-11-13T21:16:00-03:00',
     por: 'barra',
   })
   ui = await montar($, 'terminal')
