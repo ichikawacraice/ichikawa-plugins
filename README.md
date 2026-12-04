@@ -213,7 +213,7 @@ A maioria avisa ou pergunta antes. Seguram: o laço de espera sem prazo, a mensa
 | Depois de editar | `area-de-outro` | Avisa (sem recusar) quando o arquivo editado está na área de outro item vivo do projeto (`perguntas item area`), uma vez por arquivo. |
 | Depois de editar | `aviso-console-log`, `formatar-editado` | Avisa `console.log` em código de produto; formata só o arquivo editado, se o projeto declara Biome ou Prettier (`ICHIKAWA_FORMATAR=0` desliga). |
 | Fim do turno | `custo-do-turno` | Soma o custo do transcript desde a última marca e grava no item vivo da sessão (`perguntas custo`). Sem saída. |
-| Fim do turno | `pergunta-no-painel`, `orquestradora-limpa` | Cobra bloco de decisão (`**D…`, `**IZA-Q…`) sem registro; pergunta se pode limpar quando o contexto da orquestradora passa do limite. |
+| Fim do turno | `pergunta-no-painel`, `dona-se-arquiva`, `orquestradora-limpa` | Cobra bloco de decisão (`**D…`, `**IZA-Q…`) sem registro; devolve o turno à dona que gravou a entrega (`perguntas item entregar`) e segue aberta, pedindo o `archive_session` (até três turnos, nunca no modo ausente); pergunta se pode limpar quando o contexto da orquestradora passa do limite. |
 
 ---
 
