@@ -4,10 +4,11 @@
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as estado from './estado.mjs';
 import { gravarPassagem } from '../hooks/comum.mjs';
 import * as ausencia from './ausencia.mjs';
+import { areaDoPlano, normalizarArea } from './area.mjs';
 import { abrirPagina, arquivarTudo, servir, PORTA_PADRAO } from './pagina.mjs';
 
 const ETAPAS = new Set(['planejamento', 'execucao', 'revisao', 'pr', 'feito', 'parado', 'descartado']);
@@ -24,6 +25,7 @@ const AJUDA = `perguntas — perguntas ao operador e itens do projeto
   perguntas item nova "título" [--sessao local_…]
   perguntas item etapa F7 <${[...ETAPAS].join('|')}> [--pr N] [--sessao local_…] [--feito F] [--falta F]
   perguntas item andamento F7 --feito "o que já foi feito" --falta "o que falta"   o resumo que o cartão da sessão mostra
+  perguntas item area F7 [--arquivos "a.ts,src/b/" | --do-plano docs/planos/x.md]   a área que o item vai tocar (sem opção: mostra)
   perguntas item entregar F7 --desfecho <entregue|parcial|parado> --resultado R
             [--medido M] [--nao-medido N] [--proximo P ...] [--pr N]
                                             a dona grava ao terminar, logo antes de se arquivar
@@ -50,6 +52,7 @@ const OPCOES = {
   desfecho: { type: 'string' }, resultado: { type: 'string' }, medido: { type: 'string' },
   'nao-medido': { type: 'string' }, proximo: { type: 'string', multiple: true }, 'sessao-id': { type: 'string' },
   feito: { type: 'string' }, falta: { type: 'string' },
+  arquivos: { type: 'string' }, 'do-plano': { type: 'string' },
   md: { type: 'boolean' }, desde: { type: 'string' }, ate: { type: 'string' },
 };
 
@@ -214,6 +217,20 @@ function cmdItem(args, v, projeto, out) {
     const atual = estado.ler('itens', alvo, id);
     if (!atual) throw new Error(`${estado.rotulo(alvo, id)} não existe em ${alvo}`);
     out(linhaDeItem(alvo, estado.atualizar('itens', alvo, id, comAndamento(atual, v))));
+    return 0;
+  }
+  if (acao === 'area') {
+    if (!resto[0]) throw new Error('uso: perguntas item area F7 [--arquivos "a.ts,src/b/" | --do-plano plano.md]');
+    const { id, projeto: alvo } = resolver(resto[0], 'F', v, projeto);
+    const atual = estado.ler('itens', alvo, id);
+    if (!atual) throw new Error(`${estado.rotulo(alvo, id)} não existe em ${alvo}`);
+    let item = atual;
+    if (v.arquivos !== undefined || v['do-plano'] !== undefined) {
+      const lista = v['do-plano'] !== undefined ? areaDoPlano(readFileSync(resolve(v['do-plano']), 'utf8')) : normalizarArea(v.arquivos.split(','));
+      if (!lista.length) throw new Error('a área ficou vazia: nenhum arquivo informado');
+      item = estado.atualizar('itens', alvo, id, { area: { arquivos: lista, em: new Date().toISOString() } });
+    }
+    out(`${estado.rotulo(alvo, id)} · área: ${item.area?.arquivos?.join(', ') || 'nenhuma'}`);
     return 0;
   }
   if (acao === 'entregar') {
