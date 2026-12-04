@@ -95,14 +95,14 @@ test('perguntas nova grava o cartão e responder limpa', async () => {
   assert.equal(existsSync(join(caixa, 'entrada', `${r}.json`)), false);
 });
 
-test('resposta do Inari vira novidade e vai à sessão', async () => {
+test('resposta do Inari vira resposta no arquivo e o contar a leva à sessão', async () => {
   const r = perguntaComCartao();
   saida(`${r}.json`, { versao: 1, id: r, resposta: 'pode', respondidoEm: '2026-12-04T13:00:00.000Z' });
-  const texto = await rodar('novidades', '--projeto', 'p');
-  assert.match(texto, /→ pode/);
+  assert.equal((await rodar('contar')).trim(), '0');
   const p = estado.ler('perguntas', 'p', 'Q1');
   assert.equal(p.estado, 'respondida');
   assert.equal(p.via, 'inari');
+  assert.equal(p.lida, false);
   const lista = pedidos();
   assert.equal(lista.length, 1);
   assert.equal(lista[0].sessao, SESSAO_DO_APP);
@@ -132,7 +132,7 @@ test('consumir duas vezes registra uma', () => {
   saida(`${r}.json`, { id: r, resposta: 'pode' });
   assert.deepEqual(consumirRespostasDaCaixa(), [r]);
   assert.deepEqual(consumirRespostasDaCaixa(), []);
-  assert.equal(pedidos().length, 1);
+  assert.equal(pedidos().length, 0, 'a caixa só grava o arquivo; quem entrega é o contar');
 });
 
 test('o Painel consome a saída por evento', async () => {

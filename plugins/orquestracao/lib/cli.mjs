@@ -11,6 +11,7 @@ import * as ausencia from './ausencia.mjs';
 import { custoDoItem, formatarCusto } from './custo.mjs';
 import { areaDoPlano, normalizarArea } from './area.mjs';
 import { abrirPagina, arquivarTudo, consumirRespostasDaCaixa, servir, PORTA_PADRAO } from './pagina.mjs';
+import { entregarRespostasPendentes } from './respostas.mjs';
 import { gravarCartao, limparCartao } from './caixa.mjs';
 
 const ETAPAS = new Set(['planejamento', 'execucao', 'revisao', 'pr', 'feito', 'parado', 'descartado']);
@@ -196,6 +197,8 @@ function cmdPergunta(acao, args, v, projeto, out) {
   }
   if (acao === 'contar') {
     consumirDaCaixa();
+    // A barra roda o `contar` a cada 30 s em toda sessão: é o vigia que entrega a resposta gravada no arquivo (ICH-F62).
+    try { entregarRespostasPendentes(); } catch (e) { process.stderr.write(`entrega: ${e.message}\n`); }
     const n = estado.projetos().reduce((s, pr) => s + estado.listar('perguntas', pr).filter((p) => p.estado === 'aberta').length, 0);
     out(String(n));
     return 0;

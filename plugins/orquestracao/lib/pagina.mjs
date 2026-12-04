@@ -4,14 +4,14 @@
 // só é lido quando a página aberta e visível pede, com a aba Uso do computador escolhida.
 import { createServer } from 'node:http';
 import { execFileSync, spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, watch } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as estado from './estado.mjs';
+import { entregarRespostasPendentes } from './respostas.mjs';
 import { RESPOSTA_PADRAO, caixaLigada, lerSaidas, limparCartao, pastaDaCaixa } from './caixa.mjs';
 import { atualizarKit, comandoDeAtualizar, criarAviso, nomesDosVelhos } from './kit.mjs';
-import { LEITURA_FRESCA_MS, ROTULO_DO_ESTADO, duracao, lerSessoesDoApp, sessoesDaPagina } from './sessoes.mjs';
+import { ROTULO_DO_ESTADO, duracao, lerSessoesDoApp, sessoesDaPagina } from './sessoes.mjs';
 import { AMOSTRA_FRESCA_MS, criarColeta, secaoDeUso } from './uso.mjs';
 import { custoDoItem, formatarCusto } from './custo.mjs';
 import { BOTAO_DE_TEMA, BOTAO_DE_TEMAS, GAVETA_DE_TEMAS } from './publico/tema.js';
@@ -30,7 +30,6 @@ export const NOME_DA_PAGINA = 'Painel';
 const ROTULO_VAZIO = 'Aceitar recomendação';
 const ROTULO_CHEIO = 'Enviar resposta';
 const ROTULOS_DO_RESPONDER = `data-vazio="${ROTULO_VAZIO}" data-cheio="${ROTULO_CHEIO}"`;
-const { SESSAO_DO_APP } = estado;
 const NOME_DO_KIT = 'orquestracao';
 /** A pasta deste plugin (no cache, uma por versão): é o que distingue o servidor desta versão do de outra. */
 export const PASTA_DO_KIT = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -61,8 +60,6 @@ const numero = (id) => {
   const m = /(\d+)$/.exec(String(id ?? ''));
   return m ? Number(m[1]) : Number.MAX_SAFE_INTEGER;
 };
-
-const ehSessaoDoApp = (v) => typeof v === 'string' && SESSAO_DO_APP.test(v);
 
 function campos(pares) {
   const linhas = pares.filter(([, v]) => v).map(([r, v]) => `<dt>${esc(r)}</dt><dd>${v}</dd>`).join('');
@@ -433,15 +430,6 @@ const origemLocal = (req, porta) => {
   return origem === `http://${HOST}:${porta}` || origem === `http://localhost:${porta}`;
 };
 
-/** O pedido que o mod da barra executa (docs/contratos.md, `pedidos/`). */
-export function gravarPedido(tipo, sessao, texto = null, reserva = null) {
-  const pasta = join(estado.raiz(), 'pedidos');
-  mkdirSync(pasta, { recursive: true });
-  const pedido = { tipo, sessao, texto, ...(reserva ? { reserva } : {}), criadoEm: new Date().toISOString() };
-  writeFileSync(join(pasta, `${randomUUID()}.json`), `${JSON.stringify(pedido, null, 2)}\n`, { flag: 'wx' });
-  return pedido;
-}
-
 async function lerPergunta(req, res, porta) {
   if (!origemLocal(req, porta)) { res.writeHead(403).end('origem recusada'); return null; }
   const f = new URLSearchParams(await lerCorpo(req));
@@ -460,54 +448,19 @@ async function responder(req, res, porta) {
   // era clicar em "Aceitar" com a resposta escrita que jogava fora o que o operador digitou.
   const resposta = f.get('resposta')?.trim() || RESPOSTA_PADRAO;
   estado.atualizar('perguntas', projeto, p.id, { estado: 'respondida', resposta, respondidaEm: new Date().toISOString(), lida: false });
-  entregarResposta(p, projeto, resposta, lerSessoesDoApp(estado.raiz()));
+  // A entrega sai do arquivo (ICH-F62); chamar aqui só poupa a espera pela volta do `contar`.
+  entregarRespostasPendentes();
   limparCartao(projeto, p.id);
   res.writeHead(303, { Location: '/' }).end();
 }
 
 /**
- * Para quem vai a resposta da página: a sessão que perguntou, se o app a mostra aberta; senão (arquivada, apagada ou
- * pergunta sem sessão), a orquestradora do projeto: a gravada, ou a sessão aberta do projeto com "orquestradora" no
- * título. Com a leitura do app velha não dá para saber se a dona vive: vai a ela, e a orquestradora fica de reserva
- * (a barra tenta a reserva se a entrega falhar). `null` quando não há para quem mandar: a resposta fica para
- * `perguntas novidades`.
- */
-export function destinoDaResposta(p, projeto, app, agora = Date.now()) {
-  const fresca = app.lidoEm !== null && agora - app.lidoEm <= LEITURA_FRESCA_MS;
-  const abertas = app.sessoes.filter((s) => !s.arquivada);
-  const aberta = (id) => abertas.some((s) => s.sessionId === id);
-  const gravada = estado.orquestradoraDe(projeto);
-  const peloTitulo = abertas.find((s) => s.projeto === projeto && /orquestradora/i.test(s.titulo))?.sessionId ?? null;
-  const orquestradora = fresca ? ((gravada && aberta(gravada) ? gravada : null) ?? peloTitulo) : (gravada ?? peloTitulo);
-  const dona = ehSessaoDoApp(p.sessao) ? p.sessao : null;
-  if (dona && (!fresca || aberta(dona))) return { sessao: dona, dona: true, reserva: orquestradora !== dona ? orquestradora : null };
-  return orquestradora ? { sessao: orquestradora, dona: dona === orquestradora, reserva: null } : null;
-}
-
-const textoParaADona = (p, resposta) => `${p.id} · pergunta aberta por esta sessão («${p.titulo}»), resposta do operador pela página: ${resposta}`;
-
-function textoParaAOrquestradora(p, projeto, resposta) {
-  const de = p.sessao ? `pela sessão ${p.sessao}, que não está mais aberta` : 'sem sessão gravada';
-  const item = p.item ? ` (item ${estado.rotulo(projeto, p.item)})` : '';
-  return `${estado.rotulo(projeto, p.id)} · resposta do operador pela página à pergunta «${p.titulo}»${item}, aberta ${de}: ${resposta}\n`
-    + 'A dona não vai receber: aja com essa decisão (retome o item com outra dona, ou siga você) ou diga ao operador que não há o que fazer. Depois, `perguntas novidades` para marcá-la lida.';
-}
-
-/** Grava o pedido que a barra entrega; a sessão pode ter se limpado depois de perguntar, então o texto traz o título. */
-export function entregarResposta(p, projeto, resposta, app, agora = Date.now()) {
-  const destino = destinoDaResposta(p, projeto, app, agora);
-  if (!destino) return null;
-  const texto = destino.dona ? textoParaADona(p, resposta) : textoParaAOrquestradora(p, projeto, resposta);
-  const reserva = destino.reserva ? { sessao: destino.reserva, texto: textoParaAOrquestradora(p, projeto, resposta) } : null;
-  return gravarPedido('responder', destino.sessao, texto, reserva);
-}
-
-/**
- * Consome as respostas dadas no Inari como se fossem do botão da página (`lida: false` + pedido para a barra).
+ * Consome as respostas dadas no Inari como se fossem do botão da página (`lida: false`); a entrega à sessão sai do
+ * arquivo da pergunta (`entregarRespostasPendentes`), não daqui.
  * Só registra se a pergunta ainda está aberta (servidor e CLI podem correr juntos); aberta ou não, limpa o cartão.
  * Saída que não é de pergunta do kit existente fica intocada. Devolve os rótulos consumidos.
  */
-export function consumirRespostasDaCaixa(agora = Date.now(), app = null) {
+export function consumirRespostasDaCaixa() {
   const consumidos = [];
   for (const saida of lerSaidas()) {
     try {
@@ -520,8 +473,6 @@ export function consumirRespostasDaCaixa(agora = Date.now(), app = null) {
       if (!p) continue;
       if (p.estado === 'aberta') {
         estado.atualizar('perguntas', projeto, p.id, { estado: 'respondida', resposta: saida.resposta, respondidaEm: new Date().toISOString(), lida: false, via: 'inari' });
-        app ??= lerSessoesDoApp(estado.raiz());
-        entregarResposta(p, projeto, saida.resposta, app, agora);
         consumidos.push(saida.id);
       }
       limparCartao(projeto, p.id);
@@ -544,7 +495,7 @@ export function vigiarCaixa() {
   let vigia = null;
   let varredura = null;
   const consumir = () => {
-    try { consumirRespostasDaCaixa(); } catch (e) { process.stderr.write(`caixa: ${e.message}\n`); }
+    try { if (consumirRespostasDaCaixa().length) entregarRespostasPendentes(); } catch (e) { process.stderr.write(`caixa: ${e.message}\n`); }
   };
   try {
     const pasta = join(pastaDaCaixa(), 'saida');
