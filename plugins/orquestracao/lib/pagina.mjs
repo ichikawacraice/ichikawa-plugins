@@ -5,10 +5,11 @@
 import { createServer } from 'node:http';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, watch, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as estado from './estado.mjs';
+import { RESPOSTA_PADRAO, caixaLigada, lerSaidas, limparCartao, pastaDaCaixa } from './caixa.mjs';
 import { atualizarKit, comandoDeAtualizar, criarAviso, nomesDosVelhos } from './kit.mjs';
 import { LEITURA_FRESCA_MS, ROTULO_DO_ESTADO, duracao, lerSessoesDoApp, sessoesDaPagina } from './sessoes.mjs';
 import { AMOSTRA_FRESCA_MS, criarColeta, secaoDeUso } from './uso.mjs';
@@ -24,7 +25,6 @@ const DIA_MS = 24 * 60 * 60 * 1000;
 const ENTREGAS_A_MOSTRAR = 10;
 // O nome da página (topo e aba). Já não é só perguntas: perguntas, sessões e entregas.
 export const NOME_DA_PAGINA = 'Painel';
-const RESPOSTA_PADRAO = 'Sim, siga a recomendação.';
 // Um botão só por pergunta: campo vazio aceita a recomendação, com texto envia o texto. O rótulo acompanha o campo
 // (script da página); sem script, o servidor decide pelo conteúdo do campo, e o botão diz o caso vazio.
 const ROTULO_VAZIO = 'Aceitar recomendação';
@@ -461,6 +461,7 @@ async function responder(req, res, porta) {
   const resposta = f.get('resposta')?.trim() || RESPOSTA_PADRAO;
   estado.atualizar('perguntas', projeto, p.id, { estado: 'respondida', resposta, respondidaEm: new Date().toISOString(), lida: false });
   entregarResposta(p, projeto, resposta, lerSessoesDoApp(estado.raiz()));
+  limparCartao(projeto, p.id);
   res.writeHead(303, { Location: '/' }).end();
 }
 
@@ -499,6 +500,65 @@ export function entregarResposta(p, projeto, resposta, app, agora = Date.now()) 
   const texto = destino.dona ? textoParaADona(p, resposta) : textoParaAOrquestradora(p, projeto, resposta);
   const reserva = destino.reserva ? { sessao: destino.reserva, texto: textoParaAOrquestradora(p, projeto, resposta) } : null;
   return gravarPedido('responder', destino.sessao, texto, reserva);
+}
+
+/**
+ * Consome as respostas dadas no Inari como se fossem do botão da página (`lida: false` + pedido para a barra).
+ * Só registra se a pergunta ainda está aberta (servidor e CLI podem correr juntos); aberta ou não, limpa o cartão.
+ * Saída que não é de pergunta do kit existente fica intocada. Devolve os rótulos consumidos.
+ */
+export function consumirRespostasDaCaixa(agora = Date.now(), app = null) {
+  const consumidos = [];
+  for (const saida of lerSaidas()) {
+    try {
+      const id = estado.separarId(saida.id);
+      if (!id?.sigla || !/^Q\d+$/.test(id.id)) continue;
+      const projetos = saida.projeto ? [saida.projeto] : estado.projetosDaSigla(id.sigla);
+      if (projetos.length !== 1 || !/^[\w.-]+$/.test(projetos[0])) continue;
+      const projeto = projetos[0];
+      const p = estado.ler('perguntas', projeto, id.id);
+      if (!p) continue;
+      if (p.estado === 'aberta') {
+        estado.atualizar('perguntas', projeto, p.id, { estado: 'respondida', resposta: saida.resposta, respondidaEm: new Date().toISOString(), lida: false, via: 'inari' });
+        app ??= lerSessoesDoApp(estado.raiz());
+        entregarResposta(p, projeto, saida.resposta, app, agora);
+        consumidos.push(saida.id);
+      }
+      limparCartao(projeto, p.id);
+    } catch (e) {
+      process.stderr.write(`caixa: ${saida.id}: ${e.message}\n`);
+    }
+  }
+  return consumidos;
+}
+
+const ESPERA_DA_CAIXA_MS = 200;
+// O FSEvents do macOS pode perder o evento logo depois de começar a vigiar: uma varredura por minuto (um `readdir`)
+// é a rede, o mesmo prazo com que o Inari relê a caixa.
+const VARREDURA_DA_CAIXA_MS = 60_000;
+
+/** O Painel vigia `saida/` por evento (varre ao subir e a cada minuto). Devolve quem fecha; sem caixa, não faz nada. */
+export function vigiarCaixa() {
+  if (!caixaLigada()) return () => {};
+  let timer = null;
+  let vigia = null;
+  let varredura = null;
+  const consumir = () => {
+    try { consumirRespostasDaCaixa(); } catch (e) { process.stderr.write(`caixa: ${e.message}\n`); }
+  };
+  try {
+    const pasta = join(pastaDaCaixa(), 'saida');
+    mkdirSync(pasta, { recursive: true, mode: 0o700 });
+    consumir();
+    vigia = watch(pasta, () => {
+      clearTimeout(timer);
+      timer = setTimeout(consumir, ESPERA_DA_CAIXA_MS);
+    });
+    vigia.on('error', (e) => process.stderr.write(`caixa: ${e.message}\n`));
+    varredura = setInterval(consumir, VARREDURA_DA_CAIXA_MS);
+    varredura.unref();
+  } catch (e) { process.stderr.write(`caixa: ${e.message}\n`); }
+  return () => { clearTimeout(timer); clearInterval(varredura); vigia?.close(); };
 }
 
 /** O botão de tema: grava `claro` ou `escuro` no `tema.json` (o mesmo da barra e do painel de cotas). */
@@ -609,7 +669,11 @@ export function servir(porta = PORTA_PADRAO) {
   return new Promise((ok, falha) => {
     const s = criarServidor(porta);
     s.once('error', falha);
-    s.listen(porta, HOST, () => ok(s));
+    s.listen(porta, HOST, () => {
+      const parar = vigiarCaixa();
+      s.once('close', parar);
+      ok(s);
+    });
   });
 }
 

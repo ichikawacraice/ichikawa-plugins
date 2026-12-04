@@ -10,7 +10,8 @@ import { gravarPassagem } from '../hooks/comum.mjs';
 import * as ausencia from './ausencia.mjs';
 import { custoDoItem, formatarCusto } from './custo.mjs';
 import { areaDoPlano, normalizarArea } from './area.mjs';
-import { abrirPagina, arquivarTudo, servir, PORTA_PADRAO } from './pagina.mjs';
+import { abrirPagina, arquivarTudo, consumirRespostasDaCaixa, servir, PORTA_PADRAO } from './pagina.mjs';
+import { gravarCartao, limparCartao } from './caixa.mjs';
 
 const ETAPAS = new Set(['planejamento', 'execucao', 'revisao', 'pr', 'feito', 'parado', 'descartado']);
 const DESFECHOS = { entregue: 'feito', parcial: 'feito', parado: 'parado' };
@@ -143,6 +144,11 @@ function exigir(valores, nomes) {
   if (faltam.length) throw new Error(`faltou: ${faltam.map((n) => `--${n}`).join(', ')}. Pergunta vem inteira: caso, o que acontece se não decidir e a recomendação.`);
 }
 
+/** Respostas dadas no Inari entram antes de ler; a caixa é melhor esforço e nunca derruba o comando. */
+function consumirDaCaixa() {
+  try { consumirRespostasDaCaixa(); } catch (e) { process.stderr.write(`caixa: ${e.message}\n`); }
+}
+
 function cmdPergunta(acao, args, v, projeto, out) {
   if (acao === 'nova') {
     exigir(v, ['titulo', 'caso', 'se-nao', 'recomendacao']);
@@ -154,6 +160,7 @@ function cmdPergunta(acao, args, v, projeto, out) {
       titulo: v.titulo, caso: v.caso, seNaoDecidir: v['se-nao'], recomendacao: v.recomendacao,
       item: item?.id ?? null, sessao, estado: 'aberta', resposta: null, respondidaEm: null,
     });
+    gravarCartao(alvo, p);
     out(estado.rotulo(alvo, p.id));
     return 0;
   }
@@ -167,15 +174,18 @@ function cmdPergunta(acao, args, v, projeto, out) {
       : { estado: 'descartada' };
     const p = estado.atualizar('perguntas', alvo, id, campos);
     if (!p) throw new Error(`${estado.rotulo(alvo, id)} não existe em ${alvo}`);
+    limparCartao(alvo, id);
     out(linha(alvo, p));
     return 0;
   }
   if (acao === 'listar') {
+    consumirDaCaixa();
     const todas = estado.listar('perguntas', projeto).filter((p) => v.todas || p.estado === 'aberta');
     out(v.json ? JSON.stringify(todas, null, 2) : (todas.map((p) => linha(projeto, p)).join('\n') || 'nenhuma pergunta aberta'));
     return 0;
   }
   if (acao === 'novidades') {
+    consumirDaCaixa();
     const novas = estado.listar('perguntas', projeto).filter((p) => p.estado === 'respondida' && p.lida === false);
     for (const p of novas) {
       estado.atualizar('perguntas', projeto, p.id, { lida: true });
@@ -185,6 +195,7 @@ function cmdPergunta(acao, args, v, projeto, out) {
     return 0;
   }
   if (acao === 'contar') {
+    consumirDaCaixa();
     const n = estado.projetos().reduce((s, pr) => s + estado.listar('perguntas', pr).filter((p) => p.estado === 'aberta').length, 0);
     out(String(n));
     return 0;
