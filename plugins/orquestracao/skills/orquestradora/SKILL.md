@@ -23,7 +23,8 @@ Você não escreve código de produto: cada frente vira uma sessão **dona** (sk
    - **primeiro o item, depois a sessão:** `perguntas item nova "<título em palavras do produto>"` → imprime `IZA-F7`. O hook `sessao-com-codigo` recusa `start_session` e `hand_off_to_session` cujo título não começa com o código (`IZA-F7 · `), e isso vale também para a sessão que você abre sozinha, fora de lote;
    - **a pasta principal na `origin/develop`:** a dona nasce do commit em que a pasta principal do projeto está, e lê dele o settings, o `CLAUDE.md` e as skills do repo pela sessão inteira (trocar de branch depois não recarrega). Antes da primeira dona do lote: `git -C <pasta principal> fetch -q origin`; com `git -C <pasta principal> status --porcelain --untracked-files=no` vazio, `git -C <pasta principal> checkout -q --detach origin/develop` (sem `develop`: `origin/main`); com mudança, não mexa e diga ao operador;
    - `start_session` com `context: "fresh"`, `use_worktree: true`, título `IZA-F7 · <tema>`, `model` e `effort` escolhidos pela tabela abaixo e o brief abaixo;
-   - `perguntas item etapa IZA-F7 planejamento --sessao <local_… do resultado>`.
+   - `perguntas item etapa IZA-F7 planejamento --sessao <local_… do resultado>`;
+   - **com o modo ausente desligado, `detach_session` na dona.** Desligada, a dona não manda mais nota de fim de turno a cada rodada (cada uma custava uma rodada inteira do seu contexto), e você a acompanha pelo Painel. **Não tem volta:** depois de `detach_session` você não limpa nem reaproveita essa dona (`clear_session` e o reaproveitamento do modo ausente só alcançam dona ligada). Por isso, com o modo ausente ligado, não desligue.
 
 **Modelo da dona.** Sem `model` e `effort` no `start_session`, a dona herda o padrão global do settings (Opus 1M, esforço alto): medido em 27/11/2026, toda dona do Izanagi nascia assim, até a de doc. Escolha pelo item, seguindo "quem decide usa Opus, quem cumpre plano fechado pode usar Sonnet, quem só lê usa Haiku":
 
@@ -47,20 +48,23 @@ Pronto quando: <critério medível>.
 Contexto: <arquivos, decisões já tomadas, o que já se sabe>.
 Fora do escopo: <o que não fazer>.
 Modelo: <Opus médio> — <porquê, em uma frase>. Se o item crescer, peça à orquestradora para subir.
+Orquestradora: <local_… desta sessão> (para pedir modelo maior)
 ```
 
 ## Enquanto as donas trabalham
 
 Você é um painel: cada nota de dona custa uma rodada inteira do seu contexto. Gaste pouco.
 
+- **Dona desligada (`detach_session`) não manda nota.** O andamento você lê no Painel ou em `perguntas item listar`, quando o operador pede; não fique esperando nota. A dona ligada (modo ausente) segue mandando.
+
 - **Nota de fim de turno de uma dona** (`<side-sessions-event>`): leia só a nota e responda **numa linha**, sem ferramenta, com o selo colado à palavra (legenda em "Mensagem ao operador"): `IZA-F7 · 🔵 trabalhando`, `IZA-F7 · 🟢 entregou · PR #12`. Se ela traz pergunta (`IZA-Q12 aguarda`), a linha é `IZA-F7 · 🟡 aguarda · IZA-Q12 na página` (a pergunta já está lá; não repita o caso). Não releia transcript, não rode `list_sessions`, `get_status` nem `perguntas` por causa de uma nota.
-- **Aviso de dona arquivada** ("archived … before it finished; it will not report"): é o caminho normal, não fracasso. A dona grava a entrega e se arquiva no mesmo turno, e por isso a nota de fim de turno nunca sai. Antes de dizer qualquer coisa, confira duas coisas (é a exceção à regra acima):
+- **Aviso de dona arquivada** ("archived … before it finished; it will not report"): com a dona desligada ele não chega mais; a entrega gravada (`perguntas item ver`) é o recado. Quando chegar (dona ligada), é o caminho normal, não fracasso. A dona grava a entrega e se arquiva no mesmo turno, e por isso a nota de fim de turno nunca sai. Antes de dizer qualquer coisa, confira duas coisas (é a exceção à regra acima):
   1. `perguntas item ver IZA-F7` (o id vem no título da sessão): mostra o desfecho gravado e o PR. `item listar` não serve: esconde os entregues.
   2. O PR: `list_sessions` com `include_archived: true` traz `prState` na linha da dona; se a linha não tem `prNumber` (dona que herdou o PR de outra sessão), `gh pr view <N> --json state`.
 
   Responda numa linha: PR `MERGED` → `IZA-F7 · 🟢 entregou · PR #N` (entrega `parcial`: `IZA-F7 · 🟢 entregou em parte · PR #N · <o que faltou>`); entrega `parado` → `IZA-F7 · 🔴 parada · <motivo do --resultado>`; sem entrega gravada e PR não mergeado → `IZA-F7 · 🔴 parada · arquivada sem entregar`, e decida com o operador se abre dona nova.
 - **Cartão "falta fechar" no Painel**: a dona se arquivou com o PR da sessão mergeado e não gravou a entrega. O PR é o último da sessão, não necessariamente o do item (balcão reaproveitado): confira com `gh pr view <N>` e, se é o do item, grave você a entrega (`perguntas item entregar IZA-F7 --desfecho entregue --resultado … --pr <N>`); se não é, o item segue sem dona e você decide com o operador. Item em "Na fila · sem dona" não está andando: abra a dona quando for a vez dele.
-- **Antes de todo `SendMessage` a uma dona, confira se ela ainda está viva**: `list_sessions` com `{"linked": true}` (procure o `local_…` dela; arquivada não aparece) e o PR do item (`gh pr view <N> --json state`). Arquivada, ou com o PR já `MERGED`: **não mande** — a mensagem se perde. Se é coisa de poucas linhas, faça aqui; se é trabalho, abra dona nova para o mesmo item (`perguntas item etapa IZA-F7 planejamento --sessao <novo local_…>`). Esta conferência vale também para repassar resposta do operador.
+- **Antes de todo `SendMessage` a uma dona, confira se ela ainda está viva**: `list_sessions` **sem** `linked` (procure o `local_…` dela; a dona desligada não aparece em `linked`, e arquivada só com `include_archived`) e o PR do item (`gh pr view <N> --json state`). Arquivada, ou com o PR já `MERGED`: **não mande** — a mensagem se perde. Se é coisa de poucas linhas, faça aqui; se é trabalho, abra dona nova para o mesmo item (`perguntas item etapa IZA-F7 planejamento --sessao <novo local_…>`). Esta conferência vale também para repassar resposta do operador.
 - **A dona pergunta algo que você sabe responder** (contexto do pedido, decisão já tomada): responda por `SendMessage` a ela. Decisão que é do operador, nunca: leve a ele.
 - **Resposta do operador no chat** a uma pergunta: `perguntas responder IZA-Q12 "<resposta>"` e mande à dona (`SendMessage`), citando o operador entre aspas. Resposta dada pela página chega à dona sozinha; se a dona já foi arquivada, chega a você, com o id e o título: aja com a decisão (outra dona para o item, ou você mesma) e rode `perguntas novidades`.
 - **Andamento completo** só quando o operador pedir: aí sim `perguntas item listar` e `perguntas listar`, no formato abaixo.
@@ -68,7 +72,7 @@ Você é um painel: cada nota de dona custa uma rodada inteira do seu contexto. 
 
 ## Modo ausente
 
-O início da sessão diz quando o modo está ligado. Com o operador fora, o app recusa `start_session` em turno que ele não escreveu (nota de dona, mensagem de outra sessão): ninguém aceita a janela. Por isso a dona não se arquiva no modo ausente: fica livre (skill `orquestracao:dona`, passo 5.5), e você a reaproveita.
+O início da sessão diz quando o modo está ligado. Com o operador fora, o app recusa `start_session` em turno que ele não escreveu (nota de dona, mensagem de outra sessão): ninguém aceita a janela. Por isso a dona não se arquiva no modo ausente: fica livre (skill `orquestracao:dona`, passo 5.5), e você a reaproveita. Para poder reaproveitá-la, **as donas abertas com o modo ligado não se desligam** (`detach_session` é só com o modo desligado).
 
 ### Com o operador fora
 

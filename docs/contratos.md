@@ -118,6 +118,7 @@ Quanto o céu se mexe, no app e nas duas páginas. `nenhum` ("Mínimo" na gaveta
   "entrega": null,
   "historico": [{ "etapa": "planejamento", "em": "ISO-8601" }],
   "andamento": { "feito": "texto", "falta": "texto", "em": "ISO-8601" },
+  "area": { "arquivos": ["src/a.ts", "src/b/"], "em": "ISO-8601" },
   "criadoEm": "ISO-8601",
   "atualizadoEm": "ISO-8601"
 }
@@ -125,7 +126,7 @@ Quanto o céu se mexe, no app e nas duas páginas. `nenhum` ("Mínimo" na gaveta
 
 `etapa`: `planejamento` · `execucao` · `revisao` · `pr` · `feito` · `parado` · `descartado`.
 
-`historico` ganha uma linha só quando a etapa muda (`item nova`, `item etapa`, `item entregar`); o cartão da sessão no Painel soma o tempo de cada etapa (a que repete soma; a atual conta até agora). Item anterior ao registro não tem `historico`: o cartão diz "Sem registro das etapas" até a próxima mudança. `andamento` é o resumo que a dona passa com `--feito`/`--falta` em `item etapa` ou `item andamento` (o que não vier mantém o anterior); ausente, o cartão pede o resumo.
+`historico` ganha uma linha só quando a etapa muda (`item nova`, `item etapa`, `item entregar`); o cartão da sessão no Painel soma o tempo de cada etapa (a que repete soma; a atual conta até agora). Item anterior ao registro não tem `historico`: o cartão diz "Sem registro das etapas" até a próxima mudança. `andamento` é o resumo que a dona passa com `--feito`/`--falta` em `item etapa` ou `item andamento` (o que não vier mantém o anterior); ausente, o cartão pede o resumo. `area` é o que o item vai tocar (`perguntas item area`, à mão ou `--do-plano`): caminhos relativos à raiz do repositório, arquivo ou pasta com `/` no fim. O mural do início da sessão e o hook `area-de-outro` leem; ausente, o item não tem área declarada.
 
 **Arquivo.** Item em etapa final (`feito`, `parado`, `descartado`) com entrega há mais de 30 dias sai da página e é movido para `itens/<projeto>/arquivo/F<n>.json` (pela página, uma vez por dia ao abrir, ou por `perguntas arquivar`). Nada é apagado; voltar é mover o arquivo de volta. O próximo número conta também os arquivados.
 
@@ -143,6 +144,34 @@ Quanto o céu se mexe, no app e nas duas páginas. `nenhum` ("Mínimo" na gaveta
 ```
 
 `desfecho`: `entregue` (PR aberto ou mergeado) · `parcial` (parte entregue, o resto em `proximos`) · `parado` (não deu, com o motivo em `resultado`). Com `entregue` ou `parcial` a etapa vai a `feito`; com `parado`, a `parado`.
+
+### `custo/sessoes/<local_…>.json`
+
+```json
+{ "marcas": { "<caminho do transcript>": { "offset": 123456, "ultimoId": "msg_…" } }, "totais": { }, "atualizadoEm": "ISO-8601" }
+```
+
+A marca de leitura do transcript de cada sessão, gravada pelo hook `custo-do-turno` no fim do turno. `offset` é o byte logo depois do último `\n` completo lido; `ultimoId` é a `message.id` da última resposta contada (a mesma `message.id` em linhas seguidas conta uma vez, mesmo cortada entre duas rodadas). A rodada lê até um teto de bytes e continua no turno seguinte. `totais` tem o formato abaixo.
+
+### `custo/<projeto>/F<n>.json`
+
+```json
+{
+  "item": "F7",
+  "totais": { "equivalente": 0, "entrada": 0, "escrita1h": 0, "escrita5m": 0, "leitura": 0, "saida": 0, "chamadas": 0, "compactacoes": 0, "contextoMax": 0, "porModelo": { "<modelo>": { } } },
+  "atualizadoEm": "ISO-8601"
+}
+```
+
+O custo medido do item, somado das sessões que o levaram (o custo de cada turno vai só ao item vivo da sessão naquele momento, então sessão reaproveitada não mistura itens). `equivalente` são tokens-equivalentes: entrada ×1, escrita de cache de 1 h ×2, de 5 min ×1,25, leitura de cache ×0,1, saída ×5. Não é preço por modelo, e o texto ao operador nunca usa R$ nem US$. Lido por `perguntas custo` e pelo cartão da sessão e da entrega no Painel.
+
+### `avisos-de-area/<local_…>.json`
+
+```json
+{ "arquivos": { "src/a.ts": "ISO-8601" } }
+```
+
+Os arquivos que o hook `area-de-outro` já avisou a esta sessão (caminho relativo à raiz do repositório, hora do aviso): cada arquivo é avisado uma vez só por sessão.
 
 ### `sessoes-do-app.json`
 

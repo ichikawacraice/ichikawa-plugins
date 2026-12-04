@@ -10,14 +10,15 @@ Você leva o item do plano ao merge na `develop`, sozinha. Sem fila, sem gate co
 ## 1. Pegar o item
 
 - `get_session` com `"self"` → o seu `local_…`; `perguntas item etapa IZA-F7 planejamento --sessao <local_…>`.
+- **Mural:** o início da sessão traz "Em andamento neste projeto": o que corre em paralelo e a área de cada item. Arquivo que está na área de outro item se combina antes de editar (pergunte à dona dele por `SendMessage`, ou à orquestradora); o hook `area-de-outro` também avisa depois da edição.
 - Título `IZA-F7 · <tema>` (`set_session_title` `"self"`), se não veio assim.
 - `git fetch origin && git switch -c f7-<slug> origin/develop` (sem `develop`: `origin/main`).
 - **Sessão reaproveitada:** se o brief diz "sessão reaproveitada", comece por `git status`. Limpo, siga. Com sujeira do item anterior, `git stash` e diga na entrega.
-- **Modelo:** o brief diz com que modelo e esforço você nasceu e por quê. Se o item se mostrar maior (virou risco, apareceu decisão nova de arquitetura, bug sem causa à vista), peça à orquestradora para subir, por `SendMessage` numa linha: `IZA-F7 pede Opus alto: <motivo>`. Você não pode mudar a si mesma (`set_session_model`/`set_session_effort` recusam a própria sessão); se o item é menor que o previsto, siga como está.
+- **Modelo:** o brief diz com que modelo e esforço você nasceu e por quê. Se o item se mostrar maior (virou risco, apareceu decisão nova de arquitetura, bug sem causa à vista), peça à orquestradora para subir, por `SendMessage` numa linha: `IZA-F7 pede Opus alto: <motivo>`, para o `local_…` que o brief traz na linha `Orquestradora:`. Você não pode mudar a si mesma (`set_session_model`/`set_session_effort` recusam a própria sessão); se o item é menor que o previsto, siga como está.
 
 ## 2. Planejar
 
-Chame `orquestracao:planejar` (ferramenta Skill) e escreva por ela o `docs/planos/AAAA-MM-DD-slug.md`, com o critério de pronto do brief e `Risco: sim/não` por tarefa. Pedido de uma ou duas edições óbvias dispensa plano escrito. Decisão de arquitetura: chame `orquestracao:adr`. Não espere aprovação do plano, salvo decisão nova de risco: aí é pergunta (passo 6).
+Chame `orquestracao:planejar` (ferramenta Skill) e escreva por ela o `docs/planos/AAAA-MM-DD-slug.md`, com o critério de pronto do brief e `Risco: sim/não` por tarefa. Com o plano escrito, declare a área: `perguntas item area IZA-F7 --do-plano docs/planos/AAAA-MM-DD-slug.md` (sem plano escrito: `--arquivos "a.ts,src/b/"`). É o que os outros itens veem no mural. Pedido de uma ou duas edições óbvias dispensa plano escrito. Decisão de arquitetura: chame `orquestracao:adr`. Não espere aprovação do plano, salvo decisão nova de risco: aí é pergunta (passo 6).
 
 ## 3. Executar
 

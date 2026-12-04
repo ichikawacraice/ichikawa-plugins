@@ -105,7 +105,7 @@ O operador quer o fluxo mais barato. Quer também que sessões abertas por ele m
   - `compactacoes` +1 a cada linha `type: 'system'`, `subtype: 'compact_boundary'`;
   - linha que não é JSON é ignorada.
 
-- [ ] **Passo 1: testes que falham:**
+- [x] **Passo 1: testes que falham:**
   - `equivalente pesa cada tipo de token`: `{input_tokens:10, cache_read_input_tokens:1000, output_tokens:2, cache_creation:{ephemeral_1h_input_tokens:100, ephemeral_5m_input_tokens:40}}` → `10 + 100 + 200 + 50 + 10 = 370`.
   - `conta a mesma message.id uma vez`: três linhas com o id `m1` e uma com `m2` → `chamadas === 2`.
   - `continua de onde parou sem perder nem dobrar`:
@@ -116,10 +116,10 @@ O operador quer o fluxo mais barato. Quer também que sessões abertas por ele m
   - `id cortado entre rodadas não conta duas vezes`: a primeira rodada termina numa linha de `m1`, a segunda começa com outra linha de `m1` → `m1` conta uma vez.
   - `conta compactações e o maior contexto`.
   - `acha os transcripts dos subagentes`: arquivo `x.jsonl` mais a pasta `x/subagents/a.jsonl` → os dois.
-- [ ] **Passo 2: ver falhar:** `node --test plugins/orquestracao/tests/custo.test.mjs` → FAIL, "Cannot find module '../lib/custo.mjs'".
-- [ ] **Passo 3: implementar** as funções acima em `lib/custo.mjs`. A leitura é por `openSync`/`readSync` a partir do offset, nunca `readFileSync` do arquivo inteiro.
-- [ ] **Passo 4: ver passar:** o mesmo comando → PASS.
-- [ ] **Passo 5: commit:** `feat: soma incremental do custo dos transcripts`.
+- [x] **Passo 2: ver falhar:** `node --test plugins/orquestracao/tests/custo.test.mjs` → FAIL, "Cannot find module '../lib/custo.mjs'".
+- [x] **Passo 3: implementar** as funções acima em `lib/custo.mjs`. A leitura é por `openSync`/`readSync` a partir do offset, nunca `readFileSync` do arquivo inteiro.
+- [x] **Passo 4: ver passar:** o mesmo comando → PASS.
+- [x] **Passo 5: commit:** `feat: soma incremental do custo dos transcripts`.
 
 ### Tarefa 2: hook do custo por turno e `perguntas custo`
 
@@ -145,7 +145,7 @@ O operador quer o fluxo mais barato. Quer também que sessões abertas por ele m
     - Com id, a mesma linha mais `por modelo: claude-opus-5-5 92%, claude-sonnet-5-5 8%`.
 - O hook (Stop) lê a entrada, pega `transcript_path` e `estado.sessaoDoAppAtual()` e chama `registrarTurno`. Não escreve nada na saída (não muda o turno).
 
-- [ ] **Passo 1: testes que falham:**
+- [x] **Passo 1: testes que falham:**
   - `soma o turno no item vivo da sessão`: um item `F1` com `sessao: 'local_…'`, transcript com 2 mensagens → `custo/<proj>/F1.json` com `chamadas === 2`.
   - `turno seguinte soma só o novo`: acrescenta 1 mensagem e chama de novo → `chamadas === 3`.
   - `sessão reaproveitada: o turno novo vai para o item novo`:
@@ -153,10 +153,10 @@ O operador quer o fluxo mais barato. Quer também que sessões abertas por ele m
     - o delta vai só para `F2`, e `F1` fica como estava.
   - `fora do app não grava`.
   - `perguntas custo lista do maior ao menor` e `perguntas custo F1` mostra `por modelo`.
-- [ ] **Passo 2: ver falhar:** `node --test plugins/orquestracao/tests/custo-do-turno.test.mjs` → FAIL.
-- [ ] **Passo 3: implementar** o hook e o subcomando. Número em pt-BR: `toLocaleString('pt-BR')`, e milhões com uma casa (`50,5 M`).
-- [ ] **Passo 4: ver passar:** o gate do orquestracao → PASS.
-- [ ] **Passo 5: commit:** `feat: custo por item medido a cada turno (perguntas custo)`.
+- [x] **Passo 2: ver falhar:** `node --test plugins/orquestracao/tests/custo-do-turno.test.mjs` → FAIL.
+- [x] **Passo 3: implementar** o hook e o subcomando. Número em pt-BR: `toLocaleString('pt-BR')`, e milhões com uma casa (`50,5 M`).
+- [x] **Passo 4: ver passar:** o gate do orquestracao → PASS.
+- [x] **Passo 5: commit:** `feat: custo por item medido a cada turno (perguntas custo)`.
 
 ### Tarefa 3: custo no cartão do Painel
 
@@ -173,11 +173,11 @@ O operador quer o fluxo mais barato. Quer também que sessões abertas por ele m
   - na entrega, a mesma linha dentro do `<details>`;
   - sem custo gravado, nada (sem placeholder).
 
-- [ ] **Passo 1: teste que falha:** `cartão mostra o custo do item quando há`: grava `custo/<proj>/F1.json` com `equivalente: 50_500_000, compactacoes: 18, contextoMax: 267_000` → `html(...)` contém `Custo: 50,5 M tokens-equivalentes` e `18 compactações`; sem o arquivo, não contém `Custo:`.
-- [ ] **Passo 2: ver falhar:** gate do orquestracao → FAIL no teste novo.
-- [ ] **Passo 3: implementar** a linha nos dois cartões, com `formatarCusto` (sem a parte de chamadas: o cartão mostra `Custo: ` + equivalente, compactações e contexto máx.).
-- [ ] **Passo 4: ver passar** → PASS.
-- [ ] **Passo 5: commit:** `feat: Painel mostra o custo do item`.
+- [x] **Passo 1: teste que falha:** `cartão mostra o custo do item quando há`: grava `custo/<proj>/F1.json` com `equivalente: 50_500_000, compactacoes: 18, contextoMax: 267_000` → `html(...)` contém `Custo: 50,5 M tokens-equivalentes` e `18 compactações`; sem o arquivo, não contém `Custo:`.
+- [x] **Passo 2: ver falhar:** gate do orquestracao → FAIL no teste novo.
+- [x] **Passo 3: implementar** a linha nos dois cartões, com `formatarCusto` (sem a parte de chamadas: o cartão mostra `Custo: ` + equivalente, compactações e contexto máx.).
+- [x] **Passo 4: ver passar** → PASS.
+- [x] **Passo 5: commit:** `feat: Painel mostra o custo do item`.
 
 ### Tarefa 4: área do item (`perguntas item area`)
 
@@ -198,14 +198,14 @@ O operador quer o fluxo mais barato. Quer também que sessões abertas por ele m
   - `tocaArea(caminhoRelativo: string, area: string[]): string | null`: devolve a entrada da área que casa (igual ao arquivo, ou pasta que é prefixo), ou `null`.
   - CLI: `perguntas item area F7 --arquivos "a.ts,src/b/" | --do-plano docs/planos/x.md` grava `item.area = { arquivos: [...], em: ISO }` por `estado.atualizar` e imprime `IZA-F7 · área: a.ts, src/b/`. Sem nenhuma das duas opções, imprime a área atual.
 
-- [ ] **Passo 1: testes que falham:**
+- [x] **Passo 1: testes que falham:**
   - `areaDoPlano lê Criar, Mudar e Teste`: um trecho com `- Mudar: \`lib/cli.mjs\` (subcomando)` e `- Mudar: \`lib/pagina.mjs:90-95\`` → `['lib/cli.mjs', 'lib/pagina.mjs']`.
   - `tocaArea casa arquivo e pasta`: `tocaArea('src/vtex-io/o-workspace.ts', ['src/vtex-io/'])` → `'src/vtex-io/'`; `tocaArea('src/outro.ts', ['src/vtex-io/'])` → `null`.
   - `perguntas item area grava pelo plano`.
-- [ ] **Passo 2: ver falhar:** `node --test plugins/orquestracao/tests/area.test.mjs` → FAIL.
-- [ ] **Passo 3: implementar** `lib/area.mjs` e a ação no CLI.
-- [ ] **Passo 4: ver passar** → PASS.
-- [ ] **Passo 5: commit:** `feat: item declara a área que vai tocar`.
+- [x] **Passo 2: ver falhar:** `node --test plugins/orquestracao/tests/area.test.mjs` → FAIL.
+- [x] **Passo 3: implementar** `lib/area.mjs` e a ação no CLI.
+- [x] **Passo 4: ver passar** → PASS.
+- [x] **Passo 5: commit:** `feat: item declara a área que vai tocar`.
 
 ### Tarefa 5: mural no início de toda sessão
 
@@ -227,15 +227,15 @@ O operador quer o fluxo mais barato. Quer também que sessões abertas por ele m
   - Em `contexto(entrada)`: o mural entra para **qualquer** papel, depois da sigla.
   - Se a sessão atual não tem item vivo e há mural, acrescenta: `Esta sessão não tem item: antes de editar código, \`perguntas item nova "<título>" --sessao <local_…>\` e, com o plano escrito, \`perguntas item area F7 --do-plano <plano>\`.`
 
-- [ ] **Passo 1: testes que falham:**
+- [x] **Passo 1: testes que falham:**
   - `mural lista os itens de outras sessões com a área`;
   - `o item da própria sessão fica de fora`;
   - `corta em LIMITE_DO_MURAL e diz quantos faltam` (30 itens com área longa → texto ≤ 4000 e termina em `e mais`);
   - `sem item de outra sessão, null`.
-- [ ] **Passo 2: ver falhar:** `node --test plugins/orquestracao/tests/mural.test.mjs` → FAIL.
-- [ ] **Passo 3: implementar.**
-- [ ] **Passo 4: ver passar:** o gate do orquestracao (o `orquestracao.test.mjs` testa `contexto`) → PASS.
-- [ ] **Passo 5: commit:** `feat: mural do que está em andamento no início da sessão`.
+- [x] **Passo 2: ver falhar:** `node --test plugins/orquestracao/tests/mural.test.mjs` → FAIL.
+- [x] **Passo 3: implementar.**
+- [x] **Passo 4: ver passar:** o gate do orquestracao (o `orquestracao.test.mjs` testa `contexto`) → PASS.
+- [x] **Passo 5: commit:** `feat: mural do que está em andamento no início da sessão`.
 
 ### Tarefa 6: aviso de edição na área de outro item
 
@@ -255,15 +255,15 @@ O operador quer o fluxo mais barato. Quer também que sessões abertas por ele m
     - avisa uma vez por par (sessão, arquivo): marca em `estado.raiz()/avisos-de-area/<sessaoAtual>.json`.
   - No `main`: `avisar(motivo)` quando há motivo.
 
-- [ ] **Passo 1: testes que falham:**
+- [x] **Passo 1: testes que falham:**
   - `avisa quando o arquivo está na área de outro item vivo`;
   - `não avisa no próprio item nem em item entregue`;
   - `avisa uma vez por arquivo na mesma sessão`;
   - `pasta da área casa com arquivo dentro, em worktree diferente`: dois `git init` temporários com a mesma estrutura relativa; o caminho relativo é o que casa.
-- [ ] **Passo 2: ver falhar** → FAIL.
-- [ ] **Passo 3: implementar.**
-- [ ] **Passo 4: ver passar** → PASS.
-- [ ] **Passo 5: commit:** `feat: aviso ao editar arquivo da área de outro item`.
+- [x] **Passo 2: ver falhar** → FAIL.
+- [x] **Passo 3: implementar.**
+- [x] **Passo 4: ver passar** → PASS.
+- [x] **Passo 5: commit:** `feat: aviso ao editar arquivo da área de outro item`.
 
 ### Tarefa 7: subagente genérico precisa de modelo
 
@@ -279,11 +279,11 @@ O operador quer o fluxo mais barato. Quer também que sessões abertas por ele m
   - Outros tipos, ou `model` preenchido → `null`.
   - `subagent_type: 'fork'` passa (herda por desenho).
 
-- [ ] **Passo 1: testes que falham:** recusa `general-purpose` sem model; recusa `Explore` sem model; recusa sem `subagent_type`; passa com `model: 'haiku'`; passa `orquestracao:executor`; passa `fork`.
-- [ ] **Passo 2: ver falhar** → FAIL.
-- [ ] **Passo 3: implementar** no molde de `hooks/modelo-da-dona.mjs` (`responder('deny', motivo)`).
-- [ ] **Passo 4: ver passar** → PASS.
-- [ ] **Passo 5: commit:** `feat: subagente genérico sem modelo é recusado`.
+- [x] **Passo 1: testes que falham:** recusa `general-purpose` sem model; recusa `Explore` sem model; recusa sem `subagent_type`; passa com `model: 'haiku'`; passa `orquestracao:executor`; passa `fork`.
+- [x] **Passo 2: ver falhar** → FAIL.
+- [x] **Passo 3: implementar** no molde de `hooks/modelo-da-dona.mjs` (`responder('deny', motivo)`).
+- [x] **Passo 4: ver passar** → PASS.
+- [x] **Passo 5: commit:** `feat: subagente genérico sem modelo é recusado`.
 
 ### Tarefa 8: leitura grande sem limite
 
@@ -301,11 +301,11 @@ O operador quer o fluxo mais barato. Quer também que sessões abertas por ele m
     - passa com `limit` ou `offset`, extensão em `SEM_LIMITE`, arquivo inexistente ou tamanho ≤ limite;
     - senão recusa com: `<arquivo> tem <N> KB (~<N/4> mil tokens) e iria inteiro para o contexto, que toda chamada seguinte relê. Leia o trecho: Grep pelo que procura e Read com offset/limit (o arquivo tem <L> linhas).`
 
-- [ ] **Passo 1: testes que falham:** arquivo temporário de 70 000 bytes sem limite → recusa, com o número de linhas; com `limit: 200` → passa; 10 000 bytes → passa; `.png` grande → passa; inexistente → passa.
-- [ ] **Passo 2: ver falhar** → FAIL.
-- [ ] **Passo 3: implementar** (`statSync` para o tamanho; as linhas contadas só quando recusa).
-- [ ] **Passo 4: ver passar** → PASS.
-- [ ] **Passo 5: commit:** `feat: leitura grande sem limite é recusada`.
+- [x] **Passo 1: testes que falham:** arquivo temporário de 70 000 bytes sem limite → recusa, com o número de linhas; com `limit: 200` → passa; 10 000 bytes → passa; `.png` grande → passa; inexistente → passa.
+- [x] **Passo 2: ver falhar** → FAIL.
+- [x] **Passo 3: implementar** (`statSync` para o tamanho; as linhas contadas só quando recusa).
+- [x] **Passo 4: ver passar** → PASS.
+- [x] **Passo 5: commit:** `feat: leitura grande sem limite é recusada`.
 
 ### Tarefa 9: ligar os hooks, mudar o fluxo nas skills e documentar
 
@@ -338,13 +338,13 @@ O operador quer o fluxo mais barato. Quer também que sessões abertas por ele m
 **Interfaces:**
 - Consome: os nomes de arquivo dos hooks das Tarefas 2, 6, 7 e 8, e os comandos `perguntas custo` e `perguntas item area`.
 
-- [ ] **Passo 1: teste que falha:**
+- [x] **Passo 1: teste que falha:**
   - `hooks.json registra os hooks novos`: lê o JSON; `custo-do-turno.mjs` no Stop; `leitura-grande.mjs` com matcher `Read`; `subagente-no-modelo.mjs` no `Agent|Task`; `area-de-outro.mjs` no PostToolUse de edição.
   - `skill da orquestradora manda desligar a dona fora do modo ausente`: o texto contém `detach_session` e `modo ausente`.
-- [ ] **Passo 2: ver falhar** → FAIL.
-- [ ] **Passo 3: implementar** as mudanças de texto e o JSON.
-- [ ] **Passo 4: ver passar:** os quatro comandos do gate (CLAUDE.md) → todos PASS. Depois, `grep -n "linked" plugins/orquestracao/skills/orquestradora/SKILL.md` e conferir que nenhuma instrução ainda depende de `linked` para dona desligada.
-- [ ] **Passo 5: commit:** `feat: orquestradora despachante e hooks de economia ligados`.
+- [x] **Passo 2: ver falhar** → FAIL.
+- [x] **Passo 3: implementar** as mudanças de texto e o JSON.
+- [x] **Passo 4: ver passar:** os quatro comandos do gate (CLAUDE.md) → todos PASS. Depois, `grep -n "linked" plugins/orquestracao/skills/orquestradora/SKILL.md` e conferir que nenhuma instrução ainda depende de `linked` para dona desligada.
+- [x] **Passo 5: commit:** `feat: orquestradora despachante e hooks de economia ligados`.
 
 ## Ondas
 
@@ -359,3 +359,22 @@ O operador quer o fluxo mais barato. Quer também que sessões abertas por ele m
 - **Conectores da conta:** decisão do operador; não há como desligar por sessão. Hoje há Figma em dobro, Drive em dobro, campanhas de e-mail e artifacts.
 - **Hook quebrado:** `~/.claude/scripts/izanagi/registro-redigido.js` falha em toda chamada de ferramenta (falta o `observe-runner.js`). Está fora do kit; vai no mesmo item IZA.
 - **Depois de uma semana de medidor:** rever o limiar de compactação e o clear entre tarefas com os números por item.
+
+## Andamento
+
+- Pré-voo: as interfaces entre tarefas batem (custo T1→T2→T3; área T4→T5/T6); sem conflito.
+- Tarefa 1: feita (onda 1, commit 53b6fb3, `node --test tests/custo.test.mjs` → 11/11).
+- Tarefa 4: feita (onda 1, commit c4d1f82, `tests/area.test.mjs` → 5/5).
+- Tarefa 7: feita (onda 1, commit 3736d59, `tests/subagente-no-modelo.test.mjs` → 7/7).
+- Tarefa 8: feita (onda 1, commit 031f082, `tests/leitura-grande.test.mjs` → 8/8).
+- Tarefa 2: feita (onda 2, commit 3d5b724, gate do orquestracao → 255/255).
+- Tarefa 5: feita (onda 2, commit 01ea1e1, gate do orquestracao → 255/255).
+- Tarefa 6: feita (onda 2, commit 39bdbc2, `tests/area-de-outro.test.mjs` → 4/4).
+- Tarefa 3: feita (onda 3, commit 4262525, gate do orquestracao → 256/256).
+- Tarefa 9: feita (onda 4, gate do orquestracao → 258/258).
+- Decisão: `lerDesde` pula toda linha com a mesma `message.id` do `ultimoId` (seguidas ou cortadas entre rodadas); mensagem sem id sempre conta — é o que o foco 2 pede — custo se errado: chamada sem id dobrada (não visto nos transcripts).
+- Decisão: `areaDoPlano` pega só o primeiro caminho entre crases de cada linha `Criar/Mudar/Teste`, e área vazia dá erro em vez de gravar lista vazia — evita pegar crase do comentário — custo se errado: linha com dois arquivos perde o segundo.
+- Decisão: o mural entra para todo papel, então três asserts de `fila-no-inicio.test.mjs` que procuravam o título no texto inteiro passaram a olhar só as linhas da fila e das paradas — a intenção do teste continua — custo se errado: nenhum no código.
+- Decisão: `perguntas custo F7` põe o `por modelo` numa segunda linha indentada; sem custo medido, erro "ainda sem custo medido" — custo se errado: só formato.
+- Decisão: a Tarefa 3 foi feita direto (pequena) e ganhou a regra `.custo` em `lib/publico/perguntas.css`, fora da lista de arquivos — sem estilo a linha herdaria o corpo do cartão — custo se errado: nenhum.
+- Decisão: o `plugins/orquestracao/README.md` não existe; a documentação foi só no README da raiz — custo se errado: nenhum.

@@ -1004,3 +1004,19 @@ test('cartão mostra o custo do item quando há (ICH-F56)', () => {
     assert.match(parte, /<p class="custo">Custo: 50,5 M tokens-equivalentes · 18 compactações · contexto máx\. 267k<\/p>/);
   }
 });
+
+test('hooks.json registra os hooks novos', () => {
+  const { hooks } = JSON.parse(readFileSync(new URL('../hooks/hooks.json', import.meta.url), 'utf8'));
+  const comandos = (bloco) => bloco.hooks.map((h) => h.command);
+  const doMatcher = (evento, matcher) => hooks[evento].find((b) => b.matcher === matcher);
+  assert.ok(hooks.Stop.some((b) => comandos(b).some((c) => c.includes('custo-do-turno.mjs'))));
+  assert.ok(comandos(doMatcher('PreToolUse', 'Read')).some((c) => c.includes('leitura-grande.mjs')));
+  assert.ok(comandos(doMatcher('PreToolUse', 'Agent|Task')).some((c) => c.includes('subagente-no-modelo.mjs')));
+  assert.ok(comandos(doMatcher('PostToolUse', 'Edit|Write|MultiEdit')).some((c) => c.includes('area-de-outro.mjs')));
+});
+
+test('skill da orquestradora manda desligar a dona fora do modo ausente', () => {
+  const skill = readFileSync(new URL('../skills/orquestradora/SKILL.md', import.meta.url), 'utf8');
+  assert.match(skill, /detach_session/);
+  assert.match(skill, /modo ausente/);
+});

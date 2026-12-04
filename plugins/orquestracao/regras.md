@@ -12,6 +12,8 @@
 - Nada de "pronto" sem a saída real do comando (`orquestracao:verificar-antes-de-concluir`).
 - Revisão por agente (`orquestracao:revisor`) só nos itens de risco: autenticação, permissão ou segredo; dinheiro; migração ou dado que não volta; diff com mais de ~400 linhas. Nos outros, a autoconferência da skill `revisar`.
 - Bug: causa medida antes do conserto (`orquestracao:depurar`).
+- Sessão sem item cria o item (`perguntas item nova`) e declara a área (`perguntas item area`) antes de editar código: o mural do início mostra o que corre em paralelo.
+- `Read` de arquivo grande com `offset`/`limit` (o hook recusa acima de 60 000 bytes sem eles); subagente genérico só com `model`.
 
 **Código.** Early return em vez de aninhamento; constante nomeada no lugar de número mágico; valide entrada externa na borda (schema) e nunca confie em resposta de API. Segredo só em variável de ambiente, nunca no código nem em arquivo versionado; SQL sempre parametrizado. Sem `console.log` no que vai para o PR. Commit no formato `tipo: descrição` (feat, fix, refactor, docs, test, chore, perf, ci).
 
