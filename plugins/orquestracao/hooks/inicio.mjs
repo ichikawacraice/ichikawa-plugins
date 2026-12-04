@@ -75,6 +75,47 @@ export function filaEParadas(projeto, agora = Date.now()) {
   return partes.join('\n');
 }
 
+export const LIMITE_DO_MURAL = 4000;
+const ENTRADAS_DA_AREA_NO_MURAL = 5;
+const CABECALHO_DO_MURAL = 'Em andamento neste projeto (não edite a área de outro item sem combinar):';
+
+function linhaDoMural(projeto, i) {
+  const arquivos = i.area?.arquivos ?? [];
+  const resto = arquivos.length - ENTRADAS_DA_AREA_NO_MURAL;
+  const area = arquivos.length
+    ? `área: ${arquivos.slice(0, ENTRADAS_DA_AREA_NO_MURAL).join(', ')}${resto > 0 ? ` (+${resto})` : ''}`
+    : 'área não declarada';
+  return `${estado.rotulo(projeto, i.id)} · ${i.titulo} — ${i.etapa}${i.pr ? ` · PR #${i.pr}` : ''} · ${area}`;
+}
+
+/** Itens vivos (sem entrega, etapa não final) do projeto. */
+const itensVivos = (projeto) => estado.listar('itens', projeto).filter((i) => !i.entrega && !estado.etapaFinal(i.etapa));
+
+/**
+ * O que está em andamento no projeto em OUTRAS sessões, um item por linha com a área que declarou, para quem começa
+ * saber onde não mexer sem combinar. Corta em `LIMITE_DO_MURAL` na última linha inteira. `null` sem item de outra sessão.
+ */
+export function muralDoProjeto(projeto, sessaoAtual) {
+  const itens = itensVivos(projeto).filter((i) => i.sessao !== sessaoAtual);
+  if (!itens.length) return null;
+  const linhas = itens.map((i) => linhaDoMural(projeto, i));
+  const completo = [CABECALHO_DO_MURAL, ...linhas].join('\n');
+  if (completo.length <= LIMITE_DO_MURAL) return completo;
+  const fecho = (faltam) => `… e mais ${faltam} itens (perguntas item listar)`;
+  const saida = [CABECALHO_DO_MURAL];
+  let usado = CABECALHO_DO_MURAL.length;
+  let cabem = 0;
+  for (const l of linhas) {
+    // reserva o fecho com o maior número possível de itens faltando
+    if (usado + 1 + l.length + 1 + fecho(linhas.length).length > LIMITE_DO_MURAL) break;
+    saida.push(l);
+    usado += 1 + l.length;
+    cabem += 1;
+  }
+  saida.push(fecho(linhas.length - cabem));
+  return saida.join('\n');
+}
+
 export function contexto(entrada) {
   const partes = [readFileSync(REGRAS, 'utf8').trim()];
   if (entrada.session_id) partes.push(`ID desta sessão para \`perguntas papel\`: ${entrada.session_id}`);
@@ -91,6 +132,14 @@ export function contexto(entrada) {
   // A cada início (e depois de um /clear), a orquestradora se regrava: é para ela que vai a resposta de dona arquivada.
   if (papel === 'orquestradora') estado.gravarOrquestradora(projeto, estado.sessaoDoAppAtual());
   if (herdado) partes.push('Você acabou de ser limpa: o andamento está em `perguntas item listar` e `perguntas listar`. Não releia transcripts; responda ao que chegar.');
+  const sessaoAtual = estado.sessaoDoAppAtual();
+  const mural = muralDoProjeto(projeto, sessaoAtual);
+  if (mural) {
+    partes.push(mural);
+    if (sessaoAtual && !itensVivos(projeto).some((i) => i.sessao === sessaoAtual)) {
+      partes.push(`Esta sessão não tem item: antes de editar código, \`perguntas item nova "<título>" --sessao ${sessaoAtual}\` e, com o plano escrito, \`perguntas item area <F> --do-plano <plano>\`.`);
+    }
+  }
   const testes = avisoDeTestes(entrada.cwd || process.cwd());
   if (testes) partes.push(testes);
   const ausente = estado.lerAusente();

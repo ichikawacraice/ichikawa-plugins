@@ -24,6 +24,9 @@ const gravarApp = (sessoes, lidoHaMs = 30_000) => writeFileSync(join(process.env
 
 const orquestradora = async (id) => { await main(['papel', 'orquestradora', '--sessao-id', id], () => {}); return id; };
 
+/** Só as linhas da fila e das donas paradas (o mural do início também cita os itens vivos). */
+const listas = (texto) => (texto.match(/^(Fila do projeto|Donas paradas).*$/gm) ?? []).join('\n');
+
 test('orquestradora vê a fila e as donas paradas com o comando para agir; trabalhando e outro projeto ficam de fora', async () => {
   estado.criar('itens', projeto, { titulo: 'Sem dona ainda', etapa: 'planejamento' });
   estado.criar('itens', projeto, { titulo: 'Dona arquivada', etapa: 'execucao', sessao: 'local_arq' });
@@ -43,7 +46,8 @@ test('orquestradora vê a fila e as donas paradas com o comando para agir; traba
   assert.match(texto, new RegExp(`${sig}-F3 · Dona sumiu — A sessão dona não está aberta no app`));
   assert.match(texto, new RegExp(`${sig}-F5 · PR mergeado — .*PR #9 mergeado`));
   assert.doesNotMatch(texto.match(/^Donas paradas:.*$/m)[0], /\.\./, "sem ponto duplicado depois do motivo");
-  assert.doesNotMatch(texto, /Dona viva/);
+  // O mural (todo papel) lista os itens vivos; aqui o que importa é a fila e as paradas.
+  assert.doesNotMatch(listas(texto), /Dona viva/);
   assert.doesNotMatch(texto, /Fila de outro projeto/);
   assert.match(texto, /perguntas item entregar/);
   assert.match(texto, /descartado/);
@@ -55,13 +59,13 @@ test('leitura velha do app: só a fila, e avisa que as paradas não foram confer
   gravarApp([], 60 * 60_000);
   const texto = contexto({ session_id: await orquestradora('sessao-fila-2'), cwd: pasta });
   assert.match(texto, /Sem dona ainda/);
-  assert.doesNotMatch(texto, /Dona sumiu/);
+  assert.doesNotMatch(listas(texto), /Dona sumiu/);
   assert.match(texto, /sem o status do app/);
 });
 
 test('sem fila nem parada, nada; sessão sem papel não recebe a lista', async () => {
   estado.criar('itens', projeto, { titulo: 'Sem dona ainda', etapa: 'planejamento' });
-  assert.doesNotMatch(contexto({ session_id: 'sessao-fila-3', cwd: pasta }), /Sem dona ainda/);
+  assert.doesNotMatch(contexto({ session_id: 'sessao-fila-3', cwd: pasta }), /Fila do projeto/);
   estado.criar('itens', projeto, { titulo: 'Fechado', etapa: 'descartado' });
   const outra = mkdtempSync(join(tmpdir(), 'vazio-'));
   assert.doesNotMatch(contexto({ session_id: await orquestradora('sessao-fila-4'), cwd: outra }), /Fila do projeto/);
