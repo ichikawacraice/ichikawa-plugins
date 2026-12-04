@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // SessionStart: injeta as regras do kit, o papel da sessão (herdado da passagem depois de um /clear), o modo ausente e as respostas da página
 // ainda não lidas. Só lê; nada aqui trava.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as estado from '../lib/estado.mjs';
 import { textoDoResumo } from './ausencia-na-volta.mjs';
 import { pendente } from '../lib/ausencia.mjs';
 import { lerSessoesDoApp, sessoesDaPagina } from '../lib/sessoes.mjs';
-import { herdarPapel, lerEntrada, papelDe, rodar } from './comum.mjs';
+import { herdarPapel, lerEntrada, marcadorDe, papelDe, rodar } from './comum.mjs';
 
 const REGRAS = fileURLToPath(new URL('../regras.md', import.meta.url));
 
@@ -117,12 +117,27 @@ export function muralDoProjeto(projeto, sessaoAtual) {
   return saida.join('\n');
 }
 
+/**
+ * A limpeza feita pelo operador no app não passa pelo `passar-papel`: a sessão nova nasce com outro id de transcript
+ * e sem marcador, mas com o mesmo id do app. Se esse id é a orquestradora gravada do projeto, ela volta a ser
+ * orquestradora (medido em 04/12/2026 no inari: sem isto, nascia sem papel nem skill).
+ */
+function orquestradoraLimpaPeloApp(entrada, projeto) {
+  const marcador = marcadorDe(entrada.session_id);
+  if (!marcador || existsSync(marcador)) return null;
+  const doApp = estado.sessaoDoAppAtual();
+  if (!doApp || doApp !== estado.orquestradoraDe(projeto)) return null;
+  mkdirSync(dirname(marcador), { recursive: true });
+  writeFileSync(marcador, 'orquestradora\n');
+  return 'orquestradora';
+}
+
 export function contexto(entrada) {
   const partes = [readFileSync(REGRAS, 'utf8').trim()];
   if (entrada.session_id) partes.push(`ID desta sessão para \`perguntas papel\`: ${entrada.session_id}`);
   const projeto = estado.nomeDoProjeto(entrada.cwd || process.cwd());
   partes.push(`Sigla do projeto: **${estado.sigla(projeto)}** — itens e perguntas se escrevem \`${estado.sigla(projeto)}-F7\`, \`${estado.sigla(projeto)}-Q12\` em títulos e mensagens (o CLI aceita os dois).`);
-  const herdado = herdarPapel(entrada);
+  const herdado = herdarPapel(entrada) ?? orquestradoraLimpaPeloApp(entrada, projeto);
   const papel = herdado ?? papelDe(entrada.session_id);
   if (papel) {
     const skill = skillDoPapel(papel);
