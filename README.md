@@ -157,7 +157,7 @@ perguntas ausente [on | off | livres [--json] | resumo [--md] [--desde ISO --ate
 
 | Skill | Para quê |
 |---|---|
-| `orquestradora` | O papel: quebrar o pedido em itens, abrir as donas, responder a elas, levar a você só o que é seu e sugerir o release. Quando o contexto passa de ~150 mil tokens, pergunta numa caixa se pode se limpar e só limpa quando você diz "limpa". |
+| `orquestradora` | O papel: quebrar o pedido em itens, abrir as donas, responder a elas, levar a você só o que é seu e sugerir o release. Quando o contexto passa de ~150 mil tokens, pergunta numa caixa se pode se limpar e só limpa quando você diz "limpa". Limpa por você no app, volta orquestradora com a skill inteira: o início reconhece o id da sessão do app gravado como orquestradora do projeto. |
 | `ausente` | `/ausente on` e `/ausente off`, só a pedido seu. `on` liga o modo ausente e, na orquestradora, abre no mesmo turno as donas dos itens na fila; `off` desliga e entrega o resumo do período. |
 | `dona` | O papel de dona de um item: planejar, executar, conferir, PR, merge por squash, gravar a entrega e se arquivar. |
 | `brainstorming` | Desenhar antes de planejar: duas ou três abordagens com a recomendada, e o desenho aprovado no topo do plano. |

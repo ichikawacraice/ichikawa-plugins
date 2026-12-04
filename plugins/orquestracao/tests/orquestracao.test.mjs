@@ -542,6 +542,21 @@ test('passar-papel leva a orquestradora para o novo id depois do /clear, só na 
   await assert.rejects(rodar('passar-papel', '--sessao-id', 'sessao-sem-papel'), /sem papel/);
 });
 
+// Medido em 04/12/2026 no inari: o operador limpou a orquestradora pelo app, sem `passar-papel`; a sessão nova
+// (source "startup", mesmo id do app) nasceu sem papel nem skill e foi investigar código sozinha.
+test('limpa pelo app, a sessão com o id do app da orquestradora gravada herda o papel e a skill', () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'raiz-'));
+  estado.gravarOrquestradora(estado.nomeDoProjeto(pasta), ORQUESTRADORA);
+  process.env.CLAUDE_CODE_HOST_SESSION_ID = OUTRA_SESSAO;
+  assert.doesNotMatch(contexto({ session_id: 'sessao-limpa-1', cwd: pasta, source: 'startup' }), /Papel desta sessão/, 'outra sessão do app não herda');
+  process.env.CLAUDE_CODE_HOST_SESSION_ID = ORQUESTRADORA;
+  const ctx = contexto({ session_id: 'sessao-limpa-2', cwd: pasta, source: 'startup' });
+  assert.match(ctx, /Papel desta sessão: \*\*orquestradora\*\*/);
+  assert.match(ctx, /Selo sempre, colado à palavra/, 'a skill inteira');
+  assert.match(ctx, /Você acabou de ser limpa/);
+  assert.equal(orquestradoraNaoEdita({ session_id: 'sessao-limpa-2', tool_input: { file_path: '/repo/a.ts' } }) !== null, true, 'a trava vale para o id novo');
+});
+
 test('a limpeza pergunta numa caixa sem bloquear, só à orquestradora, uma vez por degrau, e deixa a limpeza pendente', async () => {
   const transcript = join(mkdtempSync(join(tmpdir(), 'tr-')), 't.jsonl');
   const uso = (n) => JSON.stringify({ type: 'assistant', message: { usage: { input_tokens: 2, cache_creation_input_tokens: 0, cache_read_input_tokens: n } } });
