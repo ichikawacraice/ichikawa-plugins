@@ -65,6 +65,7 @@
 .selo-etapa { color: var(--texto-2); background: var(--botao-fundo); border-color: var(--fio-forte); }
 
 .quando { margin: 10px 0 0; color: var(--texto-3); font-size: var(--t-meta); line-height: 16px; font-variant-numeric: tabular-nums; }
+.custo { margin: 6px 0 0; color: var(--texto-2); font-size: var(--t-meta); line-height: 16px; font-variant-numeric: tabular-nums; }
 .quando b { color: var(--texto-2); font-weight: 500; }
 
 /* Sessões: um grupo por projeto, com o nome como subtítulo. */

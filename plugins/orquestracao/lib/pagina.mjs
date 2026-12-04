@@ -12,6 +12,7 @@ import * as estado from './estado.mjs';
 import { atualizarKit, comandoDeAtualizar, criarAviso, nomesDosVelhos } from './kit.mjs';
 import { LEITURA_FRESCA_MS, ROTULO_DO_ESTADO, duracao, lerSessoesDoApp, sessoesDaPagina } from './sessoes.mjs';
 import { AMOSTRA_FRESCA_MS, criarColeta, secaoDeUso } from './uso.mjs';
+import { custoDoItem, formatarCusto } from './custo.mjs';
 import { BOTAO_DE_TEMA, BOTAO_DE_TEMAS, GAVETA_DE_TEMAS } from './publico/tema.js';
 
 export const PORTA_PADRAO = 4747;
@@ -86,13 +87,19 @@ ${campos([['O caso', esc(p.caso)], ['Se ninguém decidir', esc(p.seNaoDecidir)]]
 <p class="quando">${esc(horaSP(p.criadoEm))}${p.item ? ` · no app, a sessão é a <b>${idLido(projeto, p.item)} · …</b> na barra lateral` : ''}</p></li>`;
 }
 
+/** A linha do custo medido do item (ICH-F56); sem medida, nada. */
+function linhaDeCusto(projeto, id) {
+  const totais = custoDoItem(projeto, id);
+  return totais ? `<p class="custo">Custo: ${esc(formatarCusto(totais, { chamadas: false }))}</p>` : '';
+}
+
 /** A entrega abre e fecha: o resumo é a primeira linha; o resto aparece ao abrir. */
 function cartaoDeEntrega(projeto, i) {
   const e = i.entrega;
   const proximos = Array.isArray(e.proximos) && e.proximos.length
     ? `<ul class="proximos">${e.proximos.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
   return `<li><details class="entrega" id="entrega-${esc(projeto)}-${esc(i.id)}"><summary><div class="cartao-cab"><span class="id">${idLido(projeto, i.id)}</span>${cabecaDoProjeto(projeto)}<span class="cartao-titulo">${esc(i.titulo)}</span><span class="selo selo-${esc(e.desfecho)}">${esc(e.desfecho)}</span></div></summary>
-${campos([['O que mudou', esc(e.resultado)], ['Medido', esc(e.medido)], ['Sem medir', esc(e.naoMedido)], ['Próximos', proximos], ['PR', i.pr ? `#${esc(i.pr)}` : '']])}
+${campos([['O que mudou', esc(e.resultado)], ['Medido', esc(e.medido)], ['Sem medir', esc(e.naoMedido)], ['Próximos', proximos], ['PR', i.pr ? `#${esc(i.pr)}` : '']])}${linhaDeCusto(projeto, i.id)}
 <p class="quando">${esc(horaSP(e.em ?? i.atualizadoEm))}</p></details></li>`;
 }
 
@@ -124,7 +131,7 @@ const esteiraHtml = (passos) => `<ol class="esteira" aria-label="Etapas do item"
 const NOME_DA_ETAPA = { planejamento: 'planejamento', execucao: 'execução', revisao: 'revisão', pr: 'PR' };
 
 /** O que abre no cartão da sessão (ICH-F39): o feito e o que falta, contados pela dona, e o tempo de cada etapa. */
-function detalheDaSessao(s, agora) {
+function detalheDaSessao(projeto, s, agora) {
   const a = s.andamento;
   const andamento = a
     ? `${campos([['Feito', esc(a.feito)], ['Falta', esc(a.falta)]])}${a.em ? `<p class="quando">Resumo da dona ${esc(haQuanto(Date.parse(a.em), agora))}</p>` : ''}`
@@ -135,7 +142,7 @@ function detalheDaSessao(s, agora) {
     ? '<p class="sem-andamento">Sem registro das etapas: o item é anterior ao registro.</p>'
     : `<ul class="tempos" aria-label="Tempo em cada etapa">${linhas}</ul>`;
   const total = t.totalMs !== null ? `<p class="quando">Total: ${esc(duracao(t.totalMs))}</p>` : '';
-  return `<div class="sessao-aberta">${andamento}<p class="rotulo-tempos">Tempo por etapa</p>${tempos}${total}</div>`;
+  return `<div class="sessao-aberta">${andamento}<p class="rotulo-tempos">Tempo por etapa</p>${tempos}${total}${linhaDeCusto(projeto, s.item)}</div>`;
 }
 
 function cartaoDeSessao(projeto, s, agora) {
@@ -144,7 +151,7 @@ function cartaoDeSessao(projeto, s, agora) {
   const id = `sessao-${String(projeto).replace(/[^\w-]/g, '-')}-${s.item}`;
   return `<li class="sessao sessao-${esc(s.estado)}"><details class="sessao-detalhe" id="${esc(id)}"><summary><div class="cartao-cab">${marcador(s.estado, s.rodando)}<span class="id">${idLido(projeto, s.item)}</span><span class="cartao-titulo">${esc(s.titulo)}</span><span class="selo selo-sessao-${esc(s.estado)}">${esc(ROTULO_DO_ESTADO[s.estado])}</span></div>
 ${esteiraHtml(s.esteira)}${esperas}${s.motivo ? `<p class="motivo">${esc(s.motivo)}</p>` : ''}${meta.length ? `<p class="quando">${meta.join(' · ')}</p>` : ''}</summary>
-${detalheDaSessao(s, agora)}</details></li>`;
+${detalheDaSessao(projeto, s, agora)}</details></li>`;
 }
 
 /** Sessão sem item que está rodando: cartão como as ativas (ativa tem um só desenho), sem id nem esteira, que não tem. */

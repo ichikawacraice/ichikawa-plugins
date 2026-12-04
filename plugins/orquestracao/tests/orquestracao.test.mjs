@@ -990,3 +990,17 @@ test('efeitos: os três níveis vão no <html>, na gaveta, e POST /efeitos grava
     servidor.close();
   }
 });
+
+test('cartão mostra o custo do item quando há (ICH-F56)', () => {
+  const totais = { equivalente: 50_500_000, entrada: 0, escrita1h: 0, escrita5m: 0, leitura: 0, saida: 0, chamadas: 1873, compactacoes: 18, contextoMax: 267_000, porModelo: {} };
+  const vivo = estado.criar('itens', 'p', { titulo: 'vivo', etapa: 'execucao', sessao: 'local_1' });
+  const feito = estado.criar('itens', 'p', { titulo: 'feito', etapa: 'feito', entrega: { desfecho: 'entregue', resultado: 'ok', em: new Date().toISOString() } });
+  assert.doesNotMatch(html(Date.now()), /Custo:/);
+  for (const i of [vivo, feito]) estado.gravarJson(join(estado.pastaDe('custo', 'p'), `${i.id}.json`), { item: i.id, totais });
+  const h = html(Date.now());
+  const sessoes = h.slice(h.indexOf('id="h-sessoes"'), h.indexOf('id="h-entregas"'));
+  const entregas = h.slice(h.indexOf('id="h-entregas"'));
+  for (const parte of [sessoes, entregas]) {
+    assert.match(parte, /<p class="custo">Custo: 50,5 M tokens-equivalentes · 18 compactações · contexto máx\. 267k<\/p>/);
+  }
+});
