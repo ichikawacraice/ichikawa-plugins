@@ -26,6 +26,7 @@ Junto vêm os padrões da stack (React, TypeScript, Next, Postgres, Google Cloud
 - [Instalar e atualizar](#instalar-e-atualizar)
 - [Plugins de fora recomendados](#plugins-de-fora-recomendados)
 - [Desenvolver o kit](#desenvolver-o-kit)
+- [Apoie o projeto](#apoie-o-projeto)
 
 ---
 
@@ -428,6 +429,15 @@ claude plugin test plugins/barra
 - Validar um plugin: `claude plugin validate plugins/<nome>`.
 - Release: com o gate verde, `git push origin <sha da develop>:refs/heads/main` (skill `orquestracao:release`).
 - Mudar um contrato entre plugins ([`docs/contratos.md`](docs/contratos.md)) é mudar todos os lados no mesmo PR. As páginas locais compartilham o mesmo visual; `plugins/contas/src/painel/test/layout-comum.test.mjs` falha se as cópias divergirem.
+
+## Apoie o projeto
+
+Se este projeto te ajuda, você pode apoiar o trabalho:
+
+- **GitHub Sponsors:** [github.com/sponsors/ichikawacraice](https://github.com/sponsors/ichikawacraice) (cartão, de qualquer país; avulso ou mensal).
+- **Pix:** chave aleatória `958e7deb-7a3b-4ebe-a67d-814492f398b7`.
+
+Qualquer valor ajuda. Obrigado! 🧡
 
 ## Licença
 
