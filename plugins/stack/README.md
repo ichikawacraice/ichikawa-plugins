@@ -1,62 +1,62 @@
 # stack
 
-Conhecimento da stack da empresa em um plugin só: React/TypeScript, Next.js, Node, Supabase/Postgres e Google Cloud. Skills de consulta, agentes revisores e o Context7 para ler a documentação atual em vez da memória. Sem gate e sem cobertura mínima: é material de consulta.
+The company stack knowledge in a single plugin: React/TypeScript, Next.js, Node, Supabase/Postgres and Google Cloud. Reference skills, reviewer agents and Context7 to read current documentation instead of relying on memory. No gate and no minimum coverage: it is reference material. Skills and agents are written in Portuguese.
 
-## O que traz
+## What's included
 
 ### Skills
 
-| Skill | Para quê |
+| Skill | What for |
 |---|---|
-| `stack:google-cloud` | Google Cloud: service account, ADC/WIF, Secret Manager, gatilhos, logs, Cloud SQL, custo |
-| `stack:react` | Hooks, componentes, Server/Client Components, render |
-| `stack:typescript` | Tipos, async, erros, validação na borda |
-| `stack:nextjs` | App Router, dados, cache, metadata, rotas |
-| `stack:vite` | Configuração, build, plugins e armadilhas do Vite |
-| `stack:animacao` | Movimento na interface sem custo de desempenho |
-| `stack:tailwind` | Tailwind e sistema de design |
-| `stack:api` | Rotas Next/Node: status, envelope de erro, paginação, N+1, transação, cache |
-| `stack:postgres` | Índices, RLS, tipos, consultas, diagnóstico (migration é de `orquestracao:migrations-seguras`; Supabase é do plugin `supabase@claude-plugins-official`) |
-| `stack:deploy` | GitHub Actions, Dockerfile Node, compose com Postgres, health check, Cloud Run, rollback |
-| `stack:seguranca` | Checklist ao escrever código: segredos, entrada, authn/authz, RLS, pagamento, OWASP 2025 |
-| `stack:desempenho` | Medir antes de otimizar; metas de Web Vitals, latência e bundle |
-| `stack:seo-tecnico` | Indexação, canonical, sitemap, JSON-LD de produto, metadata |
-| `stack:codigo-morto` | Achar e apagar o que não é usado, em passos com teste |
-| `stack:docs-atuais` | Consultar a doc atual pelo Context7; fallback para a web |
+| `stack:google-cloud` | Google Cloud: service accounts, ADC/WIF, Secret Manager, triggers, logs, Cloud SQL, cost |
+| `stack:react` | Hooks, components, Server/Client Components, rendering |
+| `stack:typescript` | Types, async, errors, validation at the edge |
+| `stack:nextjs` | App Router, data, cache, metadata, routes |
+| `stack:vite` | Configuration, build, plugins and Vite pitfalls |
+| `stack:animacao` | Interface motion without a performance cost |
+| `stack:tailwind` | Tailwind and design systems |
+| `stack:api` | Next/Node routes: status, error envelope, pagination, N+1, transaction, cache |
+| `stack:postgres` | Indexes, RLS, types, queries, diagnosis (migrations belong to `orquestracao:migrations-seguras`; Supabase to the `supabase@claude-plugins-official` plugin) |
+| `stack:deploy` | GitHub Actions, Node Dockerfile, compose with Postgres, health check, Cloud Run, rollback |
+| `stack:seguranca` | Checklist while writing code: secrets, input, authn/authz, RLS, payment, OWASP 2025 |
+| `stack:desempenho` | Measure before optimizing; Web Vitals, latency and bundle targets |
+| `stack:seo-tecnico` | Indexing, canonical, sitemap, product JSON-LD, metadata |
+| `stack:codigo-morto` | Find and delete unused code, in steps with tests |
+| `stack:docs-atuais` | Look up current docs through Context7; fall back to the web |
 
-### Agentes
+### Agents
 
-| Agente | Papel |
+| Agent | Role |
 |---|---|
-| `stack:google-cloud` | Google Cloud: service account, ADC/WIF, Secret Manager, gatilhos, logs, Cloud SQL, custo |
-| `stack:revisor-react-ts` | Revisa React e TypeScript no diff |
-| `stack:revisor-banco` | Revisa SQL, schema, índice, RLS e migration |
-| `stack:seguranca` | Caça vulnerabilidade no diff ou no projeto |
-| `stack:desempenho` | Acha gargalo em código lento, com medida |
-| `stack:seo` | Audita SEO técnico de uma página ou do site |
-| `stack:docs` | Responde dúvida de biblioteca com a doc atual (Context7) |
+| `stack:google-cloud` | Google Cloud: service accounts, ADC/WIF, Secret Manager, triggers, logs, Cloud SQL, cost |
+| `stack:revisor-react-ts` | Reviews React and TypeScript in the diff |
+| `stack:revisor-banco` | Reviews SQL, schema, indexes, RLS and migrations |
+| `stack:seguranca` | Hunts vulnerabilities in the diff or the project |
+| `stack:desempenho` | Finds bottlenecks in slow code, with measurements |
+| `stack:seo` | Audits the technical SEO of a page or the site |
+| `stack:docs` | Answers library questions with current docs (Context7) |
 
 ### MCP
 
-`.mcp.json` registra o servidor `context7` (`npx -y @upstash/context7-mcp`). Na primeira vez o Claude Code pede aprovação do servidor. A chave de API do Context7 é opcional (só dá limite de uso maior); não a coloque no `.mcp.json`.
+`.mcp.json` registers the `context7` server (`npx -y @upstash/context7-mcp`). The first time, Claude Code asks you to approve the server. The Context7 API key is optional (it only raises the usage limit); don't put it in `.mcp.json`.
 
-## O que precisa
+## Requirements
 
-- Node 20.18.1 ou mais novo e `npx` (o pacote `@upstash/context7-mcp` exige `node >= 20.18.1`) e acesso à internet para o Context7.
-- Para `stack:deploy` nos exemplos de Google Cloud: `gcloud` instalado e autenticado. Nada roda sozinho; os comandos são para você ou a sessão executarem com o ok do operador.
-- Os plugins `orquestracao@ichikawa-plugins` e `supabase@claude-plugins-official` completam o que as skills apontam, mas não são exigidos.
+- Node 20.18.1 or newer and `npx` (the `@upstash/context7-mcp` package requires `node >= 20.18.1`) and internet access for Context7.
+- For the Google Cloud examples in `stack:deploy`: `gcloud` installed and authenticated. Nothing runs by itself; the commands are for you or the session to run with the operator's ok.
+- The `orquestracao@ichikawa-plugins` and `supabase@claude-plugins-official` plugins complete what the skills point to, but are not required.
 
-## Fontes e licenças
+## Sources and licenses
 
-Adaptações em PT-BR, reescritas e cortadas para esta stack. Cada arquivo diz de onde veio na última linha.
+Adaptations in Portuguese (PT-BR), rewritten and trimmed for this stack. Each file says where it came from on its last line.
 
-| Origem | Licença | Onde |
+| Source | License | Where |
 |---|---|---|
-| `stack:google-cloud` | Google Cloud: service account, ADC/WIF, Secret Manager, gatilhos, logs, Cloud SQL, custo |
-| [ECC](https://github.com/affaan-m/ECC) (affaan-m) | MIT | base de quase todas as skills e agentes |
-| [claude-code-owasp](https://github.com/agamm/claude-code-owasp) (agamm) | MIT | `stack:seguranca` — licença em [`licencas/LICENSE-agamm`](licencas/LICENSE-agamm) |
-| Vercel Labs `react-best-practices` (via ECC `react-performance`) | MIT | `stack:desempenho` e, nas regras de React, `stack:react` |
+| `stack:google-cloud` | Google Cloud: service accounts, ADC/WIF, Secret Manager, triggers, logs, Cloud SQL, cost |
+| [ECC](https://github.com/affaan-m/ECC) (affaan-m) | MIT | basis of almost all skills and agents |
+| [claude-code-owasp](https://github.com/agamm/claude-code-owasp) (agamm) | MIT | `stack:seguranca`, license in [`licencas/LICENSE-agamm`](licencas/LICENSE-agamm) |
+| Vercel Labs `react-best-practices` (via ECC `react-performance`) | MIT | `stack:desempenho` and, for the React rules, `stack:react` |
 | Supabase Agent Skills (via ECC `postgres-patterns`) | MIT | `stack:postgres` |
-| [Context7](https://github.com/upstash/context7) (Upstash) | MIT | servidor MCP usado pelo `.mcp.json`; não é redistribuído aqui |
+| [Context7](https://github.com/upstash/context7) (Upstash) | MIT | MCP server used by `.mcp.json`; not redistributed here |
 
-O restante é MIT, como o resto do marketplace (ver [`docs/terceiros.md`](../../docs/terceiros.md)).
+The rest is MIT, like the rest of the marketplace (see [`docs/terceiros.md`](../../docs/terceiros.md)).

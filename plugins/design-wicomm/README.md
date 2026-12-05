@@ -1,41 +1,41 @@
-# Plugin `design-wicomm`
+# `design-wicomm` plugin
 
-O design system dos apps React **internos da Wicomm**, com a marca. Junta o `design-system` e o `tema-wicomm` do `kit-de-orquestracao` num plugin só, sem as travas do kit antigo.
+The design system for **Wicomm-internal** React apps, brand included. It merges `design-system` and `tema-wicomm` from `kit-de-orquestracao` into a single plugin, without the old kit's locks. The norm documents and the skills are in Portuguese.
 
-## Ligar (só no projeto interno)
+## Enable (internal project only)
 
-No `.claude/settings.json` do projeto, nunca na conta:
+In the project's `.claude/settings.json`, never on the account:
 
 ```json
 { "enabledPlugins": { "design-wicomm@ichikawa-plugins": true } }
 ```
 
-App de cliente ou de fora da empresa não liga este plugin: a marca Wicomm não é licenciada ([`TERCEIROS.md`](TERCEIROS.md)).
+A client app or anything outside the company doesn't enable this plugin: the Wicomm brand is not licensed ([`TERCEIROS.md`](TERCEIROS.md)).
 
-## O que vem
+## What's included
 
-| Peça | O que faz |
+| Piece | What it does |
 |---|---|
-| [`base/`](base/) | A norma: `DESIGN.md` (como parece), `ANATOMIA.md` (o que vai onde), `CONVENCOES.md` (como o código sustenta as duas). Regra citada por código (`COR-03`, `CONV-19`). |
-| [`tema/`](tema/) | O tema Wicomm: cor da marca nos dois temas, gradiente, fonte Archivo, logotipo, prefixo `@wicomm`. A skill `aplicar-tema` o copia para `design/tema/`. |
-| Agente `designer` | Revisão de arquitetura **antes do código, só em tela nova** (ou redesenho). Não escreve tela. |
-| Agente `critico-de-ui` | Nota em seis eixos (sete na densidade site), no máximo 5 problemas, teto 24/30 (28/35). **Obrigatório em tela nova; opcional no ajuste.** |
-| Agente `auditor-de-padrao` | Mede, só lendo, um projeto existente contra a base. |
+| [`base/`](base/) | The norm: `DESIGN.md` (how it looks), `ANATOMIA.md` (what goes where), `CONVENCOES.md` (how the code holds up both). Rules cited by code (`COR-03`, `CONV-19`). |
+| [`tema/`](tema/) | The Wicomm theme: brand color in both themes, gradient, Archivo font, logo, `@wicomm` prefix. The `aplicar-tema` skill copies it to `design/tema/`. |
+| `designer` agent | Architecture review **before the code, only for a new screen** (or redesign). Doesn't write screens. |
+| `critico-de-ui` agent | Score on six axes (seven at site density), at most 5 problems, threshold 24/30 (28/35). **Mandatory on a new screen; optional on adjustments.** |
+| `auditor-de-padrao` agent | Measures, read only, an existing project against the base. |
 | Skills | `novo-projeto`, `auditar-projeto`, `plano-de-padronizacao`, `peca-do-kit`, `atualizar-sistema`, `acessibilidade`, `textos-de-interface`, `critica-de-ui`, `revisao-de-arquitetura-de-ui`, `aplicar-tema`. |
-| Comandos | `/design-wicomm:novo`, `:auditar`, `:padronizar`, `:atualizar`, `:estado`, `:barra-das-ias` (a barra das IAs nos apps do Wicomm Station). |
-| Hooks (só avisam) | `lembrete-de-design.mjs` (no pedido de design, lembra o processo) e `valor-solto.mjs` (na escrita de tela, aponta `#hex`, `text-[15px]`, `duration-200`, paleta direto, ícone fora do `lucide-react`). Nenhum nega ferramenta nem segura o turno. |
+| Commands | `/design-wicomm:novo`, `:auditar`, `:padronizar`, `:atualizar`, `:estado`, `:barra-das-ias` (the AI bar in Wicomm Station apps). |
+| Hooks (warn only) | `lembrete-de-design.mjs` (on a design request, recalls the process) and `valor-solto.mjs` (when writing a screen, points out `#hex`, `text-[15px]`, `duration-200`, direct palette use, icons outside `lucide-react`). None denies a tool or holds the turn. |
 | Scripts | `medir-deriva`, `medir-contraste`, `densidade`, `estado`, `base-do-projeto`. |
-| `.mcp.json` | MCP do shadcn, para a `peca-do-kit` consultar o registro `@wicomm`. |
+| `.mcp.json` | The shadcn MCP, so `peca-do-kit` can query the `@wicomm` registry. |
 
-## Configuração do projeto: `design/design-system.json`
+## Project configuration: `design/design-system.json`
 
-Escrito pelo `/design-wicomm:novo` (o nome antigo `design/wicomm.json` vale por baixo dele). Chaves: `versao`, `densidade`, `densidadePorRota`, `pasta`, `visual`, `fontes`, `kit`, `revisoes` (padrão `docs/design/revisoes`), `largura` (1280), `pecas`, `base`. Desligar avisos: `"lembrete": false`, `"valorSolto": false` ou `{ "valorSolto": { "ignorar": [globs] } }`.
+Written by `/design-wicomm:novo` (the old name `design/wicomm.json` still works underneath it). Keys: `versao`, `densidade`, `densidadePorRota`, `pasta`, `visual`, `fontes`, `kit`, `revisoes` (default `docs/design/revisoes`), `largura` (1280), `pecas`, `base`. To turn warnings off: `"lembrete": false`, `"valorSolto": false` or `{ "valorSolto": { "ignorar": [globs] } }`.
 
-## Testes
+## Tests
 
 ```bash
 node --test 'hooks/tests/*.test.mjs' 'scripts/tests/*.test.mjs'
-node evals/casos.mjs --conferir   # as pastas de eval batem com a lista
+node evals/casos.mjs --conferir   # eval folders match the list
 ```
 
-Os pacotes `@wicomm/tokens`, `@wicomm/guardas` e o registro moram no repositório do ateliê (`ichikawacraice/wicomm-atelie`); as cópias que os scripts carregam (`scripts/lib/`, `scripts/dados/tokens-wicomm.json`) não têm conferência automática aqui: quando o pacote mudar, recopie à mão.
+The `@wicomm/tokens` and `@wicomm/guardas` packages and the registry live in the atelier repository (`ichikawacraice/wicomm-atelie`); the copies the scripts load (`scripts/lib/`, `scripts/dados/tokens-wicomm.json`) have no automatic check here: when the package changes, copy them again by hand.
