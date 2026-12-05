@@ -3,6 +3,7 @@ import type { ElementConstructor, EngineInterface, Register, SvgProps, ThemeSetA
 
 import type { Ausente, Botao, Cache, Efeitos, EscolhaDeTema, Vigia } from '../types'
 import {
+  avisoDoVigia,
   CACHE_TTL_MS,
   COMANDO_COM_URL_PRAZO_MS,
   CONTADOR_INTERVALO_MS,
@@ -34,6 +35,7 @@ import {
   textoDoTemaDoApp,
   textoDosEfeitos,
 } from './logica'
+import type { FalhasDoVigia } from './logica'
 import {
   CICLO_CINTILA,
   ICONES,
@@ -99,7 +101,7 @@ let geracaoCeu = 0
 let geracaoEfeitos = 0
 let lendoTema = false
 let errosVistos = ''
-const errosDosVigias = new Map<string, string>()
+const falhasDosVigias = new Map<string, FalhasDoVigia>()
 let semMovimento = false
 const PRAZO_DEFAULTS_MS = 3000
 
@@ -373,7 +375,7 @@ async function contar($: EngineInterface, b: Botao): Promise<number | null> {
   }
 }
 
-/** Roda um vigia: a saída é ignorada (o `perguntas contar` entrega as respostas do Inari ao rodar). Falha vai ao log uma vez por texto. */
+/** Roda um vigia: a saída é ignorada (o `perguntas contar` entrega as respostas do Inari ao rodar). Só a falha que se repete vai ao log (`avisoDoVigia`). */
 async function vigiar($: EngineInterface, v: Vigia): Promise<void> {
   let erro = ''
   try {
@@ -382,11 +384,10 @@ async function vigiar($: EngineInterface, v: Vigia): Promise<void> {
   } catch (err) {
     erro = mensagem(err)
   }
-  if (erro === '') errosDosVigias.delete(v.chave)
-  else if (errosDosVigias.get(v.chave) !== erro) {
-    errosDosVigias.set(v.chave, erro)
-    logar($, `vigia ${v.chave}: ${erro}`)
-  }
+  const { estado, aviso } = avisoDoVigia(falhasDosVigias.get(v.chave), erro)
+  if (estado) falhasDosVigias.set(v.chave, estado)
+  else falhasDosVigias.delete(v.chave)
+  if (aviso !== null) logar($, `vigia ${v.chave}: ${aviso}`)
 }
 
 /** A leitura de 30 s: o ausente, os botões, os contadores e os vigias. Uma por vez. O tema tem a sua, de 2 s (`lerTemas`). */
