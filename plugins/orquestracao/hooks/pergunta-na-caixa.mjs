@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // PreToolUse (mcp__ccd_turn__wrap_up): a pergunta da caixa de próximo passo do app some com a sessão e não chega
-// à página. Toda caixa com pergunta (com `blocked` ou sem: as duas esperam o operador) só passa citando um id gravado
+// ao Inari. Toda caixa com pergunta (com `blocked` ou sem: as duas esperam o operador) só passa citando um id gravado
 // (`IZA-Q12`) ou depois de `perguntas nova` no mesmo turno. Hook com erro deixa passar.
 import { fileURLToPath } from 'node:url';
 import * as estado from '../lib/estado.mjs';
@@ -20,11 +20,11 @@ export function decidir(entrada) {
   if (citados.length) {
     const faltam = citados.filter((c) => !gravada(c.sigla, c.id, projeto)).map((c) => `${c.sigla}-${c.id}`);
     return faltam.length
-      ? `A caixa cita ${faltam.join(', ')}, que não está na página. Grave com ${comoGravar} e cite o id que ela imprimir.`
+      ? `A caixa cita ${faltam.join(', ')}, que não está no Inari. Grave com ${comoGravar} e cite o id que ela imprimir.`
       : null;
   }
   if (turnoAtual(entrada.transcript_path).comandos.some((c) => GRAVA_PERGUNTA.test(c))) return null;
-  return `A pergunta da caixa espera o operador e não está na página: a caixa some com a sessão. `
+  return `A pergunta da caixa espera o operador e não está no Inari: a caixa some com a sessão. `
     + `Grave antes com ${comoGravar} e comece o ask pelo id impresso (${s}-Qn), não por D1, D2.`;
 }
 

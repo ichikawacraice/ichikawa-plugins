@@ -26,7 +26,7 @@ const rodar = (...args) => { saida = []; return main(args, (s) => saida.push(s))
 
 beforeEach(() => {
   process.env.ICHIKAWA_HOME = mkdtempSync(join(tmpdir(), 'ichikawa-'));
-  // A página confere o kit instalado: aponta para uma pasta vazia, longe do ~/.claude de verdade.
+  // Aponta para uma pasta vazia, longe do ~/.claude de verdade.
   process.env.CLAUDE_CONFIG_DIR = mkdtempSync(join(tmpdir(), 'claude-'));
   // Rodando dentro do app, o ambiente traz o id da sessão de quem roda os testes: nenhum teste herda esse id.
   delete process.env.CLAUDE_CODE_HOST_SESSION_ID;
@@ -106,7 +106,7 @@ test('item ver mostra a entrega e o PR mesmo de item já entregue, que o listar 
   await assert.rejects(rodar('item', 'ver', 'F9', '--projeto', 'p'), /não existe/);
 });
 
-test('novidades lista só as respostas da página e as marca lidas', async () => {
+test('novidades lista só as respostas dadas no Inari e as marca lidas', async () => {
   estado.criar('perguntas', 'p', { titulo: 'T', estado: 'respondida', resposta: 'sim', lida: false });
   await rodar('novidades', '--projeto', 'p');
   assert.match(saida[0], /Q1 · T → sim/);
@@ -382,7 +382,7 @@ const entregar = (projeto, titulo, em, extra = {}) => estado.criar('itens', proj
   titulo, etapa: 'feito', entrega: { desfecho: 'entregue', resultado: `r-${titulo}`, medido: 'm', naoMedido: 'n', proximos: ['p'], em: em.toISOString() }, ...extra,
 }, em);
 
-test('arquivar move a entrega que saiu da página para arquivo/, sem apagar e sem reusar o número', () => {
+test('arquivar move a entrega que saiu da lista de entregas para arquivo/, sem apagar e sem reusar o número', () => {
   const agora = Date.UTC(2026, 10, 13, 12);
   const dias = (n) => new Date(agora - n * 24 * 60 * 60 * 1000);
   entregar('p', 'velha', dias(31));
@@ -476,7 +476,7 @@ test('o fim de turno usa a last_assistant_message quando o transcript ainda não
   assert.match(saida.reason, /D2/);
 });
 
-test('toda caixa do app (wrap_up com ask) só passa com a pergunta na página', async () => {
+test('toda caixa do app (wrap_up com ask) só passa com a pergunta gravada', async () => {
   const cwd = projetoIzanagi();
   const caixa = (ask, extra = {}, comandos = []) => ({
     cwd, session_id: SESSAO_DO_APP, transcript_path: transcriptDoTurno('texto do turno', comandos),
@@ -487,7 +487,7 @@ test('toda caixa do app (wrap_up com ask) só passa com a pergunta na página', 
   assert.match(perguntaNaCaixa(caixa('IZA-Q1: tiro o superpowers?', { blocked: true })), /IZA-Q1/, 'id citado mas não gravado');
   await rodar('nova', '--projeto', 'izanagi', '--titulo', 'Job', '--caso', 'c', '--se-nao', 's', '--recomendacao', 'r');
   assert.equal(perguntaNaCaixa(caixa('IZA-Q1: tiro o superpowers?', { blocked: true })), null, 'id gravado');
-  assert.match(perguntaNaCaixa(caixa('Abro o PR?')), /perguntas nova/, 'sem blocked também espera o operador: vai à página');
+  assert.match(perguntaNaCaixa(caixa('Abro o PR?')), /perguntas nova/, 'sem blocked também espera o operador: vai ao Inari');
   assert.equal(perguntaNaCaixa(caixa(undefined, { blocked: true })), null, 'sem ask não há pergunta');
 });
 
@@ -508,7 +508,7 @@ test('perguntas nova grava como sessão quem pergunta; papel orquestradora grava
   assert.equal(estado.orquestradoraDe('p'), ORQUESTRADORA);
 });
 
-test('a resposta da página vai à dona aberta; dona arquivada, apagada ou ausente manda à orquestradora', () => {
+test('a resposta dada no Inari vai à dona aberta; dona arquivada, apagada ou ausente manda à orquestradora', () => {
   estado.gravarOrquestradora('p', ORQUESTRADORA);
   const p = { id: 'Q3', titulo: 'T', item: 'F2', sessao: SESSAO_DO_APP };
   const orq = { sessionId: ORQUESTRADORA };
@@ -519,7 +519,7 @@ test('a resposta da página vai à dona aberta; dona arquivada, apagada ou ausen
   assert.deepEqual(destinoDaResposta(p, 'p', app([], Date.now() - 10 * 60_000)), { sessao: SESSAO_DO_APP, dona: true, reserva: ORQUESTRADORA }, 'leitura velha: a dona, com a orquestradora de reserva');
   const pedido = entregarResposta(p, 'p', 'pode', app([orq]));
   assert.equal(pedido.sessao, ORQUESTRADORA);
-  assert.match(pedido.texto, /^PXX-Q3 · resposta do operador pela página à pergunta «T» \(item PXX-F2\)/);
+  assert.match(pedido.texto, /^PXX-Q3 · resposta do operador pelo Inari à pergunta «T» \(item PXX-F2\)/);
   assert.match(pedido.texto, /não está mais aberta: pode/);
 });
 

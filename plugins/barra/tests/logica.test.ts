@@ -59,15 +59,15 @@ test('pluginsLigados: só o instalado e ligado; desligado ou sem instalação aq
   const instalados = {
     version: 2,
     plugins: {
-      'contas@ichikawa': [{ scope: 'user', installPath: '/c/contas' }],
+      'extra@ichikawa': [{ scope: 'user', installPath: '/c/contas' }],
       'orquestracao@ichikawa': [{ scope: 'user', installPath: RAIZ }],
       'desligado@ichikawa': [{ scope: 'user', installPath: '/c/d' }],
       'outro-projeto@ichikawa': [{ scope: 'project', projectPath: '/p/x', installPath: '/c/x' }],
     },
   }
-  const ligados = { 'contas@ichikawa': true, 'orquestracao@ichikawa': true, 'desligado@ichikawa': false, 'outro-projeto@ichikawa': true, 'nao-instalado@ichikawa': true }
+  const ligados = { 'extra@ichikawa': true, 'orquestracao@ichikawa': true, 'desligado@ichikawa': false, 'outro-projeto@ichikawa': true, 'nao-instalado@ichikawa': true }
   expect(pluginsLigados(instalados, ligados, '/p/este')).toEqual([
-    { id: 'contas@ichikawa', raiz: '/c/contas' },
+    { id: 'extra@ichikawa', raiz: '/c/contas' },
     { id: 'orquestracao@ichikawa', raiz: RAIZ },
   ])
   expect(pluginsLigados(null, ligados, '/p')).toEqual([])
@@ -92,13 +92,13 @@ test('lerBarraJson: botões válidos com a raiz trocada; os inválidos viram err
       { id: 'a b', rotulo: 'id ruim', comando: ['true'] },
       { id: 'shell', rotulo: 'Shell', comando: 'node x' },
       { id: 'simples', rotulo: '  Simples  ', comando: ['open', '.'] },
-      { id: 'pagina', rotulo: 'Página', comando: ['true'], url: 'http://127.0.0.1:4747' },
+      { id: 'pagina', rotulo: 'Página', comando: ['true'], url: 'http://127.0.0.1:4800' },
       { id: 'fora', rotulo: 'Fora', comando: ['true'], url: 'https://evil.test' },
     ],
   })
   const { botoes, erros } = lerBarraJson(texto, PLUGIN)
   expect(botoes.map(b => b.chave)).toEqual(['orquestracao@ichikawa/perguntas', 'orquestracao@ichikawa/simples', 'orquestracao@ichikawa/pagina'])
-  expect(botoes[2]?.url).toBe('http://127.0.0.1:4747')
+  expect(botoes[2]?.url).toBe('http://127.0.0.1:4800')
   expect(botoes[0]?.url, 'sem url: nada').toBeUndefined()
   expect(botoes[0]?.comando).toEqual(['node', `${RAIZ}/bin/p.mjs`, 'pagina'])
   expect(botoes[0]?.contador).toEqual(['node', `${RAIZ}/bin/p.mjs`, 'contar'])

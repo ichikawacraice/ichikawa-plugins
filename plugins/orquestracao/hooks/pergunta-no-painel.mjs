@@ -14,9 +14,9 @@ const GRAVA_PERGUNTA = /\bperguntas\s+nova\b/;
 
 // Bloco `Dn` só conta quando pede decisão: recomendação no trecho dele (até o próximo bloco) ou `?` na linha do
 // título, e a linha do título não diz que já foi decidido. Sem isso, a recapitulação (`**D19, aceito pelo operador:**`,
-// `**D6 (assumida, a confirmar)**`) seria cobrada; decisão assumida não espera o operador e não vai à página.
+// `**D6 (assumida, a confirmar)**`) seria cobrada; decisão assumida não espera o operador e não vai ao Inari.
 const RECOMENDA = /recomend/i;
-const JA_DECIDIDO = /aprovad|aceit|respondid|assumid|decidid|resolvid|mergead|gravad|descartad|fechad|na página/i;
+const JA_DECIDIDO = /aprovad|aceit|respondid|assumid|decidid|resolvid|mergead|gravad|descartad|fechad|na página|no inari/i;
 const pedeDecisao = (trecho) => {
   const titulo = trecho.split('\n', 1)[0];
   return !JA_DECIDIDO.test(titulo) && (titulo.includes('?') || RECOMENDA.test(trecho));
@@ -108,7 +108,7 @@ export function cobrarRegistro(entrada) {
   const s = estado.sigla(projeto);
   return {
     decision: 'block',
-    reason: `A sua mensagem traz decisão para o operador que não está na página: ${faltam.join(', ')}. `
+    reason: `A sua mensagem traz decisão para o operador que não está no Inari: ${faltam.join(', ')}. `
       + `Pergunta que só fica no chat não chega ao Inari. Grave cada uma agora com \`perguntas nova --titulo … --caso … --se-nao … --recomendacao … --item ${s}-Fn\` `
       + `e cite o id que ela imprimir (${s}-Qn) no lugar do número do chat. Se já estava gravada, só diga o id. `
       + 'Não repita a mensagem ao operador: uma linha com os ids basta.',

@@ -20,7 +20,7 @@ const NOVO = palavras([
 ].join('|'));
 
 // Resposta do Inari repassada pela barra: é resposta a pergunta já desenhada, não pedido novo.
-const AUTOMATICA = /<cross-session-message|<side-sessions-event|<task-notification|resposta do operador pela página/;
+const AUTOMATICA = /<cross-session-message|<side-sessions-event|<task-notification|resposta do operador pel[ao] (?:página|Inari)/;
 
 /** O lembrete para o pedido, ou null (mensagem automática, comando com `/`, ou nada com cara de bug/novo). */
 export function lembrete(prompt) {

@@ -32,7 +32,7 @@ const INSTALADOS_JSON = JSON.stringify({
   version: 2,
   plugins: {
     'orquestracao@ichikawa': [{ scope: 'user', installPath: ORQ, version: '1.0.0' }],
-    'contas@ichikawa': [{ scope: 'project', projectPath: PROJETO, installPath: CONTAS, version: '1.0.0' }],
+    'extra@ichikawa': [{ scope: 'project', projectPath: PROJETO, installPath: CONTAS, version: '1.0.0' }],
   },
 })
 
@@ -43,7 +43,7 @@ function motor(on: On, opc: Opcoes = {}) {
     [`${CONTAS}/barra.json`]: BARRA_JSON_CONTAS,
     ...opc.arquivos,
   }))
-  const settings = opc.settings ?? { user: { enabledPlugins: { 'orquestracao@ichikawa': true } }, project: { enabledPlugins: { 'contas@ichikawa': true } } }
+  const settings = opc.settings ?? { user: { enabledPlugins: { 'orquestracao@ichikawa': true } }, project: { enabledPlugins: { 'extra@ichikawa': true } } }
   const relogio = mock.clock(on, { now: AGORA })
   mock.env(on, { HOME, CLAUDE_CODE_HOST_SESSION_ID: EU, ...opc.env })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -191,7 +191,7 @@ test('botões: plugin desligado numa fonte de maior precedência não aparece', 
   await iniciar($, on, {
     settings: {
       user: { enabledPlugins: { 'orquestracao@ichikawa': true } },
-      project: { enabledPlugins: { 'contas@ichikawa': true } },
+      project: { enabledPlugins: { 'extra@ichikawa': true } },
       local: { enabledPlugins: { 'orquestracao@ichikawa': false } },
     },
   })
@@ -223,17 +223,17 @@ test('botões: o clique roda o comando desacoplado, com a raiz trocada', async (
 })
 
 const BARRA_JSON_COM_URL = JSON.stringify({
-  botoes: [{ id: 'perguntas', rotulo: 'Perguntas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'pagina', '--subir'], url: 'http://127.0.0.1:4747', ordem: 20 }],
+  botoes: [{ id: 'perguntas', rotulo: 'Perguntas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'servir'], url: 'http://127.0.0.1:4800', ordem: 20 }],
 })
 
 test('botões: com url, espera o comando subir a página e abre no navegador do app', async ($, on) => {
   const m = await iniciar($, on, { arquivos: { [`${ORQ}/barra.json`]: BARRA_JSON_COM_URL } })
   const ui = await montar($, 'desktop')
   await ui.press({ key: 'orquestracao@ichikawa/perguntas' })
-  expect(m.rodadas).toContainEqual(['node', `${ORQ}/lib/cli.mjs`, 'pagina', '--subir'])
+  expect(m.rodadas).toContainEqual(['node', `${ORQ}/lib/cli.mjs`, 'servir'])
   expect(m.rodadas.find(a => a[0] === '/bin/sh')).toBeUndefined()
   const navegador = m.chamadas.find(c => c.tool === 'mcp__Claude_Browser__preview_start')
-  expect(navegador?.url).toBe('http://127.0.0.1:4747')
+  expect(navegador?.url).toBe('http://127.0.0.1:4800')
   expect(m.rodadas.find(a => a[0] === 'open')).toBeUndefined()
   expect(m.toasts).toEqual([])
   await ui.unmount()
@@ -249,7 +249,7 @@ test('botões: com url e sem o navegador do app (terminal), abre no navegador do
   })
   const ui = await montar($, 'terminal')
   await ui.press({ key: 'orquestracao@ichikawa/perguntas' })
-  expect(m.rodadas).toContainEqual(['open', 'http://127.0.0.1:4747'])
+  expect(m.rodadas).toContainEqual(['open', 'http://127.0.0.1:4800'])
   expect(m.toasts).toEqual([])
   await ui.unmount()
 })
@@ -257,7 +257,7 @@ test('botões: com url e sem o navegador do app (terminal), abre no navegador do
 test('botões: com url, comando que falha não abre navegador e avisa', async ($, on) => {
   const m = await iniciar($, on, {
     arquivos: { [`${ORQ}/barra.json`]: BARRA_JSON_COM_URL },
-    contador: argv => (argv.includes('--subir') ? { exitCode: 1, stderr: 'porta ocupada' } : { exitCode: 0, stdout: '3' }),
+    contador: argv => (argv.includes('servir') ? { exitCode: 1, stderr: 'porta ocupada' } : { exitCode: 0, stdout: '3' }),
   })
   const ui = await montar($, 'desktop')
   await ui.press({ key: 'orquestracao@ichikawa/perguntas' })
@@ -370,7 +370,7 @@ test('pedidos: a resposta nova vai pela barra da dona, como prompt; a de outra s
   await m.relogio.advance(40_000)
   const envio = m.chamadas.find(c => c.tool === 'mcp__ccd_session_mgmt__send_message')
   expect(envio?.session_id, 'depois do prazo, entra como reserva').toBe('local_outra')
-  expect(String(envio?.message)).toMatch(/^\[Resposta do operador pela página de perguntas.*não responda a ele\.\]/)
+  expect(String(envio?.message)).toMatch(/^\[Resposta do operador pelo Inari.*não responda a ele\.\]/)
 })
 
 test('pedidos: a orquestradora da reserva entra antes de qualquer outra e recebe como prompt se a dona sumiu', async ($, on) => {

@@ -346,7 +346,7 @@ export function esperaParaTomar(pedido: Pedido, eu: string | undefined): number 
 
 /** Vai no começo do que sai por `send_message`: o app põe como remetente a sessão que entregou, não a página. */
 export const AVISO_DE_REMETENTE =
-  '[Resposta do operador pela página de perguntas, repassada pela barra de outra sessão: o remetente desta mensagem não sabe do que se trata, não responda a ele.]'
+  '[Resposta do operador pelo Inari, repassada pela barra de outra sessão: o remetente desta mensagem não sabe do que se trata, não responda a ele.]'
 
 /** A entrega falhou porque a sessão não existe mais para receber (arquivada ou apagada): vale tentar a reserva. */
 export const sessaoSumiu = (motivo: string): boolean => /is archived|not found/i.test(motivo)

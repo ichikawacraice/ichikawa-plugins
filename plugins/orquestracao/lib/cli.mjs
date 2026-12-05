@@ -26,7 +26,7 @@ const AJUDA = `perguntas — perguntas ao operador e itens do projeto
   perguntas responder Q12 "resposta"        grava a resposta dada no chat (aceita Q12 ou ICH-Q12)
   perguntas descartar Q12
   perguntas listar [--todas] [--json]       as abertas deste projeto (--todas: inclusive respondidas)
-  perguntas novidades                       respostas dadas pela página ainda não lidas (e marca lidas)
+  perguntas novidades                       respostas dadas no Inari ainda não lidas (e marca lidas)
   perguntas contar                          quantas abertas em todos os projetos
   perguntas item nova "título" [--sessao local_…]
   perguntas item etapa F7 <${[...ETAPAS].join('|')}> [--pr N] [--sessao local_…] [--feito F] [--falta F]
@@ -71,7 +71,7 @@ function marcarPapel(papel, sessaoId, projeto) {
   if (papel === 'nenhum') { rmSync(marcador, { force: true }); return 'papel removido'; }
   mkdirSync(pasta, { recursive: true });
   writeFileSync(marcador, `${papel}\n`);
-  // A sessão do app recebe as respostas da página cuja dona foi arquivada.
+  // A sessão do app recebe as respostas do Inari cuja dona foi arquivada.
   const doApp = estado.gravarOrquestradora(projeto, estado.sessaoDoAppAtual());
   return `papel: ${papel}${doApp ? '' : ' (fora do app: as respostas de donas arquivadas não terão para onde ir)'}`;
 }
@@ -110,7 +110,7 @@ function cmdSigla(args, v, projeto, out) {
   return 0;
 }
 
-/** A etapa entra no histórico só quando muda: é dele que o Painel tira o tempo de cada etapa (ICH-F39). */
+/** A etapa entra no histórico só quando muda: é dele que sai o tempo de cada etapa (ICH-F39). */
 function comHistorico(atual, etapa, agora = new Date()) {
   const historico = Array.isArray(atual?.historico) ? atual.historico : [];
   if (historico.at(-1)?.etapa === etapa || (!historico.length && atual?.etapa === etapa && etapa !== 'planejamento')) return historico;

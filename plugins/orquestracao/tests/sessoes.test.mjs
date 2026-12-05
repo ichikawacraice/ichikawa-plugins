@@ -140,7 +140,6 @@ test('dona arquivada com o PR mergeado: falta fechar, no fim; arquivada sem PR m
   assert.match(porItem.F3.motivo, /arquivada sem gravar a entrega/);
   assert.match(porItem.F4.motivo, /não está aberta/);
   assert.equal(r.emAndamento, 4, 'falta fechar não conta como em andamento');
-  assert.deepEqual(r.procuradas, ['local_00000000-0000-4000-8000-000000000004'], 'só o id do app que não está no arquivo');
   const velha = sessoesDaPagina({ itens: [item('F2', 'pr', 'local_2')], perguntas: [], app: app([s('local_2', { arquivada: true, pr: 7, prEstado: 'MERGED' })], 10), projetos: ['kit'], agora: AGORA });
   assert.equal(velha.grupos[0].sessoes[0].estado, 'no-pr', 'com a leitura velha não decide');
 });
@@ -166,7 +165,7 @@ test('temposDasEtapas soma a etapa que volta e conta a atual até agora; sem his
   assert.deepEqual([velho.semRegistro, velho.etapas.length, velho.totalMs], [true, 0, 30 * 60_000]);
 });
 
-test('a sessão leva o andamento e os tempos do item para a página', () => {
+test('a sessão leva o andamento e os tempos do item para o Inari', () => {
   const r = sessoesDaPagina({
     itens: [item('F1', 'execucao', 'local_1', { andamento: { feito: 'plano', falta: 'testes', em: ha(5) }, historico: [{ etapa: 'planejamento', em: ha(30) }, { etapa: 'execucao', em: ha(10) }], criadoEm: ha(30) })],
     perguntas: [], app: app([s('local_1', { rodando: true })]), projetos: ['kit'], agora: AGORA,

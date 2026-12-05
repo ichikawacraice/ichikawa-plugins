@@ -90,12 +90,12 @@ export function criar(colecao, projeto, dados, agora = new Date()) {
   throw new Error(`não consegui um número livre em ${pasta}`);
 }
 
-/** A entrega saiu da página (mais de `DIAS_DE_ENTREGAS` dias) e o item está numa etapa final. */
+/** A entrega saiu da lista de entregas (mais de `DIAS_DE_ENTREGAS` dias) e o item está numa etapa final. */
 export const entregaVencida = (item, agora = Date.now()) => Boolean(item?.entrega) && etapaFinal(item.etapa)
   && agora - Date.parse(item.entrega.em ?? item.atualizadoEm) > DIAS_DE_ENTREGAS * DIA_MS;
 
 /**
- * Move para `itens/<projeto>/arquivo/` os itens cuja entrega já saiu da página. Não apaga nada:
+ * Move para `itens/<projeto>/arquivo/` os itens cuja entrega já saiu da lista de entregas. Não apaga nada:
  * voltar é mover o arquivo de volta. Devolve os ids movidos, do menor ao maior.
  */
 export function arquivar(projeto, agora = Date.now()) {
@@ -173,7 +173,7 @@ export function projetos() {
   return [...nomes].sort();
 }
 
-// A sessão do app (`local_…`) que é a orquestradora de cada projeto: para lá vai a resposta da página cuja sessão
+// A sessão do app (`local_…`) que é a orquestradora de cada projeto: para lá vai a resposta dada no Inari cuja sessão
 // dona foi arquivada ou apagada. Gravada por `perguntas papel orquestradora` e pela herança do papel depois do /clear.
 export const SESSAO_DO_APP = /^local_[0-9a-f-]{36}$/;
 const arquivoDasOrquestradoras = () => join(raiz(), 'orquestradoras.json');

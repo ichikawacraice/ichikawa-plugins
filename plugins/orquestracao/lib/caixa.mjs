@@ -99,7 +99,7 @@ export function limparCartao(projeto, idDaPergunta, env = process.env) {
 }
 
 /**
- * Consome as respostas dadas no Inari como se fossem do botão da página (`lida: false`); a entrega à sessão sai do
+ * Consome as respostas dadas no Inari (`lida: false`); a entrega à sessão sai do
  * arquivo da pergunta (`entregarRespostasPendentes`), não daqui.
  * Só registra se a pergunta ainda está aberta (servidor e CLI podem correr juntos); aberta ou não, limpa o cartão.
  * Saída que não é de pergunta do kit existente fica intocada. Devolve os rótulos consumidos.

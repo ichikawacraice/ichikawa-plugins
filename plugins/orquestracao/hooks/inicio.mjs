@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SessionStart: injeta as regras do kit, o papel da sessão (herdado da passagem depois de um /clear), o modo ausente e as respostas da página
+// SessionStart: injeta as regras do kit, o papel da sessão (herdado da passagem depois de um /clear), o modo ausente e as respostas do Inari
 // ainda não lidas. Só lê; nada aqui trava.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -159,13 +159,13 @@ export function contexto(entrada) {
   const testes = avisoDeTestes(entrada.cwd || process.cwd());
   if (testes) partes.push(testes);
   const ausente = estado.lerAusente();
-  if (ausente) partes.push(`O operador está AUSENTE desde ${ausente.desde ?? '?'}: pergunte pela página (\`perguntas nova\`), não pare esperando no chat; siga com o que não depende dele. Dona que termina não se arquiva: fica livre para a orquestradora.`);
+  if (ausente) partes.push(`O operador está AUSENTE desde ${ausente.desde ?? '?'}: pergunte pelo Inari (\`perguntas nova\`), não pare esperando no chat; siga com o que não depende dele. Dona que termina não se arquiva: fica livre para a orquestradora.`);
   const volta = papel === 'orquestradora' && !ausente ? pendente(projeto) : null;
   if (volta) partes.push(textoDoResumo(volta));
   const fila = papel === 'orquestradora' ? filaEParadas(projeto) : null;
   if (fila) partes.push(fila);
   const novas = estado.listar('perguntas', projeto).filter((p) => p.estado === 'respondida' && p.lida === false);
-  if (novas.length) partes.push(`Há ${novas.length} resposta(s) dada(s) pela página e não lida(s): rode \`perguntas novidades\`.`);
+  if (novas.length) partes.push(`Há ${novas.length} resposta(s) dada(s) no Inari e não lida(s): rode \`perguntas novidades\`.`);
   return partes.join('\n\n');
 }
 
