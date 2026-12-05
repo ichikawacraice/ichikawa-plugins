@@ -11,25 +11,31 @@ import * as ausencia from './ausencia.mjs';
 import { custoDoItem, formatarCusto } from './custo.mjs';
 import { areaDoPlano, normalizarArea } from './area.mjs';
 import { lerSessoesDoApp, sessoesDaPagina } from './sessoes.mjs';
+import { limpar } from './limpeza.mjs';
 import { entregarRespostasPendentes } from './respostas.mjs';
 import { consumirRespostasDaCaixa, gravarCartao, limparCartao } from './caixa.mjs';
 
 const ETAPAS = new Set(['planejamento', 'execucao', 'revisao', 'pr', 'feito', 'parado', 'descartado']);
 const DESFECHOS = { entregue: 'feito', parcial: 'feito', parado: 'parado' };
 
-function arquivarTudo(agora = Date.now()) {
-  return estado.projetos().flatMap((projeto) => estado.arquivar(projeto, agora).map((id) => estado.rotulo(projeto, id)));
+/** O que a limpeza apagou, numa linha: `apagados: N perguntas, M itens (mais …)`, ou `nada para limpar`. */
+function resumoDaLimpeza(r) {
+  const total = Object.values(r).reduce((a, b) => a + b, 0);
+  if (!total) return 'nada para limpar';
+  const extras = [['custos', r.custos], ['briefs', r.briefs], ['pedidos', r.pedidos], ['avisos', r.avisos]]
+    .filter(([, n]) => n > 0).map(([nome, n]) => `${n} ${nome}`);
+  return `apagados: ${r.perguntas} perguntas, ${r.itens} itens${extras.length ? ` (mais ${extras.join(', ')})` : ''}`;
 }
 
 const ARQUIVO_DA_MARCA = 'arquivado-em.json';
 const DIA_MS = 24 * 60 * 60 * 1000;
 
-/** Arquiva as entregas vencidas no máximo uma vez a cada 24 h (a marca é `arquivado-em.json`); sem marca ou ilegível, agora. */
-function arquivarUmaVezPorDia(agora = Date.now()) {
+/** Limpa o que passou de 7 dias no máximo uma vez a cada 24 h (a marca é `arquivado-em.json`); sem marca ou ilegível, agora. */
+function limparUmaVezPorDia(agora = Date.now()) {
   const caminho = join(estado.raiz(), ARQUIVO_DA_MARCA);
   const ultima = Date.parse(estado.lerJson(caminho)?.em ?? '');
   if (Number.isFinite(ultima) && agora - ultima < DIA_MS && agora >= ultima) return;
-  arquivarTudo(agora);
+  limpar(agora);
   estado.gravarJson(caminho, { em: new Date(agora).toISOString() });
 }
 
@@ -66,7 +72,7 @@ const AJUDA = `perguntas — perguntas ao operador e itens do projeto
   perguntas papel <orquestradora|nenhum> --sessao-id ID   marca o papel desta sessão (o ID vem do início da sessão)
   perguntas passar-papel --sessao-id ID     logo antes do /clear: a próxima sessão nesta pasta herda o papel
   perguntas sigla [SIG] [--todas]           a sigla do projeto (IZA em IZA-F3); com SIG, troca; --todas lista todas
-  perguntas arquivar                        move para arquivo/ os itens entregues há mais de 30 dias (não apaga)
+  perguntas arquivar                        apaga perguntas e entregues com mais de 7 dias (o contar faz uma vez por dia)
   perguntas ausente [on|off]                o modo ausente: estado, liga ou desliga (por: chat)
   perguntas ausente livres [--json]         as donas livres (sessões sem item vivo) e os itens que entregaram
   perguntas ausente resumo [--md] [--desde ISO --ate ISO]   o que aconteceu no período pendente (ou no informado)
@@ -227,7 +233,7 @@ function cmdPergunta(acao, args, v, projeto, out) {
     // A barra roda o `contar` a cada 30 s em toda sessão: é o vigia que entrega a resposta gravada no arquivo (ICH-F62).
     try { entregarRespostasPendentes(); } catch (e) { process.stderr.write(`entrega: ${e.message}\n`); }
     try { gravarProcuradasDosItens(); } catch (e) { process.stderr.write(`procuradas: ${e.message}\n`); }
-    try { arquivarUmaVezPorDia(); } catch (e) { process.stderr.write(`arquivar: ${e.message}\n`); }
+    try { limparUmaVezPorDia(); } catch (e) { process.stderr.write(`limpeza: ${e.message}\n`); }
     const n = estado.projetos().reduce((s, pr) => s + estado.listar('perguntas', pr).filter((p) => p.estado === 'aberta').length, 0);
     out(String(n));
     return 0;
@@ -380,8 +386,7 @@ export async function main(argv, out = (s) => process.stdout.write(`${s}\n`)) {
   }
   if (cmd === 'sigla') return cmdSigla(args, v, projeto, out);
   if (cmd === 'arquivar') {
-    const movidos = arquivarTudo();
-    out(movidos.length ? `arquivados: ${movidos.join(', ')}` : 'nada para arquivar');
+    out(resumoDaLimpeza(limpar()));
     return 0;
   }
   if (cmd === 'item') return cmdItem(args, v, projeto, out) ?? (out(AJUDA), 1);

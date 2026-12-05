@@ -1,7 +1,7 @@
 // O estado de máquina do kit: perguntas, itens e o modo ausente, um arquivo por registro
 // (contrato em docs/contratos.md). Nada aqui grava dentro do repositório do projeto.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync, renameSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, renameSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
@@ -22,7 +22,7 @@ export function nomeDoProjeto(cwd = process.cwd()) {
   }
 }
 
-const PREFIXO = { perguntas: 'Q', itens: 'F' };
+export const PREFIXO = { perguntas: 'Q', itens: 'F' };
 
 export const pastaDe = (colecao, projeto) => join(raiz(), colecao, projeto);
 
@@ -50,10 +50,7 @@ export function gravarProcuradas(sessoes, agora = new Date()) {
   return true;
 }
 
-const PASTA_DO_ARQUIVO = 'arquivo';
-const DIA_MS = 24 * 60 * 60 * 1000;
-/** Dias que a entrega fica viva (o Inari a mostra); depois disso o item vai para `arquivo/`. */
-export const DIAS_DE_ENTREGAS = 30;
+export const PASTA_DO_ARQUIVO = 'arquivo';
 const ETAPAS_FINAIS = ['feito', 'parado', 'descartado'];
 export const etapaFinal = (etapa) => ETAPAS_FINAIS.includes(etapa);
 
@@ -62,7 +59,7 @@ function nomesArquivados(colecao, projeto) {
   try { return readdirSync(arquivoDe(colecao, projeto)); } catch { return []; }
 }
 
-const numeroDe = (nome, prefixo) => {
+export const numeroDe = (nome, prefixo) => {
   const m = new RegExp(`^${prefixo}(\\d+)\\.json$`).exec(nome);
   return m ? Number(m[1]) : null;
 };
@@ -85,6 +82,9 @@ export function maiorNumero(colecao, projeto) {
 
 /** Grava na marca o maior número usado, para o id não voltar depois de a limpeza apagar os arquivos; nunca desce. */
 export function guardarNumeracao(colecao, projeto, agora = new Date()) {
+  const caminho = marcaDeNumeracao(colecao, projeto);
+  // Marca que existe e não se lê pararia de proteger o id: quem vai apagar para aqui, antes de apagar.
+  if (existsSync(caminho) && !Number.isInteger(lerJson(caminho)?.maior)) throw new Error(`marca de numeração ilegível: ${caminho}`);
   const atual = lerMarcaDeNumeracao(colecao, projeto);
   const maior = Math.max(atual, maiorNumero(colecao, projeto));
   if (maior > atual) gravarJson(marcaDeNumeracao(colecao, projeto), { maior, em: agora.toISOString() });
@@ -124,22 +124,6 @@ export function criar(colecao, projeto, dados, agora = new Date()) {
     }
   }
   throw new Error(`não consegui um número livre em ${pasta}`);
-}
-
-/** A entrega saiu da lista de entregas (mais de `DIAS_DE_ENTREGAS` dias) e o item está numa etapa final. */
-export const entregaVencida = (item, agora = Date.now()) => Boolean(item?.entrega) && etapaFinal(item.etapa)
-  && agora - Date.parse(item.entrega.em ?? item.atualizadoEm) > DIAS_DE_ENTREGAS * DIA_MS;
-
-/**
- * Move para `itens/<projeto>/arquivo/` os itens cuja entrega já saiu da lista de entregas. Não apaga nada:
- * voltar é mover o arquivo de volta. Devolve os ids movidos, do menor ao maior.
- */
-export function arquivar(projeto, agora = Date.now()) {
-  const vencidos = listar('itens', projeto).filter((i) => entregaVencida(i, agora)).map((i) => i.id).reverse();
-  if (!vencidos.length) return [];
-  mkdirSync(arquivoDe('itens', projeto), { recursive: true });
-  for (const id of vencidos) renameSync(join(pastaDe('itens', projeto), `${id}.json`), join(arquivoDe('itens', projeto), `${id}.json`));
-  return vencidos;
 }
 
 export function ler(colecao, projeto, id) {
