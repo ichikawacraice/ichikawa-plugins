@@ -9,7 +9,7 @@ import { destinoDaResposta, entregarResposta } from '../lib/respostas.mjs';
 import { decidir as orquestradoraNaoEdita } from '../hooks/orquestradora-nao-edita.mjs';
 import { decidir as configProtegida } from '../hooks/config-protegida.mjs';
 import { decidir as segredoSai } from '../hooks/segredo-sai.mjs';
-import { contexto } from '../hooks/inicio.mjs';
+import { contexto, LIMITE_DO_APP } from '../hooks/inicio.mjs';
 import { pedirLimpeza } from '../hooks/orquestradora-limpa.mjs';
 import { lembrarLimpeza } from '../hooks/orquestradora-limpa-na-mensagem.mjs';
 import { tokensDoContexto } from '../hooks/comum.mjs';
@@ -156,15 +156,19 @@ test('o início traz as regras, o ausente e o id da sessão', () => {
   assert.match(ctx, /sessao-teste-2/);
 });
 
-test('com papel, o início cola a skill do papel inteira, também depois de compactar', async () => {
+// O app corta o additionalContext acima de 10 000 caracteres (doc de hooks do Claude Code) e entrega só 2 000 de prévia:
+// com a skill da orquestradora colada, o início tinha 21 564 (ICH-F66). Vai só a linha que manda chamar a skill.
+test('com papel, o início manda chamar a skill pela ferramenta Skill, sem colar o corpo, e cabe no limite do app', async () => {
   await rodar('papel', 'orquestradora', '--sessao-id', 'sessao-skill-1');
   for (const source of ['startup', 'resume', 'compact']) {
     const ctx = contexto({ session_id: 'sessao-skill-1', cwd: tmpdir(), source });
-    assert.match(ctx, /Selo sempre, colado à palavra/, source);
-    assert.match(ctx, /## Limpeza/, source);
-    assert.doesNotMatch(ctx, /^name: orquestradora/m, 'sem o frontmatter');
+    assert.match(ctx, /chame a skill `orquestracao:orquestradora` pela ferramenta Skill antes de agir/, source);
+    assert.doesNotMatch(ctx, /Selo sempre, colado à palavra/, `${source}: sem o corpo da skill`);
+    assert.ok(ctx.length < LIMITE_DO_APP, `${source}: ${ctx.length} caracteres`);
   }
-  assert.doesNotMatch(contexto({ session_id: 'sessao-sem-papel', cwd: tmpdir() }), /Selo sempre/);
+  const semPapel = contexto({ session_id: 'sessao-sem-papel', cwd: tmpdir() });
+  assert.doesNotMatch(semPapel, /ferramenta Skill antes de agir/);
+  assert.ok(semPapel.length < LIMITE_DO_APP, `sem papel: ${semPapel.length} caracteres`);
 });
 
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
@@ -267,7 +271,7 @@ test('passar-papel leva a orquestradora para o novo id depois do /clear, só na 
 
 // Medido em 04/12/2026 no inari: o operador limpou a orquestradora pelo app, sem `passar-papel`; a sessão nova
 // (source "startup", mesmo id do app) nasceu sem papel nem skill e foi investigar código sozinha.
-test('limpa pelo app, a sessão com o id do app da orquestradora gravada herda o papel e a skill', () => {
+test('limpa pelo app, a sessão com o id do app da orquestradora gravada herda o papel e a linha da skill', () => {
   const pasta = mkdtempSync(join(tmpdir(), 'raiz-'));
   estado.gravarOrquestradora(estado.nomeDoProjeto(pasta), ORQUESTRADORA);
   process.env.CLAUDE_CODE_HOST_SESSION_ID = OUTRA_SESSAO;
@@ -275,7 +279,7 @@ test('limpa pelo app, a sessão com o id do app da orquestradora gravada herda o
   process.env.CLAUDE_CODE_HOST_SESSION_ID = ORQUESTRADORA;
   const ctx = contexto({ session_id: 'sessao-limpa-2', cwd: pasta, source: 'startup' });
   assert.match(ctx, /Papel desta sessão: \*\*orquestradora\*\*/);
-  assert.match(ctx, /Selo sempre, colado à palavra/, 'a skill inteira');
+  assert.match(ctx, /chame a skill `orquestracao:orquestradora`/, 'a linha da skill');
   assert.match(ctx, /Você acabou de ser limpa/);
   assert.equal(orquestradoraNaoEdita({ session_id: 'sessao-limpa-2', tool_input: { file_path: '/repo/a.ts' } }) !== null, true, 'a trava vale para o id novo');
 });

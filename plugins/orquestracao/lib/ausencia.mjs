@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import * as estado from './estado.mjs';
+import { lerSessoesDoApp } from './sessoes.mjs';
 
 export const VALIDADE_MS = 7 * 24 * 3600 * 1000;
 
@@ -53,13 +54,19 @@ export function marcarEntregue(projeto, { desde, ate }, agora = new Date()) {
 
 const quando = (i) => i.entrega?.em ?? i.atualizadoEm ?? '';
 
-/** Sessões de itens em etapa final que não são a sessão de nenhum item vivo; a entrega mais recente primeiro. */
-export function donasLivres(projeto) {
+/**
+ * Sessões de itens em etapa final que não são a sessão de nenhum item vivo nem a orquestradora do projeto, e que o app
+ * ainda mostra sem arquivar (`sessoes-do-app.json`, gravado pela barra); a entrega mais recente primeiro. Sem a leitura
+ * do app, nenhuma: não há como saber se a sessão vive (medido em 05/12/2026, ICH-F66: 44 donas listadas já arquivadas).
+ */
+export function donasLivres(projeto, app = lerSessoesDoApp(estado.raiz())) {
+  const abertas = new Set(app.sessoes.filter((s) => !s.arquivada).map((s) => s.sessionId));
+  abertas.delete(estado.orquestradoraDe(projeto));
   const itens = estado.listar('itens', projeto).filter((i) => i.sessao);
   const vivas = new Set(itens.filter((i) => !estado.etapaFinal(i.etapa)).map((i) => i.sessao));
   const porSessao = new Map();
   for (const i of itens) {
-    if (!estado.etapaFinal(i.etapa) || vivas.has(i.sessao)) continue;
+    if (!estado.etapaFinal(i.etapa) || vivas.has(i.sessao) || !abertas.has(i.sessao)) continue;
     const d = porSessao.get(i.sessao) ?? { sessao: i.sessao, itens: [], ultimaEntrega: '' };
     d.itens.push(i.id);
     if (!d.ultimaEntrega || Date.parse(quando(i)) > Date.parse(d.ultimaEntrega)) d.ultimaEntrega = quando(i);

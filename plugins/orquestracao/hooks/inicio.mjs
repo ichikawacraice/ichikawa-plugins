@@ -21,17 +21,19 @@ function raizDoRepositorio(cwd) {
 }
 
 const lerOuVazio = (caminho) => { try { return readFileSync(caminho, 'utf8'); } catch { return ''; } };
-const FRONTMATTER = /^---\n[\s\S]*?\n---\n/;
+/**
+ * O app corta o `additionalContext` acima disto (doc de hooks do Claude Code) e passa à sessão só uma prévia de 2 000
+ * caracteres com o caminho do arquivo. Por isso a skill do papel não vai colada: com ela, o início da orquestradora tinha
+ * 21 564 caracteres (ICH-F66).
+ */
+export const LIMITE_DO_APP = 10_000;
 
 /**
- * O corpo da skill do papel, sem o frontmatter, para colar no início da sessão. Citar o nome não basta: a skill
- * carregada some na compactação e no reinício, e a sessão seguia sem ela (medido: orquestradora sem os selos depois
- * de cada compactação de 25/11). `null` se o papel não tem skill no kit.
+ * A linha que manda a sessão chamar a skill do papel. Vai a cada início, também depois de compactar ou limpar, quando a
+ * skill carregada some (medido em 25/11: orquestradora sem os selos depois de cada compactação).
  */
-export function skillDoPapel(papel) {
-  if (!/^[a-z-]+$/.test(papel ?? '')) return null;
-  const texto = lerOuVazio(fileURLToPath(new URL(`../skills/${papel}/SKILL.md`, import.meta.url)));
-  return texto ? texto.replace(FRONTMATTER, '').trim() : null;
+export function linhaDoPapel(papel) {
+  return `Papel desta sessão: **${papel}**. Você é a ${papel}: chame a skill \`orquestracao:${papel}\` pela ferramenta Skill antes de agir (de novo a cada início, compactação ou limpeza: a skill carregada some com elas).`;
 }
 const SEM_TESTE = /no test specified/;
 const DECLARA_AFETADOS = /afetad|affected|vitest related|--changed|test:changed/i;
@@ -139,12 +141,7 @@ export function contexto(entrada) {
   partes.push(`Sigla do projeto: **${estado.sigla(projeto)}** — itens e perguntas se escrevem \`${estado.sigla(projeto)}-F7\`, \`${estado.sigla(projeto)}-Q12\` em títulos e mensagens (o CLI aceita os dois).`);
   const herdado = herdarPapel(entrada) ?? orquestradoraLimpaPeloApp(entrada, projeto);
   const papel = herdado ?? papelDe(entrada.session_id);
-  if (papel) {
-    const skill = skillDoPapel(papel);
-    partes.push(skill
-      ? `Papel desta sessão: **${papel}**. A skill \`orquestracao:${papel}\` vai abaixo, inteira, e vale a cada mensagem (não precisa carregá-la de novo):\n\n${skill}`
-      : `Papel desta sessão: **${papel}** (siga a skill \`orquestracao:${papel}\`).`);
-  }
+  if (papel) partes.push(linhaDoPapel(papel));
   // A cada início (e depois de um /clear), a orquestradora se regrava: é para ela que vai a resposta de dona arquivada.
   if (papel === 'orquestradora') estado.gravarOrquestradora(projeto, estado.sessaoDoAppAtual());
   if (herdado) partes.push('Você acabou de ser limpa: o andamento está em `perguntas item listar` e `perguntas listar`. Não releia transcripts; responda ao que chegar.');
