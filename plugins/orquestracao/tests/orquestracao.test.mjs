@@ -386,26 +386,31 @@ const entregar = (projeto, titulo, em, extra = {}) => estado.criar('itens', proj
   titulo, etapa: 'feito', entrega: { desfecho: 'entregue', resultado: `r-${titulo}`, medido: 'm', naoMedido: 'n', proximos: ['p'], em: em.toISOString() }, ...extra,
 }, em);
 
-test('arquivar move a entrega que saiu da lista de entregas para arquivo/, sem apagar e sem reusar o número', () => {
-  const agora = Date.UTC(2026, 10, 13, 12);
-  const dias = (n) => new Date(agora - n * 24 * 60 * 60 * 1000);
-  entregar('p', 'velha', dias(31));
-  entregar('p', 'recente', dias(2));
-  estado.criar('itens', 'p', { titulo: 'viva antiga', etapa: 'execucao' }, dias(90));
-  estado.criar('itens', 'p', { titulo: 'sem etapa final', etapa: 'pr', entrega: { desfecho: 'parcial', resultado: 'x', em: dias(40).toISOString() } }, dias(40));
-  const movidos = estado.arquivar('p', agora);
-  assert.deepEqual(movidos, ['F1']);
-  assert.deepEqual(readdirSync(estado.pastaDe('itens', 'p')).sort(), ['F2.json', 'F3.json', 'F4.json', 'arquivo']);
-  assert.equal(JSON.parse(readFileSync(join(estado.pastaDe('itens', 'p'), 'arquivo', 'F1.json'), 'utf8')).titulo, 'velha');
-  assert.deepEqual(estado.listar('itens', 'p').map((i) => i.id), ['F4', 'F3', 'F2']);
-  assert.deepEqual(estado.arquivar('p', agora), [], 'rodar de novo não faz nada');
-});
-
 test('o número novo pula o maior arquivado', () => {
   const pasta = join(estado.pastaDe('itens', 'p'), 'arquivo');
   mkdirSync(pasta, { recursive: true });
   writeFileSync(join(pasta, 'F9.json'), '{"id":"F9"}');
   assert.equal(estado.criar('itens', 'p', { titulo: 'x' }).id, 'F10');
+});
+
+test('o número novo pula a marca de numeração mesmo sem nenhum arquivo', () => {
+  estado.gravarJson(join(process.env.ICHIKAWA_HOME, 'numeracao', 'perguntas', 'p.json'), { maior: 1300 });
+  assert.equal(estado.criar('perguntas', 'p', {}).id, 'Q1301');
+});
+
+test('guardarNumeracao não desce', () => {
+  const ids = ['Q1', 'Q2', 'Q3'].map(() => estado.criar('perguntas', 'p', {}).id);
+  assert.deepEqual(ids, ['Q1', 'Q2', 'Q3']);
+  assert.equal(estado.guardarNumeracao('perguntas', 'p'), 3);
+  for (const id of ids) unlinkSync(join(estado.pastaDe('perguntas', 'p'), `${id}.json`));
+  const marca = join(process.env.ICHIKAWA_HOME, 'numeracao', 'perguntas', 'p.json');
+  assert.equal(estado.maiorNumero('perguntas', 'p'), 3);
+  writeFileSync(marca, '{"maior":10}');
+  assert.equal(estado.guardarNumeracao('perguntas', 'p'), 10);
+  assert.equal(JSON.parse(readFileSync(marca, 'utf8')).maior, 10);
+  writeFileSync(marca, 'lixo');
+  assert.equal(estado.maiorNumero('perguntas', 'p'), 0, 'para criar, a marca ilegível conta como 0');
+  assert.throws(() => estado.guardarNumeracao('perguntas', 'p'), /numeração ilegível/, 'para apagar, para');
 });
 
 test('contar grava as procuradas: dona do app que não está em sessoes-do-app.json (ICH-F52)', async () => {
@@ -417,26 +422,26 @@ test('contar grava as procuradas: dona do app que não está em sessoes-do-app.j
   assert.deepEqual(JSON.parse(readFileSync(join(process.env.ICHIKAWA_HOME, 'sessoes-procuradas.json'), 'utf8')).sessoes, [ID]);
 });
 
-test('contar arquiva uma vez por dia: sem marca arquiva e grava a marca; com a marca de 1 h atrás deixa', async () => {
-  const velha = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+test('contar limpa uma vez por dia: sem marca apaga e grava a marca; com a marca de 1 h atrás deixa (ICH-F67)', async () => {
+  const velha = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
   entregar('p', 'velha', velha);
   assert.equal(await rodar('contar'), 0);
-  assert.deepEqual(readdirSync(estado.pastaDe('itens', 'p')), ['arquivo']);
+  assert.deepEqual(readdirSync(estado.pastaDe('itens', 'p')), []);
   assert.ok(Date.now() - Date.parse(JSON.parse(readFileSync(join(process.env.ICHIKAWA_HOME, 'arquivado-em.json'), 'utf8')).em) < 60_000);
   writeFileSync(join(process.env.ICHIKAWA_HOME, 'arquivado-em.json'), JSON.stringify({ em: new Date(Date.now() - 3_600_000).toISOString() }));
   entregar('p', 'outra velha', velha);
   assert.equal(await rodar('contar'), 0);
-  assert.ok(readdirSync(estado.pastaDe('itens', 'p')).includes('F2.json'), 'a marca de 1 h atrás segura o arquivamento');
+  assert.ok(readdirSync(estado.pastaDe('itens', 'p')).includes('F2.json'), 'a marca de 1 h atrás segura a limpeza');
 });
 
-test('perguntas arquivar move de todos os projetos e diz o que moveu', async () => {
-  const velha = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000);
+test('perguntas arquivar apaga de todos os projetos e diz quanto (ICH-F67)', async () => {
+  const velha = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
   entregar('Izanagi', 'a', velha);
   entregar('WiControl', 'b', velha);
   await rodar('arquivar');
-  assert.deepEqual(saida, ['arquivados: IZA-F1, WIC-F1']);
+  assert.deepEqual(saida, ['apagados: 0 perguntas, 2 itens']);
   await rodar('arquivar');
-  assert.deepEqual(saida, ['nada para arquivar']);
+  assert.deepEqual(saida, ['nada para limpar']);
 });
 
 // O transcript do turno: o pedido, a resposta com o texto e, se houver, o comando de shell que a sessão rodou.

@@ -135,7 +135,7 @@ perguntas item entregar F7 --desfecho entregue --resultado "…" --medido "…" 
 perguntas item area F7 --arquivos "a.ts,src/b/" | --do-plano docs/planos/x.md   # the item's area (no option: show it)
 perguntas custo [F7] [--json]   # measured cost per item, largest first; with an id, cost per model
 perguntas papel orquestradora --sessao-id ID | passar-papel --sessao-id ID      # take | hand over the role
-perguntas sigla [SIG] | arquivar
+perguntas sigla [SIG] | arquivar   # arquivar: deletes answered questions and finished items older than 7 days (perguntas contar does it once a day)
 perguntas ausente [on | off | livres [--json] | resumo [--md] [--desde ISO --ate ISO] | entregue]   # away mode: state and pending summary, on, off, free owners, summary, mark as delivered
 ```
 
@@ -261,7 +261,7 @@ Details and sources: [`plugins/stack/README.md`](plugins/stack/README.md).
 - **◐ Desligar céu / ◑ Ligar céu** (Turn the sky off / on): turns the app's sky theme off and on (`tema-do-app.json`); the label shows the action.
 - **✺ Efeitos: poucos / completo / mínimo** (Effects: few / full / minimal): cycles how much the sky moves (`efeitos.json`).
 - **◌ Ficar ausente / ↩ Estou de volta** (Go away / I'm back): turns away mode on. While on, sessions ask through Inari and carry on with whatever doesn't depend on you; a finishing owner doesn't archive itself, it stays free, and the orchestrator reuses it for the next item. When turned off, the bar keeps the period, and on your return the orchestrator brings the summary of what happened and archives the free owners.
-- **Other plugins' buttons and watchers:** it reads the `barra.json` of each enabled plugin, shows its buttons (with a counter badge, if declared) and runs its watchers. `orquestracao` declares only a watcher, `respostas` (`perguntas contar`, every 30 s), which delivers the answers given in Inari to the sessions that asked.
+- **Other plugins' buttons and watchers:** it reads the `barra.json` of each enabled plugin, shows its buttons (with a counter badge, if declared) and runs its watchers. `orquestracao` declares only a watcher, `respostas` (`perguntas contar`, every 30 s), which delivers the answers given in Inari to the sessions that asked and, once a day, deletes answered questions and finished items older than 7 days (with their cost, old briefs and requests), without spending tokens; ids never repeat after a deletion.
 - **Behind the scenes:** every 60 s it writes the status of the app sessions (`sessoes-do-app.json`) and, every 5 s, carries out what the kit asked (answer a session, open a session). None of this enters the model's context.
 
 Any plugin gets a button with a `barra.json` at its root: `id`, `rotulo` (label), `comando` (argv, no shell), `ordem` (order); optionally `icone`, `contador` (counter) and `url` (local page, opened in the app's browser). It can also declare `vigias` (watchers): `{ id, comando }` commands the bar runs every 30 s with a 3 s deadline, output ignored. Full contract in [`docs/contratos.md`](docs/contratos.md#botões-e-vigias-da-barra-barrajson).
