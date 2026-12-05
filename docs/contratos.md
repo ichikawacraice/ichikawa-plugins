@@ -20,6 +20,8 @@ Tudo o que é de máquina (não de projeto) mora em `~/.claude/ichikawa/` (`$ICH
 | `respostas-entregues/<projeto>/Q<n>-<chave>.json` | `orquestracao` (a marca de que a resposta já foi entregue) | `orquestracao` |
 | `orquestradoras.json` | `orquestracao` (`perguntas papel orquestradora` e o início da sessão com o papel) | `orquestracao` (para onde vai a resposta de dona arquivada) |
 | `sessoes-do-app.json` | `barra` (a cada 60 s) | `orquestracao` (a entrega da resposta, para saber se a dona vive) |
+| `sessoes-procuradas.json` | `orquestracao` (o `perguntas contar`, quando a lista muda) | `barra` (pergunta ao app por cada uma) |
+| `arquivado-em.json` | `orquestracao` (o `perguntas contar`, uma vez por dia) | `orquestracao` |
 
 - **`<projeto>`** é o nome da pasta raiz do repositório principal (pai do `git rev-parse --path-format=absolute --git-common-dir`), para todos os worktrees darem o mesmo nome.
 - **Sigla do projeto**: 3 letras ou dígitos que antecedem o id na leitura (`IZA-F3`, `IZA-Q12`). Sai das 3 primeiras letras ou dígitos do nome, em maiúsculas, ou de `siglas.json` (`{ "<projeto>": "IZA" }`, gravado por `perguntas sigla`). O arquivo e o campo `id` seguem sem sigla (`F3.json`, `"id": "F3"`); o CLI aceita os dois formatos.
@@ -135,7 +137,7 @@ Contrato versionado junto com o da pergunta (versão 1, 04/12/2026; mesma regra 
 
 `historico` ganha uma linha só quando a etapa muda (`item nova`, `item etapa`, `item entregar`); o Inari soma o tempo de cada etapa (a que repete soma; a atual conta até agora). Item anterior ao registro não tem `historico`: o cartão diz "Sem registro das etapas" até a próxima mudança. `andamento` é o resumo que a dona passa com `--feito`/`--falta` em `item etapa` ou `item andamento` (o que não vier mantém o anterior); ausente, o cartão pede o resumo. `area` é o que o item vai tocar (`perguntas item area`, à mão ou `--do-plano`): caminhos relativos à raiz do repositório, arquivo ou pasta com `/` no fim. O mural do início da sessão e o hook `area-de-outro` leem; ausente, o item não tem área declarada.
 
-**Arquivo.** Item em etapa final (`feito`, `parado`, `descartado`) com entrega há mais de 30 dias sai da lista de entregas e é movido para `itens/<projeto>/arquivo/F<n>.json` (por `perguntas arquivar`). Nada é apagado; voltar é mover o arquivo de volta. O próximo número conta também os arquivados.
+**Arquivo.** Item em etapa final (`feito`, `parado`, `descartado`) com entrega há mais de 30 dias sai da lista de entregas e é movido para `itens/<projeto>/arquivo/F<n>.json` (por `perguntas arquivar` e, uma vez por dia, pelo `perguntas contar`, que guarda a hora em `arquivado-em.json`, `{ "em": "ISO-8601" }`; sem a marca ou ilegível, arquiva na hora). Nada é apagado; voltar é mover o arquivo de volta. O próximo número conta também os arquivados.
 
 **A entrega** é o que a dona grava ao terminar, tenha concluído ou não, logo antes de se arquivar (`perguntas item entregar`). Quem mostra só lê:
 
@@ -189,6 +191,14 @@ Os arquivos que o hook `area-de-outro` já avisou a esta sessão (caminho relati
 O status ao vivo das sessões, que só o app enxerga. O mod da barra de toda sessão aberta, a cada 60 s, lê `list_sessions` (até 50) e a própria sessão (`get_session self`, que a lista não traz, vem primeiro) e grava por cima, de forma atômica (`.tmp` e `mv`). Arquivo com `lidoEm` de menos de 50 s: não lê de novo (outra sessão acabou de gravar). Falha da leitura não apaga o arquivo. Quem lê casa a sessão com o item pelo `sessao` do item; quando esse id não está na lista ou está arquivado (gravado com o id do transcript, ou a dona foi reaberta), vale a sessão aberta do mesmo projeto cujo título começa pelo código do item (`IZA-F48 · …`, ICH-F38). Com `lidoEm` de mais de 3 min, não se deduz parada nem "rodando". A lista do app não traz sessão arquivada: a dona que se arquivou some do arquivo. Nada disso entra no contexto do modelo. Lido pelo `orquestracao` (início da sessão e entrega da resposta); a barra só o grava.
 
 **Estado do item (ICH-F52).** Item sem `sessao` e sem sessão achada pelo título é **na fila · sem dona**: o início da sessão da orquestradora o lista como fila. Com a leitura fresca, a dona arquivada com `prState` `MERGED` é **falta fechar** (o número do PR é o último da sessão e pode não ser o do item; nada fecha o item sozinho); arquivada sem PR mergeado, **parada** ("arquivada sem gravar a entrega"); ausente do arquivo, **parada** ("não está aberta no app"). Com a leitura velha, só a fila é mostrada.
+
+### `sessoes-procuradas.json`
+
+```json
+{ "em": "ISO-8601", "sessoes": ["local_…"] }
+```
+
+A lista não traz sessão arquivada, então a dona que se arquivou some de `sessoes-do-app.json`. O `perguntas contar` (a barra o roda a cada 30 s) grava aqui, de forma atômica e só quando a lista muda, os ids do app (`local_` + 36) das donas de item vivo que não estão no arquivo. A barra, ao gravar `sessoes-do-app.json`, lê este arquivo e chama `get_session` de cada id que a lista não trouxe (até 20, sem repetir); o que vier entra no fim de `sessoes`, com `isArchived` e `prState`; recusa ou sessão apagada fica de fora.
 
 ### `orquestradoras.json`
 

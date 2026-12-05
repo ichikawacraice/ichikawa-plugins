@@ -38,6 +38,18 @@ export function gravarJson(caminho, valor) {
   renameSync(temp, caminho);
 }
 
+/** As donas que o `contar` não achou em `sessoes-do-app.json` (o `list_sessions` não traz arquivada): a barra pergunta por elas (ICH-F52). */
+export const ARQUIVO_DAS_PROCURADAS = 'sessoes-procuradas.json';
+
+/** Grava as procuradas só quando a lista muda (o `contar` roda a cada 30 s); devolve se gravou. */
+export function gravarProcuradas(sessoes, agora = new Date()) {
+  const caminho = join(raiz(), ARQUIVO_DAS_PROCURADAS);
+  const atual = lerJson(caminho);
+  if (Array.isArray(atual?.sessoes) && atual.sessoes.join('\n') === sessoes.join('\n')) return false;
+  gravarJson(caminho, { em: agora.toISOString(), sessoes });
+  return true;
+}
+
 const PASTA_DO_ARQUIVO = 'arquivo';
 const DIA_MS = 24 * 60 * 60 * 1000;
 /** Dias que a entrega fica viva (o Inari a mostra); depois disso o item vai para `arquivo/`. */

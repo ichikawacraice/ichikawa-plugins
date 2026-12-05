@@ -10,6 +10,7 @@ import { gravarPassagem } from '../hooks/comum.mjs';
 import * as ausencia from './ausencia.mjs';
 import { custoDoItem, formatarCusto } from './custo.mjs';
 import { areaDoPlano, normalizarArea } from './area.mjs';
+import { lerSessoesDoApp, sessoesDaPagina } from './sessoes.mjs';
 import { entregarRespostasPendentes } from './respostas.mjs';
 import { consumirRespostasDaCaixa, gravarCartao, limparCartao } from './caixa.mjs';
 
@@ -18,6 +19,30 @@ const DESFECHOS = { entregue: 'feito', parcial: 'feito', parado: 'parado' };
 
 function arquivarTudo(agora = Date.now()) {
   return estado.projetos().flatMap((projeto) => estado.arquivar(projeto, agora).map((id) => estado.rotulo(projeto, id)));
+}
+
+const ARQUIVO_DA_MARCA = 'arquivado-em.json';
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+/** Arquiva as entregas vencidas no máximo uma vez a cada 24 h (a marca é `arquivado-em.json`); sem marca ou ilegível, agora. */
+function arquivarUmaVezPorDia(agora = Date.now()) {
+  const caminho = join(estado.raiz(), ARQUIVO_DA_MARCA);
+  const ultima = Date.parse(estado.lerJson(caminho)?.em ?? '');
+  if (Number.isFinite(ultima) && agora - ultima < DIA_MS && agora >= ultima) return;
+  arquivarTudo(agora);
+  estado.gravarJson(caminho, { em: new Date(agora).toISOString() });
+}
+
+/** Grava `sessoes-procuradas.json`: as donas dos itens vivos que o app não listou, para a barra perguntar por elas. */
+function gravarProcuradasDosItens(agora = Date.now()) {
+  const itens = [];
+  const perguntas = [];
+  for (const projeto of estado.projetos()) {
+    for (const p of estado.listar('perguntas', projeto)) if (p.estado === 'aberta') perguntas.push({ projeto, p });
+    for (const i of estado.listar('itens', projeto)) if (!estado.etapaFinal(i.etapa)) itens.push({ projeto, i });
+  }
+  const r = sessoesDaPagina({ itens, perguntas, app: lerSessoesDoApp(estado.raiz()), projetos: estado.projetos(), sigla: estado.sigla, agora });
+  estado.gravarProcuradas(r.procuradas, new Date(agora));
 }
 
 const AJUDA = `perguntas — perguntas ao operador e itens do projeto
@@ -201,6 +226,8 @@ function cmdPergunta(acao, args, v, projeto, out) {
     consumirDaCaixa();
     // A barra roda o `contar` a cada 30 s em toda sessão: é o vigia que entrega a resposta gravada no arquivo (ICH-F62).
     try { entregarRespostasPendentes(); } catch (e) { process.stderr.write(`entrega: ${e.message}\n`); }
+    try { gravarProcuradasDosItens(); } catch (e) { process.stderr.write(`procuradas: ${e.message}\n`); }
+    try { arquivarUmaVezPorDia(); } catch (e) { process.stderr.write(`arquivar: ${e.message}\n`); }
     const n = estado.projetos().reduce((s, pr) => s + estado.listar('perguntas', pr).filter((p) => p.estado === 'aberta').length, 0);
     out(String(n));
     return 0;

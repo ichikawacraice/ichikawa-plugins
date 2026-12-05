@@ -116,3 +116,27 @@ Desenho: dispensado — o brief do ICH-F64 decide o que sai, o que fica (o Inari
 ## Ondas
 - Onda 1: Tarefas 1, 2 (arquivos disjuntos)
 - Onda 2: Tarefa 3
+
+### Tarefa 4: o que a página fazia sozinha volta pelo `contar` (achados da revisão)
+
+**Risco:** não (correção dos achados Importantes; a revisão já cobriu o item)
+**Depende de:** Tarefas 1–3
+**Arquivos:**
+- Mudar: `plugins/orquestracao/lib/estado.mjs`, `lib/sessoes.mjs`, `lib/cli.mjs`, `plugins/barra/hooks/register.tsx`, `plugins/barra/hooks/sessoes.ts`, `docs/contratos.md`
+- Teste: `plugins/orquestracao/tests/orquestracao.test.mjs` (ou `sessoes.test.mjs`), `plugins/barra/tests/barra.test.tsx`, `plugins/barra/tests/sessoes.test.ts`
+
+1. **Procuradas voltam, gravadas pelo `contar`.** O Inari (branch INA-F60) lê `sessoes-do-app.json` esperando as donas arquivadas, que só aparecem porque a barra pergunta por cada id de `sessoes-procuradas.json`. Restaurar, do jeito que está em `origin/develop`: `ARQUIVO_DAS_PROCURADAS` e `gravarProcuradas(sessoes, agora)` em `estado.mjs`; o campo `procuradas` em `sessoesDaPagina` (`lib/sessoes.mjs`); na barra, `ARQUIVO_PROCURADAS`, `PROCURADAS_LIMITE`, `idsProcurados` e o laço de `get_session` em `gravarSessoes` (e os testes deles, como estavam). Quem grava passa a ser o `contar` do `cli.mjs`: monta os itens vivos (não `etapaFinal`) e as perguntas abertas de todos os projetos, chama `sessoesDaPagina({ itens, perguntas, app: lerSessoesDoApp(estado.raiz()), projetos: estado.projetos(), sigla: estado.sigla })` e `estado.gravarProcuradas(r.procuradas)`; erro vai ao stderr e não muda a saída nem o código do `contar`. Teste: com um item vivo cuja `sessao` é id do app ausente de `sessoes-do-app.json`, `perguntas contar` grava `sessoes-procuradas.json` com esse id.
+2. **Arquivar uma vez por dia volta, pelo `contar`.** No `contar`, `arquivarTudo()` no máximo uma vez a cada 24 h, com a marca `arquivado-em.json` (`{ "em": ISO }`) em `estado.raiz()`; erro vai ao stderr. Teste: item entregue há 31 dias sai de `itens/` no primeiro `contar`; com a marca de 1 h atrás, um item nas mesmas condições fica.
+3. **Vigia com falha deixa rastro.** Em `vigiar` (`register.tsx`), `exitCode !== 0` ou exceção vira linha no log da barra (`vigia <chave>: saída N: <1ª linha do stderr>` / `vigia <chave>: <mensagem>`), uma vez por texto diferente por vigia (como `errosVistos`); voltando a dar certo, esquece o erro. Teste: vigia que sai com 1 e stderr "x" loga uma vez em duas leituras.
+4. `docs/contratos.md`: `sessoes-procuradas.json` volta à tabela (grava: `orquestracao`, o `perguntas contar`; lê: `barra`), a seção dele volta com o novo gravador, e o arquivamento diário (`arquivado-em.json`, pelo `contar`) entra onde o contrato fala de `arquivo/`.
+
+## Andamento
+
+- Tarefas 1–3: feitas (commits d2eeff0, 423da7a, 2ae69e8).
+- Revisão (`orquestracao:revisor`): corrigir antes — 4 importantes, 6 menores.
+- Tarefa 4: feita (procuradas e arquivamento diário pelo `contar`, log do vigia, `contratos.md`). Gate: orquestracao 236 pass / 0 fail; design-wicomm 121 / 0; barra 87 / 0.
+- Decisão: marca `arquivado-em.json` com data no futuro conta como inválida e arquiva na hora — relógio errado não trava o arquivamento — custo se errado: um arquivamento a mais.
+- Decisão: o log do vigia usa a chave inteira (`orquestracao@ichikawa/respostas`) — é o que `Vigia.chave` já traz — custo: nenhum.
+- Menores 7 e 10 corrigidos (texto antigo "pela página" no teste; rótulos novos no teste da cena, largura 95).
+- Importante 4 virou a ICH-Q43 (esperar a INA-F60 antes do merge); README condiciona o uninstall do contas a conferir a troca de conta no Inari.
+- Menor (adiado): 5 transição (sessão aberta antes do update recusa o `barra.json` novo até reiniciar — vai no PR); 6 o teste da corrida do céu não exercita a corrida; 8 a cena pede ~95 colunas; 9 o teste dos vigias não confere o `env`.

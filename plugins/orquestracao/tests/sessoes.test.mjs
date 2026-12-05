@@ -140,6 +140,7 @@ test('dona arquivada com o PR mergeado: falta fechar, no fim; arquivada sem PR m
   assert.match(porItem.F3.motivo, /arquivada sem gravar a entrega/);
   assert.match(porItem.F4.motivo, /não está aberta/);
   assert.equal(r.emAndamento, 4, 'falta fechar não conta como em andamento');
+  assert.deepEqual(r.procuradas, ['local_00000000-0000-4000-8000-000000000004'], 'só o id do app que não está no arquivo');
   const velha = sessoesDaPagina({ itens: [item('F2', 'pr', 'local_2')], perguntas: [], app: app([s('local_2', { arquivada: true, pr: 7, prEstado: 'MERGED' })], 10), projetos: ['kit'], agora: AGORA });
   assert.equal(velha.grupos[0].sessoes[0].estado, 'no-pr', 'com a leitura velha não decide');
 });

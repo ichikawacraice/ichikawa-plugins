@@ -51,10 +51,12 @@ import { svgDoCeu } from './fundo-noite'
 import { CORES_DIA, CORES_NOITE } from './paleta'
 import { atenderPedidos } from './pedidos'
 import {
+  ARQUIVO_PROCURADAS,
   ARQUIVO_SESSOES,
   SESSOES_INTERVALO_MS,
   SESSOES_LIMITE,
   aindaFresco,
+  idsProcurados,
   jsonDaFerramenta,
   juntarSessoes,
   lerSessoes,
@@ -97,6 +99,7 @@ let geracaoCeu = 0
 let geracaoEfeitos = 0
 let lendoTema = false
 let errosVistos = ''
+const errosDosVigias = new Map<string, string>()
 let semMovimento = false
 const PRAZO_DEFAULTS_MS = 3000
 
@@ -370,12 +373,19 @@ async function contar($: EngineInterface, b: Botao): Promise<number | null> {
   }
 }
 
-/** Roda um vigia: a saída é ignorada e o erro engolido (o `perguntas contar` entrega as respostas do Inari ao rodar). */
+/** Roda um vigia: a saída é ignorada (o `perguntas contar` entrega as respostas do Inari ao rodar). Falha vai ao log uma vez por texto. */
 async function vigiar($: EngineInterface, v: Vigia): Promise<void> {
+  let erro = ''
   try {
-    await $.process.run(v.comando, { timeoutMs: CONTADOR_PRAZO_MS, env: { CLAUDE_PLUGIN_ROOT: v.raiz } })
-  } catch {
-    // sem selo e sem aviso: o próximo giro tenta de novo
+    const r = await $.process.run(v.comando, { timeoutMs: CONTADOR_PRAZO_MS, env: { CLAUDE_PLUGIN_ROOT: v.raiz } })
+    if (r.exitCode !== 0) erro = `saída ${r.exitCode}: ${(r.stderr ?? '').trim().split('\n')[0] ?? ''}`.trimEnd()
+  } catch (err) {
+    erro = mensagem(err)
+  }
+  if (erro === '') errosDosVigias.delete(v.chave)
+  else if (errosDosVigias.get(v.chave) !== erro) {
+    errosDosVigias.set(v.chave, erro)
+    logar($, `vigia ${v.chave}: ${erro}`)
   }
 }
 
@@ -444,14 +454,16 @@ async function chamar($: EngineInterface, chamada: Record<string, unknown>): Pro
 }
 
 /**
- * Grava `sessoes-do-app.json`: a lista do app e a própria sessão (que a lista não traz). Pula quando outra sessão
- * gravou há menos de 50 s. Gravação atômica (escreve ao lado e renomeia). Falha não apaga o arquivo: quem lê vê a idade.
+ * Grava `sessoes-do-app.json`: a lista do app, a própria sessão (que a lista não traz) e as donas procuradas
+ * (`sessoes-procuradas.json`: arquivadas, que a lista não traz; `get_session` de cada uma, a recusa fica de fora). Pula quando
+ * outra sessão gravou há menos de 50 s. Gravação atômica (escreve ao lado e renomeia). Falha não apaga o arquivo: quem lê vê a idade.
  */
 export async function gravarSessoes($: EngineInterface): Promise<void> {
   if (gravandoSessoes) return
   gravandoSessoes = true
   try {
-    const destino = `${await pastaIchikawa($)}/${ARQUIVO_SESSOES}`
+    const base = await pastaIchikawa($)
+    const destino = `${base}/${ARQUIVO_SESSOES}`
     if (aindaFresco(await lerSeExiste($, destino), await $.clock.now())) return
     const [lista, eu] = await Promise.all([
       chamar($, { tool: 'mcp__ccd_session_mgmt__list_sessions', limit: SESSOES_LIMITE }),
@@ -461,8 +473,17 @@ export async function gravarSessoes($: EngineInterface): Promise<void> {
     if (lista.deny !== undefined || lista.isError || !Array.isArray(bruto)) throw new Error(lista.deny || lista.text || 'a lista de sessões falhou')
     const propria = lerSessoes(jsonDaFerramenta(eu))
     const listadas = lerSessoes(bruto)
+    const vistas = new Set([...propria, ...listadas].map(s => s.sessionId))
+    const procuradas = idsProcurados(await lerSeExiste($, `${base}/${ARQUIVO_PROCURADAS}`).catch(() => null)).filter(id => !vistas.has(id))
+    const achadas = await Promise.all(
+      procuradas.map(async id => {
+        const r = await chamar($, { tool: 'mcp__ccd_session_mgmt__get_session', session_id: id }).catch(() => ({}) as Resposta)
+
+        return r.deny !== undefined || r.isError ? [] : lerSessoes(jsonDaFerramenta(r))
+      }),
+    )
     const temp = `${destino}.${propria[0]?.sessionId ?? 'barra'}.tmp`
-    await $.fs.write(temp, textoDoArquivo(juntarSessoes(propria, listadas), await $.clock.now(), propria[0]?.sessionId ?? null))
+    await $.fs.write(temp, textoDoArquivo(juntarSessoes(propria, [...listadas, ...achadas.flat()]), await $.clock.now(), propria[0]?.sessionId ?? null))
     const r = await $.process.run(['mv', temp, destino], { timeoutMs: CONTADOR_PRAZO_MS })
     if (r.exitCode !== 0) throw new Error(r.stderr.trim() || `mv saiu com ${r.exitCode}`)
     erroDasSessoes = ''

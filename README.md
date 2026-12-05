@@ -341,7 +341,7 @@ claude plugin update orquestracao@ichikawa-plugins   # and each plugin that chan
 
 A session that was already open only picks up the new version when restarted.
 
-**The `contas` plugin is gone.** The questions and sessions panel and the app accounts now live only in Inari. If you had it installed, remove it: `claude plugin uninstall contas@ichikawa-plugins`.
+**The `contas` plugin is gone.** The questions and sessions panel and the app accounts now live only in Inari. If you had it installed, first open Inari and check that switching accounts works there, then remove it: `claude plugin uninstall contas@ichikawa-plugins`.
 
 ---
 

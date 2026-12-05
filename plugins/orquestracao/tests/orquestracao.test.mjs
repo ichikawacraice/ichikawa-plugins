@@ -404,6 +404,27 @@ test('o número novo pula o maior arquivado', () => {
   assert.equal(estado.criar('itens', 'p', { titulo: 'x' }).id, 'F10');
 });
 
+test('contar grava as procuradas: dona do app que não está em sessoes-do-app.json (ICH-F52)', async () => {
+  const ID = 'local_00000000-0000-4000-8000-0000000000aa';
+  estado.criar('itens', 'p', { titulo: 'Sumida', etapa: 'execucao', sessao: ID });
+  estado.criar('itens', 'p', { titulo: 'Feita', etapa: 'feito', sessao: 'local_00000000-0000-4000-8000-0000000000bb' });
+  assert.equal(await rodar('contar'), 0);
+  assert.deepEqual(saida, ['0']);
+  assert.deepEqual(JSON.parse(readFileSync(join(process.env.ICHIKAWA_HOME, 'sessoes-procuradas.json'), 'utf8')).sessoes, [ID]);
+});
+
+test('contar arquiva uma vez por dia: sem marca arquiva e grava a marca; com a marca de 1 h atrás deixa', async () => {
+  const velha = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+  entregar('p', 'velha', velha);
+  assert.equal(await rodar('contar'), 0);
+  assert.deepEqual(readdirSync(estado.pastaDe('itens', 'p')), ['arquivo']);
+  assert.ok(Date.now() - Date.parse(JSON.parse(readFileSync(join(process.env.ICHIKAWA_HOME, 'arquivado-em.json'), 'utf8')).em) < 60_000);
+  writeFileSync(join(process.env.ICHIKAWA_HOME, 'arquivado-em.json'), JSON.stringify({ em: new Date(Date.now() - 3_600_000).toISOString() }));
+  entregar('p', 'outra velha', velha);
+  assert.equal(await rodar('contar'), 0);
+  assert.ok(readdirSync(estado.pastaDe('itens', 'p')).includes('F2.json'), 'a marca de 1 h atrás segura o arquivamento');
+});
+
 test('perguntas arquivar move de todos os projetos e diz o que moveu', async () => {
   const velha = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000);
   entregar('Izanagi', 'a', velha);

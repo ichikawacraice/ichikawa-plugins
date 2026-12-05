@@ -79,9 +79,9 @@ test('cena do dia: o sol colado na ponta direita, antes dos botões, e a cena da
 })
 
 test('largura da cena: o que sobra entre o relógio e os botões, com teto, e nada quando não cabe', () => {
-  const rotulos = ['☀ Ficar ausente', '◫ Painel', '◉ Contas']
+  const rotulos = ['◑ Ligar céu', '✺ Efeitos: poucos', '☀ Ficar ausente']
   expect(larguraDaCena(200, '⧗ 59:00', rotulos)).toBe(CENA_MAX)
-  const media = larguraDaCena(80, '⧗ 59:00', rotulos)
+  const media = larguraDaCena(95, '⧗ 59:00', rotulos)
   expect(media !== null && media < CENA_MAX && media >= 140).toBe(true)
   expect(larguraDaCena(50, '⧗ 59:00', rotulos)).toBe(null)
 })

@@ -477,16 +477,26 @@ test('sessões: ao abrir e a cada 60 s grava sessoes-do-app.json com a própria 
   expect(lidas(m)).toBe(2)
 })
 
-test('sessões: sem a lista de procuradas, o arquivo junta só a própria sessão e as listadas', async ($, on) => {
+test('sessões: pergunta ao app pelas donas que a página procura e junta a arquivada; recusa e repetida ficam de fora (ICH-F52)', async ($, on) => {
+  const ARQUIVADA = 'local_00000000-0000-4000-8000-0000000000aa'
+  const SUMIDA = 'local_00000000-0000-4000-8000-0000000000bb'
   const LISTADA = 'local_00000000-0000-4000-8000-0000000000cc'
   const lista = JSON.stringify([{ sessionId: LISTADA, title: 'ICH-F3 · Viva', isRunning: true }])
+  const procuradas = JSON.stringify({ em: new Date(AGORA).toISOString(), sessoes: [ARQUIVADA, SUMIDA, LISTADA, 'nao-e-id'] })
   const m = await iniciar($, on, {
-    arquivos: { [`${ICH}/sessoes-procuradas.json`]: JSON.stringify({ sessoes: ['local_00000000-0000-4000-8000-0000000000aa'] }) },
-    ferramenta: (tool, e) => (tool === 'mcp__ccd_session_mgmt__list_sessions' ? { text: lista } : e.session_id === 'self' ? { text: EU_JSON } : { isError: true, text: 'session not found' }),
+    arquivos: { [`${ICH}/sessoes-procuradas.json`]: procuradas },
+    ferramenta: (tool, e) => {
+      if (tool === 'mcp__ccd_session_mgmt__list_sessions') return { text: lista }
+      if (e.session_id === 'self') return { text: EU_JSON }
+      if (e.session_id === ARQUIVADA) return { text: JSON.stringify({ sessionId: ARQUIVADA, title: 'ICH-F2 · Entregou', isArchived: true, prNumber: 12, prState: 'MERGED' }) }
+      return { isError: true, text: 'session not found' }
+    },
   })
-  expect(m.chamadas.filter(c => c.tool === 'mcp__ccd_session_mgmt__get_session').map(c => c.session_id)).toEqual(['self'])
+  const perguntadas = m.chamadas.filter(c => c.tool === 'mcp__ccd_session_mgmt__get_session').map(c => c.session_id)
+  expect(perguntadas.sort()).toEqual([ARQUIVADA, SUMIDA, 'self'].sort())
   const gravado = JSON.parse(m.arquivos.get(ARQ_SESSOES) as string)
-  expect(gravado.sessoes.map((s: { sessionId: string }) => s.sessionId)).toEqual([EU, LISTADA])
+  expect(gravado.sessoes.map((s: { sessionId: string }) => s.sessionId)).toEqual([EU, LISTADA, ARQUIVADA])
+  expect(gravado.sessoes[2]).toMatchObject({ isArchived: true, prNumber: 12, prState: 'MERGED' })
 })
 
 test('sessões: outra sessão gravou há menos de 50 s: não lê o app de novo', async ($, on) => {
@@ -736,6 +746,25 @@ test('vigias: barra.json só com vigias (sem botões) vale, e o vigia não vira 
   const ui = await montar($, 'desktop')
   expect(await textos(ui)).not.toMatch(/respostas/i)
   await ui.unmount()
+})
+
+test('vigias: o que sai com erro deixa uma linha no log, uma vez por texto, e esquece ao voltar a dar certo', async ($, on) => {
+  const barra = JSON.stringify({ vigias: [{ id: 'respostas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'contar'] }] })
+  let falha = true
+  const m = await iniciar($, on, {
+    arquivos: { [`${ORQ}/barra.json`]: barra },
+    contador: argv => (argv[1] === `${ORQ}/lib/cli.mjs` && falha ? { exitCode: 1, stderr: 'x\nresto' } : { exitCode: 0, stdout: '3\n' }),
+  })
+  const linhas = () => m.logs.filter(l => /vigia .*respostas/.test(l))
+  expect(linhas()).toHaveLength(1)
+  expect(linhas()[0]).toMatch(/respostas: saída 1: x"/)
+  await m.relogio.advance(30_000)
+  expect(linhas(), 'o mesmo texto não repete').toHaveLength(1)
+  falha = false
+  await m.relogio.advance(30_000)
+  falha = true
+  await m.relogio.advance(30_000)
+  expect(linhas(), 'voltou a dar certo e falhou de novo: loga outra vez').toHaveLength(2)
 })
 
 test('tema do app: desligado no arquivo, abre sem aplicar nem limpar; ligado por outra sessão, aplica em 2 s', async ($, on) => {

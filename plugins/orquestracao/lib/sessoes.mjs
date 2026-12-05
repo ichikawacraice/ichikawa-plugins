@@ -3,6 +3,7 @@
 // a cada minuto a partir do `list_sessions` do app (só o app o enxerga). Tudo puro, menos `lerSessoesDoApp`.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SESSAO_DO_APP } from './estado.mjs';
 
 export const ARQUIVO_DO_APP = 'sessoes-do-app.json';
 /** Leitura do app mais velha que isto não decide nada: só a idade é informada. */
@@ -122,8 +123,9 @@ const urgencia = (s) => ORDEM_DOS_ESTADOS.indexOf(s.estado);
 /**
  * As sessões por projeto. `itens` e `perguntas` são `[{ projeto, i }]` e `[{ projeto, p }]` (só os vivos e as abertas);
  * `app` é o `lerSessoesDoApp`; `projetos`, os que o kit conhece (as sessões sem item só aparecem neles).
- * Devolve `{ grupos: [{ projeto, sessoes, fila, outras }], total, emAndamento, lidoEm, fresca, erro }`: `fila` são
- * os itens sem dona; `emAndamento`, os cartões menos os de falta fechar.
+ * Devolve `{ grupos: [{ projeto, sessoes, fila, outras }], total, emAndamento, procuradas, lidoEm, fresca, erro }`: `fila` são
+ * os itens sem dona; `emAndamento`, os cartões menos os de falta fechar; `procuradas`, as donas com id do app que não
+ * estão no arquivo, para a barra perguntar por elas.
  */
 export function sessoesDaPagina({ itens, perguntas, app, projetos, sigla = () => null, agora = Date.now() }) {
   const fresca = app.lidoEm !== null && agora - app.lidoEm <= LEITURA_FRESCA_MS;
@@ -139,6 +141,7 @@ export function sessoesDaPagina({ itens, perguntas, app, projetos, sigla = () =>
     return app.sessoes.find((s) => !s.arquivada && s.projeto === projeto && codigo.test(s.titulo)) ?? gravada;
   };
   const donas = new Set();
+  const procuradas = new Set();
   const porProjeto = new Map();
   const grupo = (projeto) => {
     if (!porProjeto.has(projeto)) porProjeto.set(projeto, { projeto, sessoes: [], fila: [], outras: [] });
@@ -155,6 +158,7 @@ export function sessoesDaPagina({ itens, perguntas, app, projetos, sigla = () =>
       grupo(projeto).fila.push({ item: i.id, titulo: i.titulo ?? i.id, etapa: i.etapa ?? null, criadoEm: i.criadoEm ?? null });
       continue;
     }
+    if (!sessao && SESSAO_DO_APP.test(i.sessao ?? '')) procuradas.add(i.sessao);
     grupo(projeto).sessoes.push({
       item: i.id, titulo: i.titulo ?? i.id, etapa: i.etapa ?? null, estado, motivo,
       rodando: fresca && sessao?.rodando === true,
@@ -181,5 +185,5 @@ export function sessoesDaPagina({ itens, perguntas, app, projetos, sigla = () =>
   grupos.sort((a, b) => topo(a) - topo(b) || a.projeto.localeCompare(b.projeto));
   const total = grupos.reduce((n, g) => n + g.sessoes.length + g.fila.length + g.outras.length, 0);
   const emAndamento = grupos.reduce((n, g) => n + g.sessoes.filter((x) => x.estado !== 'falta-fechar').length, 0);
-  return { grupos, total, emAndamento, lidoEm: app.lidoEm, fresca, erro: app.erro };
+  return { grupos, total, emAndamento, procuradas: [...procuradas].sort(), lidoEm: app.lidoEm, fresca, erro: app.erro };
 }
