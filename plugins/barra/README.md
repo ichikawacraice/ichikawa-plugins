@@ -1,40 +1,40 @@
 # barra
 
-A barra acima do prompt do Claude Code (app desktop e terminal). Mostra:
+The bar above the Claude Code prompt (desktop app and terminal). On-screen labels are in Portuguese. It shows:
 
-- **Cache**: quanto falta do cache de 1 h desde a última resposta da conversa principal (`⧗ 42:10`), âmbar aos 20 min e etiqueta vermelha aos 10.
-- **Tema**: botão só com ícone que troca entre claro e escuro, gravando `~/.claude/ichikawa/tema.json` — a mesma escolha do Painel e do painel de contas.
-- **Ausente**: botão que liga e desliga o modo ausente, gravando `~/.claude/ichikawa/ausente.json` (`$ICHIKAWA_HOME` troca a pasta). Ao desligar, guarda o período (`desde` = hora em que ligou, `ate` = hora em que desligou); é com ele que a orquestradora monta o resumo na volta. Arquivo antigo sem `ate` não vira período.
-- **Botões de outros plugins**: de cada plugin instalado e ligado neste projeto, lê o `barra.json` da raiz e mostra os botões, na ordem.
-- **Sessões para a página**: a cada 60 s grava `~/.claude/ichikawa/sessoes-do-app.json` com a lista de sessões do app (`list_sessions`, que só o app enxerga), para a seção Sessões da página do kit. Junta as donas que a página procura (`sessoes-procuradas.json`: as arquivadas, que a lista não traz), uma `get_session` por id, até 20. Se outra sessão gravou há menos de 50 s, não lê de novo. É interface do mod: nada entra no contexto do modelo.
-- **Pedidos da página**: a cada 5 s confere `~/.claude/ichikawa/pedidos/` e executa o que o kit pediu (abrir uma sessão, responder a uma sessão): a resposta gravada no arquivo da pergunta, pelo Painel ou pelo Inari, vira pedido no `perguntas contar` que a barra já roda a cada 30 s. A sessão de destino entrega a resposta na própria conversa, sem remetente; outra sessão só entra como reserva depois de 20 a 40 s, e o texto avisa que veio da página e que não é para responder ao remetente.
+- **Cache**: how much is left of the 1 h cache since the main conversation's last response (`⧗ 42:10`), amber at 20 min and a red tag at 10.
+- **Theme**: an icon-only button that switches between light and dark, writing `~/.claude/ichikawa/tema.json`, the same choice used by the dashboard and the accounts dashboard.
+- **Ausente** (Away): button that turns away mode on and off, writing `~/.claude/ichikawa/ausente.json` (`$ICHIKAWA_HOME` changes the folder). When turned off, it keeps the period (`desde` = when it was turned on, `ate` = when it was turned off); the orchestrator builds the summary on your return from it. An old file without `ate` doesn't become a period.
+- **Other plugins' buttons**: it reads the `barra.json` at the root of every plugin installed and enabled in this project and shows the buttons, in order.
+- **Sessions for the page**: every 60 s it writes `~/.claude/ichikawa/sessoes-do-app.json` with the app's session list (`list_sessions`, which only the app can see), for the Sessões (Sessions) section of the kit page. It adds the owners the page is looking for (`sessoes-procuradas.json`: the archived ones, which the list doesn't include), one `get_session` per id, up to 20. If another session wrote less than 50 s ago, it doesn't read again. It is mod interface: nothing enters the model's context.
+- **Requests from the page**: every 5 s it checks `~/.claude/ichikawa/pedidos/` and carries out what the kit asked (open a session, answer a session): an answer written to the question file, by the dashboard or by Inari, becomes a request in the `perguntas contar` the bar already runs every 30 s. The target session delivers the answer in its own conversation, with no sender; another session only steps in as a backup after 20 to 40 s, and the text says it came from the page and that the sender shouldn't be replied to.
 
-Só lê arquivos, roda os contadores declarados e lê `list_sessions` no máximo uma vez por minuto entre todas as sessões abertas.
+It only reads files, runs the declared counters and reads `list_sessions` at most once a minute across all open sessions.
 
-## Tema (escuro e claro, pelo botão)
+## Theme (dark and light, by the button)
 
-- **Só o botão decide**: o ícone mostra para onde vai (`☀` leva ao claro, `☾` ao escuro). O clique troca na hora e grava o `tema.json`; a escolha feita numa página chega na leitura de 2 s. Sem escolha (ou arquivo ilegível), o escuro. Nem a hora nem o modo ausente mudam o tema.
-- **Escuro (noite)**: fundo `#030014`, estrelas que cintilam e a lua crescente à direita, no lugar do sol (a paleta do painel).
-- **Claro (dia)**: o céu da paleta de dia do Painel (ICH-F21: `#74b6ef` → `#d6ebfb`, texto `#0b1f3a`), o sol com brilho e raios à direita e nuvens paradas ao fundo.
-- **Tema do app** (Claude desktop e mobile): o céu da página atrás da conversa — à noite a via láctea, galáxias, estrelas que piscam, cadentes de lugar e ritmo sorteados e o planeta; de dia o céu azul, nuvens pequenas e o sol — com a paleta do app puxada para cada céu (de dia, o destaque do app vira o azul bebê das páginas, com texto marinho). Segue o botão de tema e vem **ligado**. Liga e desliga pela gaveta de temas (botão do canto esquerdo do topo) do Painel e do painel de contas, que gravam `~/.claude/ichikawa/tema-do-app.json`; a barra relê a cada 2 s. Quanto o céu se mexe vem de **Efeitos do céu**, na gaveta de temas do Painel ou do painel de contas (`efeitos.json`): **Mínimo** (parado), **Poucos efeitos** (o padrão: só as estrelas piscando em degraus e as nuvens em passinhos) ou **Completo** (cadentes, halo e fagulhas; medido em 18/11/2026, cerca de meio núcleo de CPU a mais). Se o app não forçar o modo da paleta, os painéis seguem o claro/escuro do sistema e só o fundo segue o botão.
-- **Ícones**: todo botão abre com um glifo (`☀`/`☾` do tema, `↩ Estou de volta`, `◌ Ficar ausente`, `◫ Painel`, `◉ Contas`); outro plugin escolhe o dele pelo `icone` do `barra.json`, e sem ele vem `✦`.
-- **Desktop**: o fundo da barra é a cor lisa do céu. O relógio do cache fica à esquerda, os botões encostados à direita e, entre eles, a cena em SVG (26 px, a altura de um botão) com o sol ou a lua na ponta direita colado nos botões; janela estreita demais fica sem cena. O app não pinta SVG numa caixa em camada (`position="absolute"`, medido no ICH-F22) nem SVG com `alt` vazio, por isso a cena vai em fluxo e sempre com texto alternativo. As nuvens do dia são paradas; só as estrelas cintilam. A animação é CSS do SVG e para com o "Reduzir movimento" do sistema.
-- **Terminal**: a linha de estrelas (`· ✦ ⋆`, cintilando pelo relógio de 1 s) ou de nuvens (`☁`, com `☀` na ponta) atrás dos botões, e os rótulos na cor do tema.
-- **Relógio do cache**: na cor do tema; aos 20 min fica âmbar, aos 10 vira etiqueta vermelha (sem moldura, para a barra não mudar de altura).
-- **Menos movimento**: **Mínimo** em Efeitos do céu, `BARRA_SEM_ANIMACAO=1` no ambiente ou o "Reduzir movimento" do macOS (lido ao abrir a sessão) deixam o céu parado.
-- Os botões do desktop são nativos do app e se pintam sozinhos; o mod não muda a cor nem o tamanho deles.
+- **Only the button decides**: the icon shows where you are going (`☀` leads to light, `☾` to dark). The click switches at once and writes `tema.json`; a choice made on a page arrives on the 2 s read. With no choice (or an unreadable file), dark. Neither the time of day nor away mode changes the theme.
+- **Dark (night)**: background `#030014`, twinkling stars and the crescent moon on the right, in place of the sun (the dashboard palette).
+- **Light (day)**: the sky of the dashboard's day palette (ICH-F21: `#74b6ef` → `#d6ebfb`, text `#0b1f3a`), the sun with glow and rays on the right and still clouds in the background.
+- **App theme** (Claude desktop and mobile): the page sky behind the conversation (at night the Milky Way, galaxies, twinkling stars, shooting stars in random places and rhythm and the planet; by day the blue sky, small clouds and the sun), with the app palette pulled toward each sky (by day, the app's accent becomes the pages' baby blue, with navy text). It follows the theme button and ships **on**. Turn it on and off in the theme drawer (button in the top left corner) of the dashboard and the accounts dashboard, which write `~/.claude/ichikawa/tema-do-app.json`; the bar rereads it every 2 s. How much the sky moves comes from **Efeitos do céu** (Sky effects), in the theme drawer of either dashboard (`efeitos.json`): **Mínimo** (Minimal: still), **Poucos efeitos** (Few effects, the default: only the stars twinkling in steps and the clouds in small steps) or **Completo** (Full: shooting stars, halo and sparks; measured on 2026-11-18, about half a CPU core extra). If the app doesn't force the palette mode, the panels follow the system's light/dark and only the background follows the button.
+- **Icons**: every button opens with a glyph (theme `☀`/`☾`, `↩ Estou de volta` (I'm back), `◌ Ficar ausente` (Go away), `◫ Painel`, `◉ Contas`); another plugin picks its own through the `icone` field of `barra.json`, and without it gets `✦`.
+- **Desktop**: the bar background is the flat sky color. The cache clock sits on the left, the buttons against the right and, between them, the SVG scene (26 px, the height of a button) with the sun or moon at the right end next to the buttons; a window too narrow gets no scene. The app doesn't paint SVG inside a layered box (`position="absolute"`, measured in ICH-F22) nor SVG with an empty `alt`, so the scene goes in the flow and always with alternative text. Day clouds are still; only the stars twinkle. The animation is the SVG's CSS and stops with the system's "Reduce motion".
+- **Terminal**: the line of stars (`· ✦ ⋆`, twinkling on the 1 s clock) or clouds (`☁`, with `☀` at the end) behind the buttons, and labels in the theme color.
+- **Cache clock**: in the theme color; at 20 min it turns amber, at 10 it becomes a red tag (no frame, so the bar doesn't change height).
+- **Less movement**: **Mínimo** in Efeitos do céu, `BARRA_SEM_ANIMACAO=1` in the environment or macOS "Reduce motion" (read when the session opens) keep the sky still.
+- Desktop buttons are native to the app and paint themselves; the mod doesn't change their color or size.
 
-## Contrato `barra.json` (resumo)
+## The `barra.json` contract (summary)
 
-1. Fica na raiz do plugin, ao lado de `.claude-plugin/`: `{ "botoes": [ … ] }`.
-2. Cada botão: `id`, `rotulo`, `comando` (argv, sem shell), `ordem` (menor à esquerda); `icone` (um glifo), `dica`, `contador` e `url` são opcionais.
-3. `${CLAUDE_PLUGIN_ROOT}` em qualquer argumento vira a pasta do plugin dono.
-4. O clique roda o `comando` desacoplado; a barra não espera. Com `url` (só página local), espera o `comando` e abre a página no navegador do app; no terminal, no navegador do sistema.
-5. `contador` imprime um inteiro, mostrado como selo (`◫ Painel · 3`), rodado no máximo a cada 30 s com prazo de 3 s.
+1. It lives at the plugin root, next to `.claude-plugin/`: `{ "botoes": [ … ] }`.
+2. Each button: `id`, `rotulo` (label), `comando` (argv, no shell), `ordem` (order, lower goes left); `icone` (one glyph), `dica` (tooltip), `contador` (counter) and `url` are optional.
+3. `${CLAUDE_PLUGIN_ROOT}` in any argument becomes the folder of the owning plugin.
+4. A click runs `comando` detached; the bar doesn't wait. With `url` (local pages only), it waits for `comando` and opens the page in the app's browser; in the terminal, in the system browser.
+5. `contador` prints an integer, shown as a badge (`◫ Painel · 3`), run at most every 30 s with a 3 s deadline.
 
-O contrato completo está em [`docs/contratos.md`](../../docs/contratos.md).
+The full contract is in [`docs/contratos.md`](../../docs/contratos.md) (in Portuguese).
 
-## Testes
+## Tests
 
 ```sh
 claude plugin test plugins/barra

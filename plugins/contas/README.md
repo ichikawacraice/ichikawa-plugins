@@ -1,83 +1,83 @@
 # contas
 
-Painel local para quem usa várias contas no app desktop do Claude no Mac:
+Local dashboard for people who use several accounts in the Claude desktop app on a Mac. The interface and commands are in Portuguese.
 
-- **Cota de cada conta**: as janelas de 5 h e da semana, lado a lado, com a hora em que cada uma zera. Plano sem janela de 5 h (Ultra) mostra só a semana. Resposta num formato que o painel não conhece grava em `uso.json` só os nomes dos campos (`forma`), nunca os valores. A barra vai do verde (livre) ao vermelho (perto do limite).
-- **Ordem da lista**: a conta no app primeiro; as outras pela renovação da cota da semana, a que zera antes primeiro. Semana já zerada, sem data ou sem cota lida vai ao fim; empate, por nome.
-- **Troca de conta sem Sign out** e sem código por e-mail a cada troca.
-- **As sessões do Code continuam na conta nova**: a lista de conversas vem junto, e as que estavam respondendo quando o app fechou são retomadas sozinhas.
-- **Sessões ativas**: as conversas do Code mexidas nas últimas 24 h, com as que estão respondendo agora em destaque.
+- **Each account's quota**: the 5 h and weekly windows side by side, with the time each one resets. A plan with no 5 h window (Ultra) shows only the week. A response in a format the dashboard doesn't know writes only the field names (`forma`) to `uso.json`, never the values. The bar goes from green (free) to red (near the limit).
+- **List order**: the account in the app first; the others by weekly quota renewal, the one resetting soonest first. A week already reset, with no date or with no quota read goes last; ties, by name.
+- **Account switching without Sign out** and without an e-mail code at every switch.
+- **Code sessions carry over to the new account**: the conversation list comes along, and the ones that were responding when the app closed are resumed on their own.
+- **Active sessions**: the Code conversations touched in the last 24 h, with the ones responding now highlighted.
 
-Tudo roda em `127.0.0.1`, sem dependência npm (Node ≥ 20, só módulos nativos).
+Everything runs on `127.0.0.1`, with no npm dependencies (Node ≥ 20, native modules only).
 
-## Instalar
+## Install
 
 ```bash
 claude plugin marketplace add ichikawacraice/ichikawa-plugins
 claude plugin install contas@ichikawa-plugins
 ```
 
-Com o plugin `barra` ligado, o botão **Contas** abre o painel. Sem o plugin, de dentro desta pasta: `node src/painel/cli.mjs` e `node src/troca/cli.mjs` (ou `npm link` para ter `painel-de-contas` e `trocar-conta` no PATH).
+With the `barra` plugin enabled, the **Contas** (Accounts) button opens the dashboard. Without the plugin, from inside this folder: `node src/painel/cli.mjs` and `node src/troca/cli.mjs` (or `npm link` to have `painel-de-contas` and `trocar-conta` on the PATH).
 
-## Usar
+## Use
 
 ```bash
-painel-de-contas            # sobe o painel em http://127.0.0.1:4791 e abre o navegador
+painel-de-contas            # starts the dashboard at http://127.0.0.1:4791 and opens the browser
 ```
 
-| No painel | O que faz |
+| On the dashboard | What it does |
 |---|---|
-| **Ler cota** | Pede uma vez ao macOS a senha "Claude Safe Storage" do Keychain (clique em **Permitir**, não em Permitir Sempre) e lê a cota de todas as contas guardadas. A senha fica só na memória do painel. |
-| **Adicionar conta** | Guarda a conta aberta, fecha o app e o abre na tela de entrada. Entre com a outra conta (código do e-mail, uma vez por conta); o app volta sozinho para a conta de antes. |
-| **Trocar para esta** | Fecha o app, põe o login da conta escolhida, traz a lista de conversas e abre o app de novo (uns 5 s). |
-| **Dar nome** | Dá um nome à conta na lista. |
-| **Sincronizar lista** | Deixa a lista de conversas da conta aberta igual à das outras contas. |
+| **Ler cota** (Read quota) | Asks macOS once for the Keychain password "Claude Safe Storage" (click **Allow**, not Always Allow) and reads the quota of every saved account. The password stays only in the dashboard's memory. |
+| **Adicionar conta** (Add account) | Saves the open account, closes the app and opens it on the sign-in screen. Sign in with the other account (e-mail code, once per account); the app goes back to the previous account on its own. |
+| **Trocar para esta** (Switch to this one) | Closes the app, puts in the chosen account's login, brings the conversation list and opens the app again (about 5 s). |
+| **Dar nome** (Name it) | Gives the account a name in the list. |
+| **Sincronizar lista** (Sync list) | Makes the open account's conversation list match the other accounts'. |
 
-O mesmo pelo terminal: `trocar-conta --ajuda`.
+The same from the terminal: `trocar-conta --ajuda` (help).
 
-### Vindo do kit de orquestração
+### Coming from the old orchestration kit
 
-Se o kit já guardou os logins das suas contas, traga-os sem entrar de novo em cada uma:
+If the kit already saved your accounts' logins, bring them over without signing in to each one again:
 
 ```bash
 trocar-conta importar-do-kit
 ```
 
-Copia de `~/.claude/orquestracao/troca-de-conta/` os logins, os nomes e a última cota lida. A origem fica como estava. Depois disso as duas instalações seguem separadas: use uma só para trocar de conta, senão o login guardado numa envelhece enquanto a outra troca.
+It copies the logins, names and last quota read from `~/.claude/orquestracao/troca-de-conta/`. The source stays as it was. After that the two installations go separate ways: use only one to switch accounts, otherwise the login saved in one ages while the other switches.
 
-### Como plugin do Claude Code (`contas`)
+### As a Claude Code plugin (`contas`)
 
-O repositório também é o plugin `contas`: o botão **Contas** da barra (`barra.json`) roda `node src/painel/abrir.mjs --sem-abrir`, que sobe o painel desacoplado se ele não estiver no ar, e a barra abre a página no navegador do app (`url` no `barra.json`). No terminal, `abrir-painel-de-contas` faz o mesmo e abre o navegador do sistema. A skill `trocar-conta` lista as contas e abre o painel, mas nunca troca de dentro da sessão: a troca fecha o app.
+The repository is also the `contas` plugin: the bar's **Contas** button (`barra.json`) runs `node src/painel/abrir.mjs --sem-abrir`, which starts the dashboard detached if it isn't up, and the bar opens the page in the app's browser (`url` in `barra.json`). In the terminal, `abrir-painel-de-contas` does the same and opens the system browser. The `trocar-conta` skill lists the accounts and opens the dashboard, but never switches from inside the session: switching closes the app.
 
-## O que você precisa saber
+## What you need to know
 
-- **Nunca use Sign out no app para trocar de conta.** Ele invalida o login guardado daquela conta.
-- **A troca fecha o app.** Rode o painel de um terminal, não de dentro do Code do app.
-- **Login guardado envelhece.** Se o app pedir para entrar de novo depois de trocar, entre com o código do e-mail e use **Adicionar conta** com ela aberta.
-- **O app pode mudar o formato dos arquivos** numa atualização. Se o `config.json` não estiver no formato esperado, a troca recusa sem gravar nada.
-- **Termos de uso:** ter várias contas não é proibido; usar contas para contornar limite pode ferir as regras do plano. Por isso não há troca automática.
+- **Never use Sign out in the app to switch accounts.** It invalidates that account's saved login.
+- **Switching closes the app.** Run the dashboard from a terminal, not from inside the app's Code tab.
+- **Saved logins age.** If the app asks you to sign in again after switching, sign in with the e-mail code and use **Adicionar conta** with that account open.
+- **The app may change its file formats** in an update. If `config.json` isn't in the expected format, the switch refuses without writing anything.
+- **Terms of use:** having several accounts is not forbidden; using accounts to get around limits may break the plan's rules. That is why there is no automatic switching.
 
-## O que grava e onde
+## What it writes and where
 
-Pasta de dados: `~/.claude-account-switcher/` (troque com `TROCA_DE_CONTA_DIR`). Pastas `0700`, arquivos `0600`.
+Data folder: `~/.claude-account-switcher/` (change it with `TROCA_DE_CONTA_DIR`). Folders `0700`, files `0600`.
 
-| O quê | Onde |
+| What | Where |
 |---|---|
-| Login de cada conta (3 chaves do `config.json` + `Cookies`, cifrados como o app os gravou) | `contas/<conta>/` |
-| Nomes das contas (sem token) | `estado.json` |
-| Backup do `config.json` e do `Cookies` antes de cada troca (10 últimos) | `backups/<data>/` |
-| Última cota lida de cada conta e o e-mail (sem token); no erro `formato`, os nomes dos campos da resposta (`forma`, sem valores) | `uso.json` |
-| Desfecho da última ação, lido pelo painel | `ultima-acao.json` |
-| Conversas tiradas da lista por terem sido apagadas em outra conta | `lista-reserva/` |
+| Each account's login (3 keys from `config.json` + `Cookies`, encrypted as the app wrote them) | `contas/<account>/` |
+| Account names (no token) | `estado.json` |
+| Backup of `config.json` and `Cookies` before each switch (last 10) | `backups/<date>/` |
+| Last quota read of each account and the e-mail (no token); on a `formato` error, the field names of the response (`forma`, no values) | `uso.json` |
+| Outcome of the last action, read by the dashboard | `ultima-acao.json` |
+| Conversations removed from the list because they were deleted in another account | `lista-reserva/` |
 
-A lista de conversas fica onde o app a guarda (`~/Library/Application Support/Claude/claude-code-sessions/`). O conteúdo das conversas (`~/.claude/projects`) nunca é tocado.
+The conversation list stays where the app keeps it (`~/Library/Application Support/Claude/claude-code-sessions/`). The content of conversations (`~/.claude/projects`) is never touched.
 
-## Desenvolver
+## Development
 
 ```bash
 npm test
 ```
 
-## Créditos
+## Credits
 
-A lógica de troca é um port para Node do [Claude Account Switcher](https://github.com/SnlperStripes/claude-account-switcher) de SnlperStripes (Apache-2.0); veja [`NOTICE`](NOTICE).
+The switching logic is a Node port of [Claude Account Switcher](https://github.com/SnlperStripes/claude-account-switcher) by SnlperStripes (Apache-2.0); see [`NOTICE`](NOTICE).
