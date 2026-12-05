@@ -1,7 +1,7 @@
 // Lógica pura da barra: sem `$`, testada direto. A descoberta dos botões, a precedência dos settings,
-// a troca de ${CLAUDE_PLUGIN_ROOT}, o relógio do cache, o ausente, o tema e os pedidos da página.
+// a troca de ${CLAUDE_PLUGIN_ROOT}, o relógio do cache, o ausente, o tema, os efeitos e os pedidos da página.
 
-import type { Ausente, Botao, EscolhaDeTema, Pedido } from '../types'
+import type { Ausente, Botao, EscolhaDeTema, Pedido, Vigia } from '../types'
 
 // ---- cache de 1 h desde a última resposta ----
 
@@ -92,6 +92,10 @@ export function lerTemaDoApp(texto: string | null): boolean {
   }
 }
 
+/** O que a barra grava ao ligar ou desligar o tema do app: `em` é o momento do clique. */
+export const textoDoTemaDoApp = (ligado: boolean, agora: number): string =>
+  `${JSON.stringify({ ligado, em: isoSaoPaulo(agora), por: 'barra' }, null, 2)}\n`
+
 // ---- efeitos.json ----
 
 /**
@@ -112,6 +116,16 @@ export function lerEfeitos(texto: string | null): Efeitos {
     return EFEITOS_PADRAO
   }
 }
+
+/** O botão de efeitos cicla: poucos, completo, nenhum e de novo poucos. */
+export const proximoEfeito = (e: Efeitos): Efeitos => (e === 'poucos' ? 'completo' : e === 'completo' ? 'nenhum' : 'poucos')
+
+/** O nome do nível no botão ("mínimo" é o `nenhum`). */
+export const ROTULO_DOS_EFEITOS: Record<Efeitos, string> = { nenhum: 'mínimo', poucos: 'poucos', completo: 'completo' }
+
+/** O que a barra grava ao trocar os efeitos: `em` é o momento do clique. */
+export const textoDosEfeitos = (efeitos: Efeitos, agora: number): string =>
+  `${JSON.stringify({ efeitos, em: isoSaoPaulo(agora), por: 'barra' }, null, 2)}\n`
 
 // ---- quais plugins estão instalados e ligados ----
 
@@ -180,20 +194,23 @@ export const trocarRaiz = (argv: readonly string[], raiz: string): string[] => a
 const ehArgv = (v: unknown): v is string[] =>
   Array.isArray(v) && v.length > 0 && v.every(a => typeof a === 'string') && (v[0] as string).trim() !== ''
 
-/** Lê o `barra.json` de um plugin: os botões válidos, com a raiz trocada, e um erro por botão recusado. */
-export function lerBarraJson(texto: string, plugin: PluginLigado): { botoes: Botao[]; erros: string[] } {
+/** Lê o `barra.json` de um plugin: os botões e os vigias válidos, com a raiz trocada, e um erro por item recusado. */
+export function lerBarraJson(texto: string, plugin: PluginLigado): { botoes: Botao[]; vigias: Vigia[]; erros: string[] } {
   const erros: string[] = []
   let v: unknown
   try {
     v = JSON.parse(texto)
   } catch (err) {
-    return { botoes: [], erros: [`${plugin.id}: barra.json não é JSON (${err instanceof Error ? err.message : String(err)})`] }
+    return { botoes: [], vigias: [], erros: [`${plugin.id}: barra.json não é JSON (${err instanceof Error ? err.message : String(err)})`] }
   }
-  const lista = (v as { botoes?: unknown } | null)?.botoes
-  if (!Array.isArray(lista)) return { botoes: [], erros: [`${plugin.id}: barra.json sem a lista "botoes"`] }
+  const dono = (v ?? {}) as { botoes?: unknown; vigias?: unknown }
+  if (!Array.isArray(dono.botoes) && !Array.isArray(dono.vigias)) {
+    return { botoes: [], vigias: [], erros: [`${plugin.id}: barra.json sem "botoes" nem "vigias"`] }
+  }
   const botoes: Botao[] = []
   const vistos = new Set<string>()
-  lista.forEach((b: unknown, i) => {
+  const listaDeBotoes: unknown[] = Array.isArray(dono.botoes) ? dono.botoes : []
+  listaDeBotoes.forEach((b: unknown, i) => {
     const o = (b ?? {}) as Record<string, unknown>
     const onde = `${plugin.id}: botão ${typeof o.id === 'string' ? o.id : `#${i + 1}`}`
     if (typeof o.id !== 'string' || !ID_DO_BOTAO.test(o.id)) return void erros.push(`${onde}: "id" inválido`)
@@ -217,8 +234,20 @@ export function lerBarraJson(texto: string, plugin: PluginLigado): { botoes: Bot
       ordem: typeof o.ordem === 'number' && Number.isFinite(o.ordem) ? o.ordem : ORDEM_PADRAO,
     })
   })
+  const vigias: Vigia[] = []
+  const vigiasVistos = new Set<string>()
+  const listaDeVigias: unknown[] = Array.isArray(dono.vigias) ? dono.vigias : []
+  listaDeVigias.forEach((x: unknown, i) => {
+    const o = (x ?? {}) as Record<string, unknown>
+    const onde = `${plugin.id}: vigia ${typeof o.id === 'string' ? o.id : `#${i + 1}`}`
+    if (typeof o.id !== 'string' || !ID_DO_BOTAO.test(o.id)) return void erros.push(`${onde}: "id" inválido`)
+    if (vigiasVistos.has(o.id)) return void erros.push(`${onde}: "id" repetido`)
+    if (!ehArgv(o.comando)) return void erros.push(`${onde}: "comando" não é uma lista de textos`)
+    vigiasVistos.add(o.id)
+    vigias.push({ chave: `${plugin.id}/${o.id}`, plugin: plugin.id, raiz: plugin.raiz, comando: trocarRaiz(o.comando, plugin.raiz) })
+  })
 
-  return { botoes, erros }
+  return { botoes, vigias, erros }
 }
 
 const ICONE_MAX = 2

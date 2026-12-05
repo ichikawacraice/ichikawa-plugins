@@ -34,6 +34,10 @@ export const ICONES = {
   paraEscuro: '☾',
   ausenteLigado: '↩',
   ausenteDesligado: '◌',
+  /** O botão do céu do app mostra a ação: desligar o que está ligado, ligar o que está desligado. */
+  ceuLigado: '◐',
+  ceuDesligado: '◑',
+  efeitos: '✺',
   gravando: '⋯',
   padrao: '✦',
 } as const

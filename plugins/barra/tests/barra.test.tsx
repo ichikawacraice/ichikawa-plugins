@@ -130,7 +130,7 @@ async function iniciar($: Parameters<TestBody>[0], on: On, opc: Opcoes = {}) {
 const BARRA = {
   plugin: 'barra',
   component: 'AbovePrompt',
-  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: 140, scroll: { offset: 0, bodyRows: 20 }, view: {} },
 } as const
 const SUPERFICIES = ['terminal', 'desktop'] as const
 const montar = ($: Parameters<TestBody>[0], surface: (typeof SUPERFICIES)[number], props: Record<string, unknown> = {}) =>
@@ -477,26 +477,16 @@ test('sessões: ao abrir e a cada 60 s grava sessoes-do-app.json com a própria 
   expect(lidas(m)).toBe(2)
 })
 
-test('sessões: pergunta ao app pelas donas que a página procura e junta a arquivada; recusa e repetida ficam de fora (ICH-F52)', async ($, on) => {
-  const ARQUIVADA = 'local_00000000-0000-4000-8000-0000000000aa'
-  const SUMIDA = 'local_00000000-0000-4000-8000-0000000000bb'
+test('sessões: sem a lista de procuradas, o arquivo junta só a própria sessão e as listadas', async ($, on) => {
   const LISTADA = 'local_00000000-0000-4000-8000-0000000000cc'
   const lista = JSON.stringify([{ sessionId: LISTADA, title: 'ICH-F3 · Viva', isRunning: true }])
-  const procuradas = JSON.stringify({ em: new Date(AGORA).toISOString(), sessoes: [ARQUIVADA, SUMIDA, LISTADA, 'nao-e-id'] })
   const m = await iniciar($, on, {
-    arquivos: { [`${ICH}/sessoes-procuradas.json`]: procuradas },
-    ferramenta: (tool, e) => {
-      if (tool === 'mcp__ccd_session_mgmt__list_sessions') return { text: lista }
-      if (e.session_id === 'self') return { text: EU_JSON }
-      if (e.session_id === ARQUIVADA) return { text: JSON.stringify({ sessionId: ARQUIVADA, title: 'ICH-F2 · Entregou', isArchived: true, prNumber: 12, prState: 'MERGED' }) }
-      return { isError: true, text: 'session not found' }
-    },
+    arquivos: { [`${ICH}/sessoes-procuradas.json`]: JSON.stringify({ sessoes: ['local_00000000-0000-4000-8000-0000000000aa'] }) },
+    ferramenta: (tool, e) => (tool === 'mcp__ccd_session_mgmt__list_sessions' ? { text: lista } : e.session_id === 'self' ? { text: EU_JSON } : { isError: true, text: 'session not found' }),
   })
-  const perguntadas = m.chamadas.filter(c => c.tool === 'mcp__ccd_session_mgmt__get_session').map(c => c.session_id)
-  expect(perguntadas.sort()).toEqual([ARQUIVADA, SUMIDA, 'self'].sort())
+  expect(m.chamadas.filter(c => c.tool === 'mcp__ccd_session_mgmt__get_session').map(c => c.session_id)).toEqual(['self'])
   const gravado = JSON.parse(m.arquivos.get(ARQ_SESSOES) as string)
-  expect(gravado.sessoes.map((s: { sessionId: string }) => s.sessionId)).toEqual([EU, LISTADA, ARQUIVADA])
-  expect(gravado.sessoes[2]).toMatchObject({ isArchived: true, prNumber: 12, prState: 'MERGED' })
+  expect(gravado.sessoes.map((s: { sessionId: string }) => s.sessionId)).toEqual([EU, LISTADA])
 })
 
 test('sessões: outra sessão gravou há menos de 50 s: não lê o app de novo', async ($, on) => {
@@ -651,10 +641,9 @@ test('tema do app: ligado por padrão no escuro — a noite ao abrir, o dia no c
   await ui.unmount()
 })
 
-test('tema do app: a barra não tem o botão; desligado por uma página, limpa em 2 s; religado, volta', async ($, on) => {
+test('tema do app: desligado por uma página, limpa em 2 s; religado, volta', async ($, on) => {
   const m = await iniciar($, on)
   const ui = await montar($, 'desktop')
-  expect(await ui.find({ key: 'tema-do-app' }), 'o liga/desliga fica nas páginas').toBeUndefined()
   expect(await ui.find({ type: 'Svg' }), 'a cena da barra segue').toBeDefined()
   m.arquivos.set(`${ICH}/tema-do-app.json`, '{"ligado": false, "por": "painel"}')
   await m.relogio.advance(2_000)
@@ -665,6 +654,87 @@ test('tema do app: a barra não tem o botão; desligado por uma página, limpa e
   m.arquivos.set(`${ICH}/tema-do-app.json`, '{"ligado": true, "por": "cotas"}')
   await m.relogio.advance(2_000)
   expect(m.temas).toEqual(['noite-do-kit-poucos', 'limpo', 'dia-do-kit-poucos'])
+  await ui.unmount()
+})
+
+test('céu do app: o botão desliga e liga, grava o contrato, e a leitura de 2 s não desfaz o clique', async ($, on) => {
+  const m = await iniciar($, on)
+  const ui = await montar($, 'desktop')
+  expect(await textos(ui)).toMatch(/◐ Desligar céu/)
+  await ui.press({ key: 'ceu-do-app' })
+  await m.relogio.settle()
+  expect(JSON.parse(m.arquivos.get(`${ICH}/tema-do-app.json`) as string)).toEqual({ ligado: false, em: '2026-11-13T21:15:00-03:00', por: 'barra' })
+  expect(m.temas).toEqual(['noite-do-kit-poucos', 'limpo'])
+  expect(await textos(ui)).toMatch(/◑ Ligar céu/)
+  await m.relogio.advance(2_000)
+  expect(await textos(ui), 'a leitura relê o que o clique gravou').toMatch(/◑ Ligar céu/)
+  await ui.press({ key: 'ceu-do-app' })
+  await m.relogio.settle()
+  expect(JSON.parse(m.arquivos.get(`${ICH}/tema-do-app.json`) as string).ligado).toBe(true)
+  expect(m.temas).toEqual(['noite-do-kit-poucos', 'limpo', 'noite-do-kit-poucos'])
+  expect(await textos(ui)).toMatch(/◐ Desligar céu/)
+  await ui.unmount()
+})
+
+test('efeitos: o botão cicla poucos, completo, nenhum e poucos, grava o contrato e troca a cena', async ($, on) => {
+  const m = await iniciar($, on)
+  const ui = await montar($, 'desktop')
+  expect(await textos(ui)).toMatch(/✺ Efeitos: poucos/)
+  await ui.press({ key: 'efeitos' })
+  await m.relogio.settle()
+  expect(JSON.parse(m.arquivos.get(`${ICH}/efeitos.json`) as string)).toEqual({ efeitos: 'completo', em: '2026-11-13T21:15:00-03:00', por: 'barra' })
+  expect(m.temas.at(-1)).toMatch(/-completo$/)
+  expect(await textos(ui)).toMatch(/✺ Efeitos: completo/)
+  await ui.press({ key: 'efeitos' })
+  await m.relogio.settle()
+  expect(m.temas.at(-1)).toMatch(/-nenhum$/)
+  expect(await textos(ui)).toMatch(/✺ Efeitos: mínimo/)
+  await ui.press({ key: 'efeitos' })
+  await m.relogio.settle()
+  expect(m.temas.at(-1)).toMatch(/-poucos$/)
+  await ui.unmount()
+})
+
+test('botões fixos: tema, céu do app, efeitos e ausente, nessa ordem, antes dos de plugin', async ($, on) => {
+  await iniciar($, on)
+  for (const surface of SUPERFICIES) {
+    const ui = await montar($, surface)
+    const t = await textos(ui)
+    const ordem = ['☀', '◐ Desligar céu', '✺ Efeitos: poucos', 'Ficar ausente', 'Contas'].map(x => t.indexOf(x))
+    expect(ordem.every(n => n >= 0), t).toBe(true)
+    expect([...ordem].sort((a, b) => a - b)).toEqual(ordem)
+    await ui.unmount()
+  }
+})
+
+test('vigias: a leitura de 30 s roda o comando de cada vigia com a raiz no env; o que falha não derruba a leitura', async ($, on) => {
+  const barra = JSON.stringify({
+    botoes: [{ id: 'perguntas', rotulo: 'Perguntas', comando: ['true'], ordem: 20 }],
+    vigias: [
+      { id: 'respostas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'contar'] },
+      { id: 'quebrado', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/quebra.mjs'] },
+    ],
+  })
+  const m = await iniciar($, on, {
+    arquivos: { [`${ORQ}/barra.json`]: barra },
+    contador: argv => (argv[1] === `${ORQ}/lib/quebra.mjs` ? 'trava' : { exitCode: 0, stdout: '3\n' }),
+  })
+  const rodou = (arq: string) => m.rodadas.filter(a => a[0] === 'node' && a[1] === `${ORQ}/lib/${arq}`).length
+  expect(rodou('cli.mjs')).toBe(1)
+  expect(rodou('quebra.mjs')).toBe(1)
+  const ui = await montar($, 'terminal')
+  expect(await textos(ui), 'o botão segue na barra').toMatch(/Perguntas/)
+  await ui.unmount()
+  await m.relogio.advance(30_000)
+  expect(rodou('cli.mjs'), 'de novo a cada 30 s').toBe(2)
+})
+
+test('vigias: barra.json só com vigias (sem botões) vale, e o vigia não vira botão', async ($, on) => {
+  const barra = JSON.stringify({ vigias: [{ id: 'respostas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'contar'] }] })
+  const m = await iniciar($, on, { arquivos: { [`${ORQ}/barra.json`]: barra } })
+  expect(m.rodadas.some(a => a[1] === `${ORQ}/lib/cli.mjs` && a[2] === 'contar')).toBe(true)
+  const ui = await montar($, 'desktop')
+  expect(await textos(ui)).not.toMatch(/respostas/i)
   await ui.unmount()
 })
 

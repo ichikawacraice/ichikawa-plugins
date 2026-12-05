@@ -16,12 +16,15 @@ import {
   nivelDoCache,
   ordenarBotoes,
   pluginsLigados,
+  proximoEfeito,
   relogio,
   rotuloComSelo,
   sessaoSumiu,
   temaOposto,
   textoDoAusente,
   textoDoTema,
+  textoDoTemaDoApp,
+  textoDosEfeitos,
   trocarRaiz,
 } from '../hooks/logica.js'
 
@@ -104,7 +107,7 @@ test('lerBarraJson: botões válidos com a raiz trocada; os inválidos viram err
   expect(erros.length).toBe(5)
   expect(erros.some(e => /"url" não é página local/.test(e))).toBe(true)
   expect(lerBarraJson('{', PLUGIN).erros[0]).toMatch(/não é JSON/)
-  expect(lerBarraJson('{}', PLUGIN).erros[0]).toMatch(/sem a lista/)
+  expect(lerBarraJson('{}', PLUGIN).erros).toEqual([`${PLUGIN.id}: barra.json sem "botoes" nem "vigias"`])
 })
 
 test('ordenarBotoes: menor ordem à esquerda; empate pela chave', () => {
@@ -230,4 +233,39 @@ test('lerEfeitos: os três níveis; sem arquivo, ilegível ou valor desconhecido
   expect(lerEfeitos('{')).toBe('poucos')
   expect(lerEfeitos('{"efeitos":"tudo"}')).toBe('poucos')
   expect(lerEfeitos('null')).toBe('poucos')
+})
+
+test('lerBarraJson: só vigias, sem botões; a raiz é trocada, o inválido vira erro e o válido segue', () => {
+  const texto = JSON.stringify({
+    vigias: [
+      { id: 'respostas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'contar'] },
+      { id: 'sem-comando' },
+      { id: 'respostas', comando: ['true'] },
+      { id: 'a b', comando: ['true'] },
+    ],
+  })
+  const { botoes, vigias, erros } = lerBarraJson(texto, PLUGIN)
+  expect(botoes).toEqual([])
+  expect(vigias).toHaveLength(1)
+  expect(vigias[0]).toEqual({ chave: `${PLUGIN.id}/respostas`, plugin: PLUGIN.id, raiz: RAIZ, comando: ['node', `${RAIZ}/lib/cli.mjs`, 'contar'] })
+  expect(erros).toHaveLength(3)
+  expect(erros.every(e => e.startsWith(`${PLUGIN.id}: vigia `))).toBe(true)
+  expect(lerBarraJson(JSON.stringify({ botoes: [{ id: 'a', rotulo: 'A', comando: ['x'] }] }), PLUGIN).vigias, 'barra.json antigo, sem vigias').toEqual([])
+})
+
+test('proximoEfeito: poucos → completo → nenhum → poucos', () => {
+  expect(proximoEfeito('poucos')).toBe('completo')
+  expect(proximoEfeito('completo')).toBe('nenhum')
+  expect(proximoEfeito('nenhum')).toBe('poucos')
+})
+
+test('textoDoTemaDoApp e textoDosEfeitos: o formato que a página gravava, lido de volta pelo contrato', () => {
+  const t = Date.UTC(2026, 10, 14, 0, 15)
+  const a = textoDoTemaDoApp(false, t)
+  expect(a.endsWith('}\n')).toBe(true)
+  expect(JSON.parse(a)).toEqual({ ligado: false, em: '2026-11-13T21:15:00-03:00', por: 'barra' })
+  expect(lerTemaDoApp(a)).toBe(false)
+  const e = textoDosEfeitos('completo', t)
+  expect(e).toBe(`${JSON.stringify({ efeitos: 'completo', em: '2026-11-13T21:15:00-03:00', por: 'barra' }, null, 2)}\n`)
+  expect(lerEfeitos(e)).toBe('completo')
 })
