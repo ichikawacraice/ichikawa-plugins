@@ -408,6 +408,25 @@ test('o número novo pula o maior arquivado', () => {
   assert.equal(estado.criar('itens', 'p', { titulo: 'x' }).id, 'F10');
 });
 
+test('o número novo pula a marca de numeração mesmo sem nenhum arquivo', () => {
+  estado.gravarJson(join(process.env.ICHIKAWA_HOME, 'numeracao', 'perguntas', 'p.json'), { maior: 1300 });
+  assert.equal(estado.criar('perguntas', 'p', {}).id, 'Q1301');
+});
+
+test('guardarNumeracao não desce', () => {
+  const ids = ['Q1', 'Q2', 'Q3'].map(() => estado.criar('perguntas', 'p', {}).id);
+  assert.deepEqual(ids, ['Q1', 'Q2', 'Q3']);
+  assert.equal(estado.guardarNumeracao('perguntas', 'p'), 3);
+  for (const id of ids) unlinkSync(join(estado.pastaDe('perguntas', 'p'), `${id}.json`));
+  const marca = join(process.env.ICHIKAWA_HOME, 'numeracao', 'perguntas', 'p.json');
+  assert.equal(estado.maiorNumero('perguntas', 'p'), 3);
+  writeFileSync(marca, '{"maior":10}');
+  assert.equal(estado.guardarNumeracao('perguntas', 'p'), 10);
+  assert.equal(JSON.parse(readFileSync(marca, 'utf8')).maior, 10);
+  writeFileSync(marca, 'lixo');
+  assert.equal(estado.maiorNumero('perguntas', 'p'), 0);
+});
+
 test('contar grava as procuradas: dona do app que não está em sessoes-do-app.json (ICH-F52)', async () => {
   const ID = 'local_00000000-0000-4000-8000-0000000000aa';
   estado.criar('itens', 'p', { titulo: 'Sumida', etapa: 'execucao', sessao: ID });

@@ -67,6 +67,30 @@ const numeroDe = (nome, prefixo) => {
   return m ? Number(m[1]) : null;
 };
 
+const marcaDeNumeracao = (colecao, projeto) => join(raiz(), 'numeracao', colecao, `${projeto}.json`);
+
+function lerMarcaDeNumeracao(colecao, projeto) {
+  const maior = lerJson(marcaDeNumeracao(colecao, projeto))?.maior;
+  return Number.isInteger(maior) && maior >= 0 ? maior : 0;
+}
+
+/** O maior número já usado: o maior entre a pasta, o `arquivo/` e a marca de numeração (0 sem nada). */
+export function maiorNumero(colecao, projeto) {
+  const prefixo = PREFIXO[colecao];
+  let nomes = [];
+  try { nomes = readdirSync(pastaDe(colecao, projeto)); } catch { /* pasta ainda não existe */ }
+  return [...nomes, ...nomesArquivados(colecao, projeto)]
+    .reduce((m, n) => Math.max(m, numeroDe(n, prefixo) ?? 0), lerMarcaDeNumeracao(colecao, projeto));
+}
+
+/** Grava na marca o maior número usado, para o id não voltar depois de a limpeza apagar os arquivos; nunca desce. */
+export function guardarNumeracao(colecao, projeto, agora = new Date()) {
+  const atual = lerMarcaDeNumeracao(colecao, projeto);
+  const maior = Math.max(atual, maiorNumero(colecao, projeto));
+  if (maior > atual) gravarJson(marcaDeNumeracao(colecao, projeto), { maior, em: agora.toISOString() });
+  return maior;
+}
+
 /** Todos os registros da coleção, do mais novo ao mais velho. */
 export function listar(colecao, projeto) {
   const prefixo = PREFIXO[colecao];
@@ -88,7 +112,7 @@ export function criar(colecao, projeto, dados, agora = new Date()) {
   const prefixo = PREFIXO[colecao];
   const pasta = pastaDe(colecao, projeto);
   mkdirSync(pasta, { recursive: true });
-  const maior = [...readdirSync(pasta), ...nomesArquivados(colecao, projeto)].reduce((m, n) => Math.max(m, numeroDe(n, prefixo) ?? 0), 0);
+  const maior = maiorNumero(colecao, projeto);
   for (let i = 1; i <= TENTATIVAS_DE_NUMERO; i += 1) {
     const id = `${prefixo}${maior + i}`;
     const registro = { id, ...dados, criadoEm: agora.toISOString(), atualizadoEm: agora.toISOString() };
