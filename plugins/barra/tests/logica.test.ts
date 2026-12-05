@@ -2,6 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import {
   argvDesacoplado,
+  avisoDoVigia,
   instalacaoAqui,
   isoSaoPaulo,
   iconeValido,
@@ -26,6 +27,7 @@ import {
   textoDoTemaDoApp,
   textoDosEfeitos,
   trocarRaiz,
+  VIGIA_FALHAS_PARA_AVISAR,
 } from '../hooks/logica.js'
 
 const RAIZ = '/cache/ichikawa/orquestracao/1.0.0'
@@ -251,6 +253,30 @@ test('lerBarraJson: só vigias, sem botões; a raiz é trocada, o inválido vira
   expect(erros).toHaveLength(3)
   expect(erros.every(e => e.startsWith(`${PLUGIN.id}: vigia `))).toBe(true)
   expect(lerBarraJson(JSON.stringify({ botoes: [{ id: 'a', rotulo: 'A', comando: ['x'] }] }), PLUGIN).vigias, 'barra.json antigo, sem vigias').toEqual([])
+})
+
+const ESTOURO = 'barra: $.process.run(node) aborted: still running after 3000ms'
+
+/** Passa as voltas pelo `avisoDoVigia` como o `vigiar` faz e devolve os avisos que iriam ao log. */
+function avisosDasVoltas(voltas: string[]): string[] {
+  let estado
+  const avisos: string[] = []
+  for (const erro of voltas) {
+    const r = avisoDoVigia(estado, erro)
+    estado = r.estado
+    if (r.aviso !== null) avisos.push(r.aviso)
+  }
+  return avisos
+}
+
+test('avisoDoVigia: um estouro isolado, como na subida do app, não vira aviso (ICH-F65)', () => {
+  expect(avisosDasVoltas([ESTOURO, '', ESTOURO, ESTOURO, '', ''])).toEqual([])
+})
+
+test('avisoDoVigia: a falha que se repete por VIGIA_FALHAS_PARA_AVISAR voltas seguidas avisa uma vez', () => {
+  const seguidas = Array.from({ length: VIGIA_FALHAS_PARA_AVISAR + 2 }, () => ESTOURO)
+  expect(avisosDasVoltas(seguidas)).toEqual([`${ESTOURO} (${VIGIA_FALHAS_PARA_AVISAR} voltas seguidas)`])
+  expect(avisosDasVoltas([...seguidas, '', ...seguidas]), 'voltou a falhar depois de dar certo: avisa de novo').toHaveLength(2)
 })
 
 test('proximoEfeito: poucos → completo → nenhum → poucos', () => {

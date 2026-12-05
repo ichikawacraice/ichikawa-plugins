@@ -33,7 +33,7 @@ It only reads files, runs the declared counters and watchers and reads `list_ses
 3. `${CLAUDE_PLUGIN_ROOT}` in any argument becomes the folder of the owning plugin.
 4. A click runs `comando` detached; the bar doesn't wait. With `url` (local pages only), it waits for `comando` and opens the page in the app's browser; in the terminal, in the system browser.
 5. `contador` prints an integer, shown as a badge, run at most every 30 s with a 3 s deadline.
-6. Each watcher (`vigias`): `{ "id", "comando" }`, run every 30 s with a 3 s deadline, output ignored. For periodic work with no button (`orquestracao` declares `respostas`: `perguntas contar`, which delivers the answers given in Inari).
+6. Each watcher (`vigias`): `{ "id", "comando" }`, run every 30 s with a 3 s deadline, output ignored. A failure reaches the bar's log only after 3 rounds in a row (~90 s), once per text; a single overrun while the app starts up stays quiet. For periodic work with no button (`orquestracao` declares `respostas`: `perguntas contar`, which delivers the answers given in Inari).
 
 The full contract is in [`docs/contratos.md`](../../docs/contratos.md) (in Portuguese).
 

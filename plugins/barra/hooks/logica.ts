@@ -350,3 +350,25 @@ export const AVISO_DE_REMETENTE =
 
 /** A entrega falhou porque a sessão não existe mais para receber (arquivada ou apagada): vale tentar a reserva. */
 export const sessaoSumiu = (motivo: string): boolean => /is archived|not found/i.test(motivo)
+
+/**
+ * Quantas voltas seguidas (de 30 s) um vigia precisa falhar para ir ao log. Um estouro isolado do prazo acontece na
+ * subida do app, com todas as sessões subindo juntas, e a volta seguinte entrega o que faltou: avisar dele deixava o
+ * aviso parado em toda sessão (ICH-F65). Três voltas (~90 s) ainda mostram logo o vigia quebrado de verdade.
+ */
+export const VIGIA_FALHAS_PARA_AVISAR = 3
+/** O que o `vigiar` lembra de um vigia entre as voltas: quantas falhas seguidas e o último texto avisado. */
+export type FalhasDoVigia = { seguidas: number; avisado: string | null }
+
+/**
+ * Uma volta do vigia (`erro` vazio = deu certo): o estado novo e o aviso, se houver. Avisa ao chegar a
+ * `VIGIA_FALHAS_PARA_AVISAR` falhas seguidas e de novo só se o texto mudar; uma volta boa zera a conta.
+ */
+export function avisoDoVigia(antes: FalhasDoVigia | undefined, erro: string): { estado: FalhasDoVigia | undefined; aviso: string | null } {
+  if (erro === '') return { estado: undefined, aviso: null }
+  const seguidas = (antes?.seguidas ?? 0) + 1
+  const avisado = antes?.avisado ?? null
+  if (seguidas < VIGIA_FALHAS_PARA_AVISAR || avisado === erro) return { estado: { seguidas, avisado }, aviso: null }
+
+  return { estado: { seguidas, avisado: erro }, aviso: `${erro} (${seguidas} voltas seguidas)` }
+}

@@ -748,7 +748,7 @@ test('vigias: barra.json só com vigias (sem botões) vale, e o vigia não vira 
   await ui.unmount()
 })
 
-test('vigias: o que sai com erro deixa uma linha no log, uma vez por texto, e esquece ao voltar a dar certo', async ($, on) => {
+test('vigias: a falha só da subida não vai ao log; a que se repete por 3 voltas vai uma vez e volta depois de dar certo (ICH-F65)', async ($, on) => {
   const barra = JSON.stringify({ vigias: [{ id: 'respostas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'contar'] }] })
   let falha = true
   const m = await iniciar($, on, {
@@ -756,15 +756,24 @@ test('vigias: o que sai com erro deixa uma linha no log, uma vez por texto, e es
     contador: argv => (argv[1] === `${ORQ}/lib/cli.mjs` && falha ? { exitCode: 1, stderr: 'x\nresto' } : { exitCode: 0, stdout: '3\n' }),
   })
   const linhas = () => m.logs.filter(l => /vigia .*respostas/.test(l))
-  expect(linhas()).toHaveLength(1)
-  expect(linhas()[0]).toMatch(/respostas: saída 1: x"/)
+  expect(linhas(), 'falhou só na volta do session.start').toHaveLength(0)
+  falha = false
+  await m.relogio.advance(30_000)
+  expect(linhas(), 'a volta seguinte deu certo: nada no log').toHaveLength(0)
+  falha = true
+  await m.relogio.advance(30_000)
+  await m.relogio.advance(30_000)
+  expect(linhas(), 'duas falhas seguidas ainda não').toHaveLength(0)
+  await m.relogio.advance(30_000)
+  expect(linhas(), 'três falhas seguidas avisam').toHaveLength(1)
+  expect(linhas()[0]).toMatch(/respostas: saída 1: x \(3 voltas seguidas\)/)
   await m.relogio.advance(30_000)
   expect(linhas(), 'o mesmo texto não repete').toHaveLength(1)
   falha = false
   await m.relogio.advance(30_000)
   falha = true
-  await m.relogio.advance(30_000)
-  expect(linhas(), 'voltou a dar certo e falhou de novo: loga outra vez').toHaveLength(2)
+  for (let i = 0; i < 3; i++) await m.relogio.advance(30_000)
+  expect(linhas(), 'voltou a dar certo e falhou de novo por 3 voltas: avisa outra vez').toHaveLength(2)
 })
 
 test('tema do app: desligado no arquivo, abre sem aplicar nem limpar; ligado por outra sessão, aplica em 2 s', async ($, on) => {
