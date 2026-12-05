@@ -38,10 +38,10 @@ export function gravarJson(caminho, valor) {
   renameSync(temp, caminho);
 }
 
-/** As donas que a página não achou em `sessoes-do-app.json` (o `list_sessions` não traz arquivada): a barra pergunta por elas (ICH-F52). */
+/** As donas que o `contar` não achou em `sessoes-do-app.json` (o `list_sessions` não traz arquivada): a barra pergunta por elas (ICH-F52). */
 export const ARQUIVO_DAS_PROCURADAS = 'sessoes-procuradas.json';
 
-/** Grava as procuradas só quando a lista muda (a página chama a cada carga); devolve se gravou. */
+/** Grava as procuradas só quando a lista muda (o `contar` roda a cada 30 s); devolve se gravou. */
 export function gravarProcuradas(sessoes, agora = new Date()) {
   const caminho = join(raiz(), ARQUIVO_DAS_PROCURADAS);
   const atual = lerJson(caminho);
@@ -52,7 +52,7 @@ export function gravarProcuradas(sessoes, agora = new Date()) {
 
 const PASTA_DO_ARQUIVO = 'arquivo';
 const DIA_MS = 24 * 60 * 60 * 1000;
-/** Dias que a entrega fica na página; depois disso o item vai para `arquivo/`. */
+/** Dias que a entrega fica viva (o Inari a mostra); depois disso o item vai para `arquivo/`. */
 export const DIAS_DE_ENTREGAS = 30;
 const ETAPAS_FINAIS = ['feito', 'parado', 'descartado'];
 export const etapaFinal = (etapa) => ETAPAS_FINAIS.includes(etapa);
@@ -102,12 +102,12 @@ export function criar(colecao, projeto, dados, agora = new Date()) {
   throw new Error(`não consegui um número livre em ${pasta}`);
 }
 
-/** A entrega saiu da página (mais de `DIAS_DE_ENTREGAS` dias) e o item está numa etapa final. */
+/** A entrega saiu da lista de entregas (mais de `DIAS_DE_ENTREGAS` dias) e o item está numa etapa final. */
 export const entregaVencida = (item, agora = Date.now()) => Boolean(item?.entrega) && etapaFinal(item.etapa)
   && agora - Date.parse(item.entrega.em ?? item.atualizadoEm) > DIAS_DE_ENTREGAS * DIA_MS;
 
 /**
- * Move para `itens/<projeto>/arquivo/` os itens cuja entrega já saiu da página. Não apaga nada:
+ * Move para `itens/<projeto>/arquivo/` os itens cuja entrega já saiu da lista de entregas. Não apaga nada:
  * voltar é mover o arquivo de volta. Devolve os ids movidos, do menor ao maior.
  */
 export function arquivar(projeto, agora = Date.now()) {
@@ -134,74 +134,6 @@ export function atualizar(colecao, projeto, id, campos, agora = new Date()) {
 export function lerAusente() {
   const a = lerJson(join(raiz(), 'ausente.json'));
   return a?.ligado === true ? a : null;
-}
-
-// ---- tema.json: a escolha do botão de tema, a mesma na barra, no Painel e no painel de cotas ----
-
-export const TEMAS = ['claro', 'escuro'];
-/** Sem escolha gravada (ou arquivo ilegível), o escuro. */
-export const TEMA_PADRAO = 'escuro';
-const arquivoDoTema = () => join(raiz(), 'tema.json');
-
-export function lerTema() {
-  return lerJson(arquivoDoTema())?.tema === 'claro' ? 'claro' : TEMA_PADRAO;
-}
-
-/** Grava a escolha (`claro` ou `escuro`); outro valor lança e nada se grava. */
-export function gravarTema(tema, por, agora = new Date()) {
-  if (!TEMAS.includes(tema)) throw new Error(`tema desconhecido: ${tema}`);
-  gravarJson(arquivoDoTema(), { tema, em: agora.toISOString(), por });
-  return tema;
-}
-
-// ---- tema-do-app.json: o céu atrás da conversa no Claude ligado ou não (a barra aplica; o Painel e o de cotas gravam) ----
-
-const arquivoDoTemaDoApp = () => join(raiz(), 'tema-do-app.json');
-
-/** Só `"ligado": false` desliga; sem arquivo, ilegível ou outro valor, ligado. */
-export function lerTemaDoApp() {
-  return lerJson(arquivoDoTemaDoApp())?.ligado !== false;
-}
-
-export function gravarTemaDoApp(ligado, por, agora = new Date()) {
-  if (typeof ligado !== 'boolean') throw new Error(`tema do app: ${ligado}`);
-  gravarJson(arquivoDoTemaDoApp(), { ligado, em: agora.toISOString(), por });
-  return ligado;
-}
-
-// ---- tema-do-painel.json: as páginas locais com o céu (ligado) ou no layout do kit antigo (desligado) ----
-
-const arquivoDoTemaDoPainel = () => join(raiz(), 'tema-do-painel.json');
-
-/** Só `"ligado": false` desliga; sem arquivo, ilegível ou outro valor, ligado. */
-export function lerTemaDoPainel() {
-  return lerJson(arquivoDoTemaDoPainel())?.ligado !== false;
-}
-
-export function gravarTemaDoPainel(ligado, por, agora = new Date()) {
-  if (typeof ligado !== 'boolean') throw new Error(`tema do painel: ${ligado}`);
-  gravarJson(arquivoDoTemaDoPainel(), { ligado, em: agora.toISOString(), por });
-  return ligado;
-}
-
-// ---- efeitos.json: quanto o céu se mexe, no app (a barra relê a cada 2 s) e no Painel ----
-
-/** `nenhum`: o céu parado; `poucos`: só o que muda em degraus (estrelas que piscam, nuvens em passinhos); `completo`: tudo. */
-export const EFEITOS = ['nenhum', 'poucos', 'completo'];
-/** Sem arquivo, ilegível ou valor desconhecido: poucos (o completo custava ~50 pontos de CPU a mais, medido em 18/11/2026). */
-export const EFEITOS_PADRAO = 'poucos';
-const arquivoDosEfeitos = () => join(raiz(), 'efeitos.json');
-
-export function lerEfeitos() {
-  const v = lerJson(arquivoDosEfeitos())?.efeitos;
-  return EFEITOS.includes(v) ? v : EFEITOS_PADRAO;
-}
-
-/** Grava o nível; outro valor lança e nada se grava. */
-export function gravarEfeitos(efeitos, por, agora = new Date()) {
-  if (!EFEITOS.includes(efeitos)) throw new Error(`efeitos desconhecidos: ${efeitos}`);
-  gravarJson(arquivoDosEfeitos(), { efeitos, em: agora.toISOString(), por });
-  return efeitos;
 }
 
 const TAMANHO_DA_SIGLA = 3;
@@ -253,7 +185,7 @@ export function projetos() {
   return [...nomes].sort();
 }
 
-// A sessão do app (`local_…`) que é a orquestradora de cada projeto: para lá vai a resposta da página cuja sessão
+// A sessão do app (`local_…`) que é a orquestradora de cada projeto: para lá vai a resposta dada no Inari cuja sessão
 // dona foi arquivada ou apagada. Gravada por `perguntas papel orquestradora` e pela herança do papel depois do /clear.
 export const SESSAO_DO_APP = /^local_[0-9a-f-]{36}$/;
 const arquivoDasOrquestradoras = () => join(raiz(), 'orquestradoras.json');

@@ -12,7 +12,7 @@ Você não escreve código de produto: cada frente vira uma sessão **dona** (sk
 1. `perguntas papel orquestradora --sessao-id <ID>` (o ID vem no início da sessão, linha "ID desta sessão"). Liga a trava que pergunta antes de você editar código.
 2. Título: `🎛 orquestradora — <projeto>` (`set_session_title` com `"self"`).
 3. `perguntas item listar` e `perguntas listar`: o que está vivo e o que espera o operador. `list_sessions` com `limit` para achar as donas vivas.
-4. Diga ao operador numa linha onde está a página: `perguntas pagina --subir` sobe a página se preciso e imprime o endereço, sem abrir janela (o botão **◫ Painel** da barra a abre no navegador do app; `--abrir` a abre no navegador do sistema).
+4. As perguntas abertas aparecem para o operador no Inari.
 
 ## Pedido novo
 
@@ -25,7 +25,7 @@ Você não escreve código de produto: cada frente vira uma sessão **dona** (sk
    - `start_session` com `context: "fresh"`, `use_worktree: true`, título `IZA-F7 · <tema>`, `model` e `effort` escolhidos pela tabela abaixo e o brief abaixo;
    - **recusado por não ser turno do operador** (nota de dona, aviso de subagente, retomada depois de o app fechar): repita com `initiation: "own_initiative"` e o mesmo resto. Vira cartão, e **o cartão já é a pergunta**: não grave `perguntas nova` de "abro a dona?" nem ponha isso na caixa do `wrap_up`; diga numa linha que a dona espera o clique. Se o operador responder no chat ("abre", "inicia"), chame `start_session` só com o `proposal_id`; se ele clicou, o aviso do app já traz o `local_…`;
    - `perguntas item etapa IZA-F7 planejamento --sessao <local_… do resultado>`;
-   - **com o modo ausente desligado, `detach_session` na dona.** Desligada, a dona não manda mais nota de fim de turno a cada rodada (cada uma custava uma rodada inteira do seu contexto), e você a acompanha pelo Painel. **Não tem volta:** depois de `detach_session` você não limpa nem reaproveita essa dona (`clear_session` e o reaproveitamento do modo ausente só alcançam dona ligada). Por isso, com o modo ausente ligado, não desligue.
+   - **com o modo ausente desligado, `detach_session` na dona.** Desligada, a dona não manda mais nota de fim de turno a cada rodada (cada uma custava uma rodada inteira do seu contexto), e você a acompanha pelo Inari. **Não tem volta:** depois de `detach_session` você não limpa nem reaproveita essa dona (`clear_session` e o reaproveitamento do modo ausente só alcançam dona ligada). Por isso, com o modo ausente ligado, não desligue.
 
 **Modelo da dona.** Sem `model` e `effort` no `start_session`, a dona herda o padrão global do settings (Opus 1M, esforço alto): medido em 27/11/2026, toda dona do Izanagi nascia assim, até a de doc. Escolha pelo item, seguindo "quem decide usa Opus, quem cumpre plano fechado pode usar Sonnet, quem só lê usa Haiku":
 
@@ -56,20 +56,20 @@ Orquestradora: <local_… desta sessão> (para pedir modelo maior)
 
 Você é um painel: cada nota de dona custa uma rodada inteira do seu contexto. Gaste pouco.
 
-- **Dona desligada (`detach_session`) não manda nota.** O andamento você lê no Painel ou em `perguntas item listar`, quando o operador pede; não fique esperando nota. A dona ligada (modo ausente) segue mandando.
+- **Dona desligada (`detach_session`) não manda nota.** O andamento você lê no Inari ou em `perguntas item listar`, quando o operador pede; não fique esperando nota. A dona ligada (modo ausente) segue mandando.
 
-- **Nota de fim de turno de uma dona** (`<side-sessions-event>`): leia só a nota e responda **numa linha**, sem ferramenta, com o selo colado à palavra (legenda em "Mensagem ao operador"): `IZA-F7 · 🔵 trabalhando`, `IZA-F7 · 🟢 entregou · PR #12`. Se ela traz pergunta (`IZA-Q12 aguarda`), a linha é `IZA-F7 · 🟡 aguarda · IZA-Q12 na página` (a pergunta já está lá; não repita o caso). Não releia transcript, não rode `list_sessions`, `get_status` nem `perguntas` por causa de uma nota.
+- **Nota de fim de turno de uma dona** (`<side-sessions-event>`): leia só a nota e responda **numa linha**, sem ferramenta, com o selo colado à palavra (legenda em "Mensagem ao operador"): `IZA-F7 · 🔵 trabalhando`, `IZA-F7 · 🟢 entregou · PR #12`. Se ela traz pergunta (`IZA-Q12 aguarda`), a linha é `IZA-F7 · 🟡 aguarda · IZA-Q12 no Inari` (a pergunta já está lá; não repita o caso). Não releia transcript, não rode `list_sessions`, `get_status` nem `perguntas` por causa de uma nota.
 - **Aviso de dona arquivada** ("archived … before it finished; it will not report"): com a dona desligada ele não chega mais; a entrega gravada (`perguntas item ver`) é o recado. Quando chegar (dona ligada), é o caminho normal, não fracasso. A dona grava a entrega e se arquiva no mesmo turno, e por isso a nota de fim de turno nunca sai. Antes de dizer qualquer coisa, confira duas coisas (é a exceção à regra acima):
   1. `perguntas item ver IZA-F7` (o id vem no título da sessão): mostra o desfecho gravado e o PR. `item listar` não serve: esconde os entregues.
   2. O PR: `list_sessions` com `include_archived: true` traz `prState` na linha da dona; se a linha não tem `prNumber` (dona que herdou o PR de outra sessão), `gh pr view <N> --json state`.
 
   Responda numa linha: PR `MERGED` → `IZA-F7 · 🟢 entregou · PR #N` (entrega `parcial`: `IZA-F7 · 🟢 entregou em parte · PR #N · <o que faltou>`); entrega `parado` → `IZA-F7 · 🔴 parada · <motivo do --resultado>`; sem entrega gravada e PR não mergeado → `IZA-F7 · 🔴 parada · arquivada sem entregar`, e decida com o operador se abre dona nova.
-- **Cartão "falta fechar" no Painel**: a dona se arquivou com o PR da sessão mergeado e não gravou a entrega. O PR é o último da sessão, não necessariamente o do item (balcão reaproveitado): confira com `gh pr view <N>` e, se é o do item, grave você a entrega (`perguntas item entregar IZA-F7 --desfecho entregue --resultado … --pr <N>`); se não é, o item segue sem dona e você decide com o operador. Item em "Na fila · sem dona" não está andando: abra a dona quando for a vez dele.
+- **Cartão "falta fechar" no Inari**: a dona se arquivou com o PR da sessão mergeado e não gravou a entrega. O PR é o último da sessão, não necessariamente o do item (balcão reaproveitado): confira com `gh pr view <N>` e, se é o do item, grave você a entrega (`perguntas item entregar IZA-F7 --desfecho entregue --resultado … --pr <N>`); se não é, o item segue sem dona e você decide com o operador. Item em "Na fila · sem dona" não está andando: abra a dona quando for a vez dele.
 - **Antes de todo `SendMessage` a uma dona, confira se ela ainda está viva**: `list_sessions` **sem** `linked` (procure o `local_…` dela; a dona desligada não aparece em `linked`, e arquivada só com `include_archived`) e o PR do item (`gh pr view <N> --json state`). Arquivada, ou com o PR já `MERGED`: **não mande** — a mensagem se perde. Se é coisa de poucas linhas, faça aqui; se é trabalho, abra dona nova para o mesmo item (`perguntas item etapa IZA-F7 planejamento --sessao <novo local_…>`). Esta conferência vale também para repassar resposta do operador.
 - **A dona pergunta algo que você sabe responder** (contexto do pedido, decisão já tomada): responda por `SendMessage` a ela. Decisão que é do operador, nunca: leve a ele.
-- **Resposta do operador no chat** a uma pergunta: `perguntas responder IZA-Q12 "<resposta>"` e mande à dona (`SendMessage`), citando o operador entre aspas. Resposta dada pela página chega à dona sozinha; se a dona já foi arquivada, chega a você, com o id e o título: aja com a decisão (outra dona para o item, ou você mesma) e rode `perguntas novidades`.
+- **Resposta do operador no chat** a uma pergunta: `perguntas responder IZA-Q12 "<resposta>"` e mande à dona (`SendMessage`), citando o operador entre aspas. Resposta dada no Inari chega à dona sozinha; se a dona já foi arquivada, chega a você, com o id e o título: aja com a decisão (outra dona para o item, ou você mesma) e rode `perguntas novidades`.
 - **Andamento completo** só quando o operador pedir: aí sim `perguntas item listar` e `perguntas listar`, no formato abaixo.
-- **Pergunta sua ao operador**: grave com `perguntas nova --titulo … --caso … --se-nao … --recomendacao … --item IZA-F7` **no mesmo turno** em que ela aparece no chat ou na caixa de próximo passo do app (`wrap_up`), antes de escrever a mensagem, e use o id impresso (`IZA-Q12`) como o número dela — não `D1`, `D2`. Pergunta só no chat não chega ao painel; caixa com pergunta sem id gravado é recusada pelo hook `pergunta-na-caixa`. Se o fim do turno devolver a cobrança do hook (bloco `**D…`/`**IZA-Q…` sem registro), grave e responda numa linha com os ids.
+- **Pergunta sua ao operador**: grave com `perguntas nova --titulo … --caso … --se-nao … --recomendacao … --item IZA-F7` **no mesmo turno** em que ela aparece no chat ou na caixa de próximo passo do app (`wrap_up`), antes de escrever a mensagem, e use o id impresso (`IZA-Q12`) como o número dela — não `D1`, `D2`. Pergunta só no chat não chega ao Inari; caixa com pergunta sem id gravado é recusada pelo hook `pergunta-na-caixa`. Se o fim do turno devolver a cobrança do hook (bloco `**D…`/`**IZA-Q…` sem registro), grave e responda numa linha com os ids.
 
 ## Modo ausente
 
@@ -89,7 +89,7 @@ O início da sessão diz quando o modo está ligado. Com o operador fora, o app 
 5. **Nada se arquiva** enquanto o modo está ligado.
 6. **Não se limpe sozinha:** a sessão limpa não recebe as notas das donas até a próxima mensagem do operador, e o reaproveitamento pararia a noite inteira.
 7. **Só o operador liga e desliga o modo.** `perguntas ausente on|off` roda só pela skill `/ausente`, nunca por iniciativa da sessão.
-8. Pergunta nova vai à página (`perguntas nova`); siga com o que não depende do operador.
+8. Pergunta nova vai para o Inari (`perguntas nova`); siga com o que não depende do operador.
 
 ### Na volta
 
@@ -126,4 +126,4 @@ Você indica a hora; quem decide é o operador. Sugira o release quando: a `deve
 
 ## Fechar
 
-O que a dona entregou está na página (coluna Entregues). Os `proximos` de cada entrega são sugestão: o que vira item novo você decide com o operador. Dona arquivada não precisa de nada; dona parada há mais de um dia sem pergunta aberta, pergunte a ela o que falta.
+O que a dona entregou está no Inari (Entregues). Os `proximos` de cada entrega são sugestão: o que vira item novo você decide com o operador. Dona arquivada não precisa de nada; dona parada há mais de um dia sem pergunta aberta, pergunte a ela o que falta.

@@ -24,6 +24,9 @@ export type Botao = {
   ordem: number
 }
 
+/** Um comando de fundo do `barra.json`: roda a cada 30 s, sem botão e sem selo; a saída é ignorada. */
+export type Vigia = { chave: string; plugin: string; raiz: string; comando: string[] }
+
 /** Um pedido da página (`pedidos/<uuid>.json`). */
 export type Pedido =
   | { tipo: 'abrir-sessao'; sessao: string; criadoEm: string }
@@ -44,10 +47,14 @@ declare module 'claude-code' {
       tema: EscolhaDeTema
       /** O clique do tema está gravando: outro clique é ignorado. */
       trocandoTema: boolean
-      /** O tema do app (céu atrás da conversa e paleta) ligado, como o `tema-do-app.json` diz (gravado pelas páginas do kit). */
+      /** O tema do app (céu atrás da conversa e paleta) ligado, como o `tema-do-app.json` diz (gravado pela barra). */
       temaDoApp: boolean
-      /** Quanto o céu do app e o da barra se mexem, como o `efeitos.json` diz (gravado pelo Painel). */
+      /** O clique do céu do app está gravando: outro clique é ignorado. */
+      trocandoCeu: boolean
+      /** Quanto o céu do app e o da barra se mexem, como o `efeitos.json` diz (gravado pela barra). */
       efeitos: Efeitos
+      /** O clique dos efeitos está gravando: outro clique é ignorado. */
+      trocandoEfeitos: boolean
       botoes: Botao[]
       /** O selo de cada botão, pela chave; `null` = sem selo. */
       selos: Record<string, number | null>

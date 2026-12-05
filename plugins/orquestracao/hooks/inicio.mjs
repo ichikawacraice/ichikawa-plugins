@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SessionStart: injeta as regras do kit, o papel da sessão (herdado da passagem depois de um /clear), o modo ausente e as respostas da página
+// SessionStart: injeta as regras do kit, o papel da sessão (herdado da passagem depois de um /clear), o modo ausente e as respostas do Inari
 // ainda não lidas. Só lê; nada aqui trava.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -53,7 +53,7 @@ export function avisoDeTestes(cwd) {
 }
 
 /**
- * Para a orquestradora: os itens do projeto sem dona (a fila) e as donas paradas, com o comando para agir. O Painel já os
+ * Para a orquestradora: os itens do projeto sem dona (a fila) e as donas paradas, com o comando para agir. O Inari já os
  * mostra, mas ninguém agia (auditoria de 01/12: ESL-F209, F223, F230 e SEW-F1 parados). Com o status do app velho, só a
  * fila: dizer que uma dona parou sem ler o app seria chute. `null` sem nada a listar.
  */
@@ -71,7 +71,7 @@ export function filaEParadas(projeto, agora = Date.now()) {
   const partes = [];
   if (fila.length) partes.push(`Fila do projeto (itens sem dona): ${fila.map((f) => `${codigo(f.item)} · ${f.titulo}`).join('; ')}. Abra a dona de cada um ou marque \`perguntas item etapa F7 descartado\`.`);
   if (paradas.length) partes.push(`Donas paradas: ${paradas.map((s) => `${codigo(s.item)} · ${s.titulo} — ${s.motivo.replace(/\.$/, '')}`).join('; ')}. Retome (nova dona e \`perguntas item etapa F7 <etapa> --sessao local_…\`), feche (\`perguntas item entregar F7 …\`) ou descarte (\`perguntas item etapa F7 descartado\`).`);
-  else if (!fresca) partes.push('Donas paradas: sem o status do app recente (a barra grava a cada minuto), não conferidas; veja o Painel.');
+  else if (!fresca) partes.push('Donas paradas: sem o status do app recente (a barra grava a cada minuto), não conferidas; veja o Inari.');
   return partes.join('\n');
 }
 
@@ -159,13 +159,13 @@ export function contexto(entrada) {
   const testes = avisoDeTestes(entrada.cwd || process.cwd());
   if (testes) partes.push(testes);
   const ausente = estado.lerAusente();
-  if (ausente) partes.push(`O operador está AUSENTE desde ${ausente.desde ?? '?'}: pergunte pela página (\`perguntas nova\`), não pare esperando no chat; siga com o que não depende dele. Dona que termina não se arquiva: fica livre para a orquestradora.`);
+  if (ausente) partes.push(`O operador está AUSENTE desde ${ausente.desde ?? '?'}: pergunte pelo Inari (\`perguntas nova\`), não pare esperando no chat; siga com o que não depende dele. Dona que termina não se arquiva: fica livre para a orquestradora.`);
   const volta = papel === 'orquestradora' && !ausente ? pendente(projeto) : null;
   if (volta) partes.push(textoDoResumo(volta));
   const fila = papel === 'orquestradora' ? filaEParadas(projeto) : null;
   if (fila) partes.push(fila);
   const novas = estado.listar('perguntas', projeto).filter((p) => p.estado === 'respondida' && p.lida === false);
-  if (novas.length) partes.push(`Há ${novas.length} resposta(s) dada(s) pela página e não lida(s): rode \`perguntas novidades\`.`);
+  if (novas.length) partes.push(`Há ${novas.length} resposta(s) dada(s) no Inari e não lida(s): rode \`perguntas novidades\`.`);
   return partes.join('\n\n');
 }
 

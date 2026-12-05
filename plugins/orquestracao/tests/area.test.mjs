@@ -20,12 +20,12 @@ test('areaDoPlano lê Criar, Mudar e Teste', () => {
     '**Arquivos:**',
     '- Criar: `lib/novo.mjs`',
     '- Mudar: `lib/cli.mjs` (subcomando)',
-    '- Mudar: `lib/pagina.mjs:90-95`',
+    '- Mudar: `lib/estado.mjs:90-95`',
     '- Mudar: `lib/cli.mjs` (de novo)',
     '- Teste: `tests/novo.test.mjs`',
     '- Outra: `nao/entra.mjs`',
   ].join('\n');
-  assert.deepEqual(areaDoPlano(plano), ['lib/novo.mjs', 'lib/cli.mjs', 'lib/pagina.mjs', 'tests/novo.test.mjs']);
+  assert.deepEqual(areaDoPlano(plano), ['lib/novo.mjs', 'lib/cli.mjs', 'lib/estado.mjs', 'tests/novo.test.mjs']);
 });
 
 test('normalizarArea tira ./ e espaços e mantém pasta com /', () => {

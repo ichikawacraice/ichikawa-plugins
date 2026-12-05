@@ -10,12 +10,40 @@ import { gravarPassagem } from '../hooks/comum.mjs';
 import * as ausencia from './ausencia.mjs';
 import { custoDoItem, formatarCusto } from './custo.mjs';
 import { areaDoPlano, normalizarArea } from './area.mjs';
-import { abrirPagina, arquivarTudo, consumirRespostasDaCaixa, servir, PORTA_PADRAO } from './pagina.mjs';
+import { lerSessoesDoApp, sessoesDaPagina } from './sessoes.mjs';
 import { entregarRespostasPendentes } from './respostas.mjs';
-import { gravarCartao, limparCartao } from './caixa.mjs';
+import { consumirRespostasDaCaixa, gravarCartao, limparCartao } from './caixa.mjs';
 
 const ETAPAS = new Set(['planejamento', 'execucao', 'revisao', 'pr', 'feito', 'parado', 'descartado']);
 const DESFECHOS = { entregue: 'feito', parcial: 'feito', parado: 'parado' };
+
+function arquivarTudo(agora = Date.now()) {
+  return estado.projetos().flatMap((projeto) => estado.arquivar(projeto, agora).map((id) => estado.rotulo(projeto, id)));
+}
+
+const ARQUIVO_DA_MARCA = 'arquivado-em.json';
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+/** Arquiva as entregas vencidas no máximo uma vez a cada 24 h (a marca é `arquivado-em.json`); sem marca ou ilegível, agora. */
+function arquivarUmaVezPorDia(agora = Date.now()) {
+  const caminho = join(estado.raiz(), ARQUIVO_DA_MARCA);
+  const ultima = Date.parse(estado.lerJson(caminho)?.em ?? '');
+  if (Number.isFinite(ultima) && agora - ultima < DIA_MS && agora >= ultima) return;
+  arquivarTudo(agora);
+  estado.gravarJson(caminho, { em: new Date(agora).toISOString() });
+}
+
+/** Grava `sessoes-procuradas.json`: as donas dos itens vivos que o app não listou, para a barra perguntar por elas. */
+function gravarProcuradasDosItens(agora = Date.now()) {
+  const itens = [];
+  const perguntas = [];
+  for (const projeto of estado.projetos()) {
+    for (const p of estado.listar('perguntas', projeto)) if (p.estado === 'aberta') perguntas.push({ projeto, p });
+    for (const i of estado.listar('itens', projeto)) if (!estado.etapaFinal(i.etapa)) itens.push({ projeto, i });
+  }
+  const r = sessoesDaPagina({ itens, perguntas, app: lerSessoesDoApp(estado.raiz()), projetos: estado.projetos(), sigla: estado.sigla, agora });
+  estado.gravarProcuradas(r.procuradas, new Date(agora));
+}
 
 const AJUDA = `perguntas — perguntas ao operador e itens do projeto
 
@@ -23,7 +51,7 @@ const AJUDA = `perguntas — perguntas ao operador e itens do projeto
   perguntas responder Q12 "resposta"        grava a resposta dada no chat (aceita Q12 ou ICH-Q12)
   perguntas descartar Q12
   perguntas listar [--todas] [--json]       as abertas deste projeto (--todas: inclusive respondidas)
-  perguntas novidades                       respostas dadas pela página ainda não lidas (e marca lidas)
+  perguntas novidades                       respostas dadas no Inari ainda não lidas (e marca lidas)
   perguntas contar                          quantas abertas em todos os projetos
   perguntas item nova "título" [--sessao local_…]
   perguntas item etapa F7 <${[...ETAPAS].join('|')}> [--pr N] [--sessao local_…] [--feito F] [--falta F]
@@ -43,7 +71,6 @@ const AJUDA = `perguntas — perguntas ao operador e itens do projeto
   perguntas ausente livres [--json]         as donas livres (sessões sem item vivo) e os itens que entregaram
   perguntas ausente resumo [--md] [--desde ISO --ate ISO]   o que aconteceu no período pendente (ou no informado)
   perguntas ausente entregue                marca o resumo pendente como entregue
-  perguntas pagina [--abrir | --subir] [--porta ${PORTA_PADRAO}]
 
 Ids: F7 ou ICH-F7, Q12 ou ICH-Q12. Com a sigla e sem --projeto, a sigla escolhe o projeto.
 Opção comum: --projeto <nome> (padrão: a pasta do repositório principal).`;
@@ -52,7 +79,7 @@ const OPCOES = {
   titulo: { type: 'string' }, caso: { type: 'string' }, 'se-nao': { type: 'string' },
   recomendacao: { type: 'string' }, item: { type: 'string' }, sessao: { type: 'string' },
   projeto: { type: 'string' }, todas: { type: 'boolean' }, json: { type: 'boolean' },
-  abrir: { type: 'boolean' }, subir: { type: 'boolean' }, porta: { type: 'string' }, pr: { type: 'string' },
+  pr: { type: 'string' },
   desfecho: { type: 'string' }, resultado: { type: 'string' }, medido: { type: 'string' },
   'nao-medido': { type: 'string' }, proximo: { type: 'string', multiple: true }, 'sessao-id': { type: 'string' },
   feito: { type: 'string' }, falta: { type: 'string' },
@@ -69,7 +96,7 @@ function marcarPapel(papel, sessaoId, projeto) {
   if (papel === 'nenhum') { rmSync(marcador, { force: true }); return 'papel removido'; }
   mkdirSync(pasta, { recursive: true });
   writeFileSync(marcador, `${papel}\n`);
-  // A sessão do app recebe as respostas da página cuja dona foi arquivada.
+  // A sessão do app recebe as respostas do Inari cuja dona foi arquivada.
   const doApp = estado.gravarOrquestradora(projeto, estado.sessaoDoAppAtual());
   return `papel: ${papel}${doApp ? '' : ' (fora do app: as respostas de donas arquivadas não terão para onde ir)'}`;
 }
@@ -108,7 +135,7 @@ function cmdSigla(args, v, projeto, out) {
   return 0;
 }
 
-/** A etapa entra no histórico só quando muda: é dele que o Painel tira o tempo de cada etapa (ICH-F39). */
+/** A etapa entra no histórico só quando muda: é dele que sai o tempo de cada etapa (ICH-F39). */
 function comHistorico(atual, etapa, agora = new Date()) {
   const historico = Array.isArray(atual?.historico) ? atual.historico : [];
   if (historico.at(-1)?.etapa === etapa || (!historico.length && atual?.etapa === etapa && etapa !== 'planejamento')) return historico;
@@ -199,6 +226,8 @@ function cmdPergunta(acao, args, v, projeto, out) {
     consumirDaCaixa();
     // A barra roda o `contar` a cada 30 s em toda sessão: é o vigia que entrega a resposta gravada no arquivo (ICH-F62).
     try { entregarRespostasPendentes(); } catch (e) { process.stderr.write(`entrega: ${e.message}\n`); }
+    try { gravarProcuradasDosItens(); } catch (e) { process.stderr.write(`procuradas: ${e.message}\n`); }
+    try { arquivarUmaVezPorDia(); } catch (e) { process.stderr.write(`arquivar: ${e.message}\n`); }
     const n = estado.projetos().reduce((s, pr) => s + estado.listar('perguntas', pr).filter((p) => p.estado === 'aberta').length, 0);
     out(String(n));
     return 0;
@@ -358,12 +387,6 @@ export async function main(argv, out = (s) => process.stdout.write(`${s}\n`)) {
   if (cmd === 'item') return cmdItem(args, v, projeto, out) ?? (out(AJUDA), 1);
   if (cmd === 'custo') return cmdCusto(args, v, projeto, out);
   if (cmd === 'ausente') return cmdAusente(args, v, projeto, out) ?? (out(AJUDA), 1);
-  if (cmd === 'pagina') {
-    const porta = Number(v.porta || PORTA_PADRAO);
-    if (v.abrir || v.subir) { out(await abrirPagina(porta, { navegador: Boolean(v.abrir) })); return 0; }
-    await servir(porta);
-    return 0;
-  }
   return cmdPergunta(cmd, args, v, projeto, out) ?? (out(AJUDA), 1);
 }
 

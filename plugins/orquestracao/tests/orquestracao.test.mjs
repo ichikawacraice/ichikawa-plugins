@@ -5,9 +5,7 @@ import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import * as estado from '../lib/estado.mjs';
 import { main } from '../lib/cli.mjs';
-import { dados, html, servir, criarServidor, abrirPagina, pastaDoServidorDoKit, PASTA_DO_KIT } from '../lib/pagina.mjs';
 import { destinoDaResposta, entregarResposta } from '../lib/respostas.mjs';
-import { createServer } from 'node:http';
 import { decidir as orquestradoraNaoEdita } from '../hooks/orquestradora-nao-edita.mjs';
 import { decidir as configProtegida } from '../hooks/config-protegida.mjs';
 import { decidir as segredoSai } from '../hooks/segredo-sai.mjs';
@@ -28,7 +26,7 @@ const rodar = (...args) => { saida = []; return main(args, (s) => saida.push(s))
 
 beforeEach(() => {
   process.env.ICHIKAWA_HOME = mkdtempSync(join(tmpdir(), 'ichikawa-'));
-  // A página confere o kit instalado: aponta para uma pasta vazia, longe do ~/.claude de verdade.
+  // Aponta para uma pasta vazia, longe do ~/.claude de verdade.
   process.env.CLAUDE_CONFIG_DIR = mkdtempSync(join(tmpdir(), 'claude-'));
   // Rodando dentro do app, o ambiente traz o id da sessão de quem roda os testes: nenhum teste herda esse id.
   delete process.env.CLAUDE_CODE_HOST_SESSION_ID;
@@ -108,7 +106,7 @@ test('item ver mostra a entrega e o PR mesmo de item já entregue, que o listar 
   await assert.rejects(rodar('item', 'ver', 'F9', '--projeto', 'p'), /não existe/);
 });
 
-test('novidades lista só as respostas da página e as marca lidas', async () => {
+test('novidades lista só as respostas dadas no Inari e as marca lidas', async () => {
   estado.criar('perguntas', 'p', { titulo: 'T', estado: 'respondida', resposta: 'sim', lida: false });
   await rodar('novidades', '--projeto', 'p');
   assert.match(saida[0], /Q1 · T → sim/);
@@ -167,282 +165,6 @@ test('com papel, o início cola a skill do papel inteira, também depois de comp
     assert.doesNotMatch(ctx, /^name: orquestradora/m, 'sem o frontmatter');
   }
   assert.doesNotMatch(contexto({ session_id: 'sessao-sem-papel', cwd: tmpdir() }), /Selo sempre/);
-});
-
-test('a página escapa o texto e separa perguntas, sessões e entregas', () => {
-  estado.criar('perguntas', 'p', { titulo: '<script>x</script>', estado: 'aberta', sessao: SESSAO_DO_APP, item: 'F1' });
-  estado.criar('itens', 'p', { titulo: 'vivo', etapa: 'execucao' });
-  estado.criar('itens', 'p', { titulo: 'feito', etapa: 'feito', entrega: { desfecho: 'entregue', resultado: 'ok', em: new Date().toISOString() } });
-  const h = html();
-  assert.ok(!h.includes('<script>x'));
-  assert.match(h, /&lt;script&gt;x/);
-  assert.doesNotMatch(h, /Abrir sessão|formaction="\/abrir"/);
-  assert.match(h, /id="h-sessoes">Sessões</);
-  assert.doesNotMatch(h, /Em andamento/);
-  assert.match(h, /selo-entregue/);
-});
-
-test('a página serve o céu e o planeta do rodapé que ele importa', async () => {
-  const servidor = await servir(0);
-  const porta = servidor.address().port;
-  try {
-    const url = `http://127.0.0.1:${porta}`;
-    const ceu = await (await fetch(`${url}/ceu.js`)).text();
-    assert.match(ceu, /from '\.\/planeta\.js'/);
-    const planeta = await fetch(`${url}/planeta.js`);
-    assert.equal(planeta.status, 200);
-    assert.match(planeta.headers.get('content-type'), /javascript/);
-    assert.match(await planeta.text(), /export function quadroPlaneta/);
-    assert.match(ceu, /from '\.\/ceu-dia\.js'/);
-    const dia = await fetch(`${url}/ceu-dia.js`);
-    assert.equal(dia.status, 200);
-    assert.match(dia.headers.get('content-type'), /javascript/);
-    assert.match(await dia.text(), /export function iniciarCeuDia/);
-  } finally {
-    servidor.close();
-  }
-});
-
-test('a página serve a fonte dos títulos embutida, como woff2 e sem charset', async () => {
-  const servidor = await servir(0);
-  const porta = servidor.address().port;
-  try {
-    const fonte = await fetch(`http://127.0.0.1:${porta}/fontes/geist-medium.woff2`);
-    assert.equal(fonte.status, 200);
-    assert.equal(fonte.headers.get('content-type'), 'font/woff2');
-    assert.equal(Buffer.from(await fonte.arrayBuffer()).subarray(0, 4).toString('latin1'), 'wOF2');
-  } finally {
-    servidor.close();
-  }
-});
-
-const topoDe = (h) => /<header class="topo">([\s\S]*?)<\/header>/.exec(h)[1];
-
-test('o topo mostra o nome da página, sem o selo e o resumo antigos, e a aba tem o mesmo nome', () => {
-  const h = html();
-  const topo = topoDe(h);
-  assert.match(topo, /<h1>Painel<\/h1>/);
-  assert.match(h, /<title>Painel<\/title>/);
-  for (const velho of [/selo-topo/, /Perguntas do kit/, /Kit de orquestração/, /class="subtitulo"/, /Tudo em dia/]) assert.doesNotMatch(h, velho);
-  assert.match(h, /<link rel="preload" href="\/fontes\/geist-medium\.woff2" as="font" type="font\/woff2" crossorigin>/);
-});
-
-test('os selos do topo trazem só o número, na cor do status, e dizem o que contam ao leitor de tela', () => {
-  estado.criar('perguntas', 'p', { titulo: 'A', estado: 'aberta' });
-  estado.criar('perguntas', 'p', { titulo: 'B', estado: 'aberta' });
-  estado.criar('itens', 'p', { titulo: 'vivo', etapa: 'execucao', sessao: 'local_1' });
-  estado.criar('itens', 'p', { titulo: 'na fila, sem dona: não conta (ICH-F52)', etapa: 'planejamento' });
-  estado.criar('itens', 'p', { titulo: 'feito', etapa: 'feito', entrega: { desfecho: 'entregue', resultado: 'ok', em: new Date().toISOString() } });
-  const topo = topoDe(html());
-  const selo = (classe) => new RegExp(`<li class="contagem contagem-${classe}"[^>]*><span aria-hidden="true">(\\d+)</span><span class="so-leitor">([^<]+)</span></li>`).exec(topo);
-  const [, nA, rotuloA] = selo('aguarda');
-  const [, nT, rotuloT] = selo('trabalhando');
-  const [, nE, rotuloE] = selo('entregou');
-  assert.deepEqual([nA, nT, nE], ['2', '1', '1']);
-  assert.equal(rotuloA, '2 perguntas esperando você');
-  assert.equal(rotuloT, '1 item em andamento');
-  assert.match(rotuloE, /^1 entregue nos últimos \d+ dias$/);
-});
-
-test('selo zerado continua no topo, apagado', () => {
-  assert.match(topoDe(html()), /contagem-aguarda zero/);
-});
-
-test('o topo avisa se o modo ausente está ligado ou desligado', () => {
-  assert.match(topoDe(html()), /class="aviso-ausente desligado"[^>]*>[\s\S]*Ausente desligado/);
-  writeFileSync(join(process.env.ICHIKAWA_HOME, 'ausente.json'), '{"ligado":true,"desde":"2026-11-13T21:15:00-03:00"}');
-  const topo = topoDe(html());
-  assert.match(topo, /class="aviso-ausente ligado"[^>]*>[\s\S]*Ausente ligado/);
-  assert.match(topo, /desde 13\/11\/2026, 21:15/);
-});
-
-test('o céu segue só o tema.json: escuro sem escolha (com ausente ligado ou não), claro quando gravado', () => {
-  assert.match(html(), /^<!doctype html><html lang="pt-BR" data-ceu="noite" data-tema-do-app="ligado" data-tema-do-painel="ligado" data-efeitos="poucos">/);
-  writeFileSync(join(process.env.ICHIKAWA_HOME, 'ausente.json'), '{"ligado":false}');
-  assert.match(html(), /data-ceu="noite"/, 'o ausente desligado não traz mais o dia');
-  writeFileSync(join(process.env.ICHIKAWA_HOME, 'tema.json'), 'não é json');
-  assert.match(html(), /data-ceu="noite"/);
-  estado.gravarTema('claro', 'teste');
-  assert.match(html(), /data-ceu="dia"/);
-  writeFileSync(join(process.env.ICHIKAWA_HOME, 'ausente.json'), '{"ligado":true}');
-  assert.match(html(), /data-ceu="dia"/, 'o ausente ligado não traz mais a noite');
-});
-
-test('tema.json: lê e grava o contrato; valor desconhecido não grava', () => {
-  assert.equal(estado.lerTema(), 'escuro');
-  estado.gravarTema('claro', 'painel', new Date(Date.UTC(2026, 10, 14, 0, 15)));
-  assert.deepEqual(JSON.parse(readFileSync(join(process.env.ICHIKAWA_HOME, 'tema.json'), 'utf8')), { tema: 'claro', em: '2026-11-14T00:15:00.000Z', por: 'painel' });
-  assert.equal(estado.lerTema(), 'claro');
-  assert.throws(() => estado.gravarTema('azul', 'painel'), /tema desconhecido/);
-  assert.equal(estado.lerTema(), 'claro');
-});
-
-test('o topo traz o botão de tema e a página serve o tema.js', async () => {
-  assert.match(topoDe(html()), /<button type="button" class="botao-tema" id="b-tema"[\s\S]*icone-sol[\s\S]*icone-lua/);
-  assert.match(html(), /import \{ ligarBotaoDeTema, ligarEfeitos, ligarGavetaDeTemas \} from '\/tema\.js'/);
-  const servidor = await servir(0);
-  const porta = servidor.address().port;
-  try {
-    const r = await fetch(`http://127.0.0.1:${porta}/tema.js`);
-    assert.equal(r.status, 200);
-    assert.match(await r.text(), /export function ligarBotaoDeTema/);
-  } finally {
-    servidor.close();
-  }
-});
-
-test('gaveta de temas: o botão fica no canto esquerdo do topo e abre a gaveta com as três chaves', () => {
-  assert.match(topoDe(html()), /^<button type="button" class="botao-tema botao-temas" id="b-temas" aria-haspopup="dialog" aria-controls="gaveta-temas"/, 'o primeiro do topo, antes do de claro/escuro');
-  const gaveta = /<dialog class="gaveta" id="gaveta-temas"[\s\S]*?<\/dialog>/.exec(html())?.[0] ?? '';
-  assert.deepEqual([...gaveta.matchAll(/data-chave="([\w-]+)"/g)].map((m) => m[1]), ['app', 'painel', 'os-dois']);
-  assert.match(gaveta, /Tema do Claude[\s\S]*Tema do painel[\s\S]*Os dois/);
-});
-
-test('tema do painel: desligado vai no <html> e POST /tema-do-painel grava só da própria origem', async () => {
-  assert.equal(estado.lerTemaDoPainel(), true, 'sem arquivo, ligado');
-  writeFileSync(join(process.env.ICHIKAWA_HOME, 'tema-do-painel.json'), 'não é json');
-  assert.equal(estado.lerTemaDoPainel(), true, 'ilegível, ligado');
-  const servidor = await servir(0);
-  const porta = servidor.address().port;
-  try {
-    const url = `http://127.0.0.1:${porta}`;
-    const enviar = (corpo, origin = url) => fetch(`${url}/tema-do-painel`, { method: 'POST', headers: { origin, 'content-type': 'application/x-www-form-urlencoded' }, body: corpo });
-    assert.equal((await enviar('ligado=false', 'http://evil.test')).status, 403);
-    assert.equal(estado.lerTemaDoPainel(), true);
-    assert.equal((await enviar('ligado=nao')).status, 400);
-    assert.equal((await enviar('ligado=false')).status, 204);
-    assert.equal(estado.lerTemaDoPainel(), false);
-    assert.equal(JSON.parse(readFileSync(join(process.env.ICHIKAWA_HOME, 'tema-do-painel.json'), 'utf8')).por, 'painel');
-    assert.match(await (await fetch(url)).text(), /data-tema-do-painel="desligado"/);
-    assert.equal((await enviar('ligado=true')).status, 204);
-    assert.equal(estado.lerTemaDoPainel(), true);
-  } finally {
-    servidor.close();
-  }
-});
-
-test('tema do app: POST /tema-do-app grava só da própria origem', async () => {
-  assert.equal(estado.lerTemaDoApp(), true, 'sem arquivo, ligado');
-  assert.match(html(), /data-tema-do-app="ligado"/);
-  const servidor = await servir(0);
-  const porta = servidor.address().port;
-  try {
-    const url = `http://127.0.0.1:${porta}`;
-    const enviar = (corpo, origin = url) => fetch(`${url}/tema-do-app`, { method: 'POST', headers: { origin, 'content-type': 'application/x-www-form-urlencoded' }, body: corpo });
-    assert.equal((await enviar('ligado=false', 'http://evil.test')).status, 403);
-    assert.equal(estado.lerTemaDoApp(), true);
-    assert.equal((await enviar('ligado=talvez')).status, 400);
-    assert.equal((await enviar('ligado=false')).status, 204);
-    assert.equal(estado.lerTemaDoApp(), false);
-    assert.equal(JSON.parse(readFileSync(join(process.env.ICHIKAWA_HOME, 'tema-do-app.json'), 'utf8')).por, 'painel');
-    assert.match(await (await fetch(url)).text(), /data-tema-do-app="desligado"/);
-    assert.equal((await enviar('ligado=true')).status, 204);
-    assert.equal(estado.lerTemaDoApp(), true);
-  } finally {
-    servidor.close();
-  }
-});
-
-test('POST /tema grava a escolha só da própria origem e só com claro ou escuro', async () => {
-  const servidor = await servir(0);
-  const porta = servidor.address().port;
-  try {
-    const url = `http://127.0.0.1:${porta}`;
-    const enviar = (corpo, origin = url) => fetch(`${url}/tema`, { method: 'POST', headers: { origin, 'content-type': 'application/x-www-form-urlencoded' }, body: corpo });
-    assert.equal((await enviar('tema=claro', 'http://evil.test')).status, 403);
-    assert.equal(estado.lerTema(), 'escuro');
-    assert.equal((await enviar('tema=azul')).status, 400);
-    assert.equal((await enviar('tema=claro')).status, 204);
-    assert.equal(estado.lerTema(), 'claro');
-    assert.equal(JSON.parse(readFileSync(join(process.env.ICHIKAWA_HOME, 'tema.json'), 'utf8')).por, 'painel');
-    assert.match(await (await fetch(url)).text(), /data-ceu="dia"/);
-    assert.equal((await enviar('tema=escuro')).status, 204);
-    assert.equal(estado.lerTema(), 'escuro');
-  } finally {
-    servidor.close();
-  }
-});
-
-test('a página só aceita POST da própria origem e grava o pedido de resposta', async () => {
-  estado.criar('perguntas', 'p', { titulo: 'T', estado: 'aberta', sessao: SESSAO_DO_APP });
-  const servidor = await servir(0);
-  const porta = servidor.address().port;
-  try {
-    const url = `http://127.0.0.1:${porta}`;
-    const corpo = 'projeto=p&id=Q1&resposta=pode';
-    const fora = await fetch(`${url}/responder`, { method: 'POST', headers: { origin: 'http://evil.test' }, body: corpo });
-    assert.equal(fora.status, 403);
-    const dentro = await fetch(`${url}/responder`, { method: 'POST', redirect: 'manual', headers: { origin: url, 'content-type': 'application/x-www-form-urlencoded' }, body: corpo });
-    assert.equal(dentro.status, 303);
-    const q = estado.ler('perguntas', 'p', 'Q1');
-    assert.equal(q.estado, 'respondida');
-    assert.equal(q.lida, false);
-    const pasta = join(process.env.ICHIKAWA_HOME, 'pedidos');
-    const pedido = JSON.parse(readFileSync(join(pasta, readdirSync(pasta)[0]), 'utf8'));
-    assert.equal(pedido.tipo, 'responder');
-    assert.equal(pedido.sessao, SESSAO_DO_APP);
-    // Depois de uma limpeza a sessão não lembra a pergunta: o texto diz que é dela e traz o título.
-    assert.match(pedido.texto, /^Q1 · pergunta aberta por esta sessão/);
-    assert.match(pedido.texto, /«T»/);
-    assert.match(pedido.texto, /: pode$/);
-  } finally {
-    servidor.close();
-  }
-});
-
-test('a página lista perguntas da mais antiga para a mais nova e os itens em ordem de F', () => {
-  const t = (min) => new Date(Date.UTC(2026, 10, 13, 12, min));
-  estado.criar('perguntas', 'p', { titulo: 'velha', estado: 'aberta' }, t(1));
-  estado.criar('perguntas', 'p', { titulo: 'nova', estado: 'aberta' }, t(9));
-  estado.criar('perguntas', 'p', { titulo: 'meio', estado: 'aberta' }, t(5));
-  for (let n = 1; n <= 11; n += 1) {
-    const entregue = n % 2 === 0;
-    estado.criar('itens', 'p', {
-      titulo: `i${n}`,
-      etapa: entregue ? 'feito' : 'execucao',
-      ...(entregue ? { entrega: { desfecho: 'entregue', resultado: 'ok', em: t(60 - n).toISOString() } } : {}),
-    }, t(60 - n));
-  }
-  const d = dados(t(120).getTime());
-  assert.deepEqual(d.perguntas.map(({ p }) => p.titulo), ['velha', 'meio', 'nova']);
-  assert.deepEqual(d.andamento.map(({ i }) => i.id), ['F1', 'F3', 'F5', 'F7', 'F9', 'F11']);
-  assert.deepEqual(d.entregas.map(({ i }) => i.id), ['F2', 'F4', 'F6', 'F8', 'F10']);
-});
-
-test('cada pergunta tem um botão só: vazio aceita a recomendação, com texto envia o texto (o "acao" de página velha não manda)', async () => {
-  estado.criar('perguntas', 'p', { titulo: 'A', estado: 'aberta' });
-  estado.criar('perguntas', 'p', { titulo: 'B', estado: 'aberta' });
-  estado.criar('perguntas', 'p', { titulo: 'C', estado: 'aberta' });
-  estado.criar('perguntas', 'p', { titulo: 'D', estado: 'aberta' });
-  const h = html();
-  assert.equal(h.match(/<button type="submit" class="primario botao-responder"/g)?.length, 4, 'um botão de responder por pergunta');
-  assert.doesNotMatch(h, /value="aceitar"|value="enviar"|>Enviar resposta</, 'sem o segundo botão');
-  assert.match(h, /data-vazio="Aceitar recomendação" data-cheio="Enviar resposta">Aceitar recomendação</);
-  assert.doesNotMatch(h, /<textarea[^>]*required/, 'o campo vazio pode ir: é o aceitar');
-  const servidor = await servir(0);
-  const porta = servidor.address().port;
-  try {
-    const url = `http://127.0.0.1:${porta}`;
-    const post = (corpo) => fetch(`${url}/responder`, { method: 'POST', redirect: 'manual', headers: { origin: url, 'content-type': 'application/x-www-form-urlencoded' }, body: corpo });
-    assert.equal((await post('projeto=p&id=Q1&resposta=')).status, 303);
-    assert.equal(estado.ler('perguntas', 'p', 'Q1').resposta, 'Sim, siga a recomendação.');
-    assert.equal((await post('projeto=p&id=Q2&resposta=%20%20')).status, 303);
-    assert.equal(estado.ler('perguntas', 'p', 'Q2').resposta, 'Sim, siga a recomendação.', 'só espaço é vazio');
-    assert.equal((await post('projeto=p&id=Q3&resposta=n%C3%A3o')).status, 303);
-    assert.equal(estado.ler('perguntas', 'p', 'Q3').resposta, 'não');
-    // A página aberta antes do release ainda manda acao=aceitar: o texto escrito vale mais que o botão.
-    assert.equal((await post('projeto=p&id=Q4&acao=aceitar&resposta=prefiro%20B')).status, 303);
-    assert.equal(estado.ler('perguntas', 'p', 'Q4').resposta, 'prefiro B');
-  } finally {
-    servidor.close();
-  }
-});
-
-test('a recomendação tem caixa própria, depois do caso e do "se ninguém decidir"', () => {
-  estado.criar('perguntas', 'p', { titulo: 'A', estado: 'aberta', caso: 'o caso', seNaoDecidir: 'fica parado', recomendacao: 'faça B' });
-  const h = html();
-  assert.match(h, /<dt>O caso<\/dt>[\s\S]*<dt>Se ninguém decidir<\/dt>[\s\S]*<\/dl><div class="recomendacao"><p class="recomendacao-rotulo">Recomendação<\/p><p class="recomendacao-texto">faça B<\/p><\/div>/);
-  assert.doesNotMatch(h, /<dt>Recomendação<\/dt>/);
 });
 
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
@@ -652,26 +374,6 @@ test('o CLI aceita F3 e IZA-F3; a sigla escolhe o projeto e não deixa mexer no 
   assert.deepEqual(saida, ['IZA-F1 · Login — execucao']);
 });
 
-test('a página separa Sessões por projeto e põe o projeto na linha do código em Perguntas e Entregues', () => {
-  const agora = new Date().toISOString();
-  estado.criar('itens', 'WiControl', { titulo: 'painel', etapa: 'execucao' });
-  estado.criar('itens', 'Izanagi', { titulo: 'login', etapa: 'execucao' });
-  estado.criar('itens', 'Izanagi', { titulo: 'busca', etapa: 'pr', pr: 9 });
-  estado.criar('itens', 'Izanagi', { titulo: 'feito', etapa: 'feito', entrega: { desfecho: 'entregue', resultado: 'ok', em: agora } });
-  estado.criar('perguntas', 'WiControl', { titulo: 'apagar?', estado: 'aberta', item: 'F1' });
-  const h = html();
-  const andamento = h.slice(h.indexOf('id="h-sessoes"'), h.indexOf('id="h-entregas"'));
-  const grupos = [...andamento.matchAll(/<h3 class="grupo">([^<]+)<\/h3>/g)].map((m) => m[1]);
-  assert.deepEqual(grupos, ['WiControl', 'Izanagi'], 'o projeto com sessão esperando você sobe');
-  assert.ok(andamento.indexOf('WIC-F1') < andamento.indexOf('Izanagi') && andamento.indexOf('Izanagi') < andamento.indexOf('IZA-F2'), 'os itens ficam sob o próprio projeto');
-  assert.doesNotMatch(andamento, /cartao-projeto/, 'sessões não repete o projeto no cartão');
-  const pergunta = /<li class="pergunta" id="[^"]+"><div class="cartao-cab"><span class="id">([^<]+)<\/span><span class="cartao-projeto">([^<]+)<\/span>/.exec(h);
-  assert.deepEqual([pergunta[1], pergunta[2]], ['WIC-Q1', 'WiControl']);
-  assert.match(h, /WIC-F1/);
-  const entregues = h.slice(h.indexOf('id="h-entregas"'));
-  assert.match(entregues, /<summary><div class="cartao-cab"><span class="id">IZA-F3<\/span><span class="cartao-projeto">Izanagi<\/span>/);
-});
-
 test('o início diz a sigla do projeto', () => {
   assert.match(contexto({ session_id: 'sessao-teste-3', cwd: join(tmpdir(), 'Izanagi') }), /Sigla do projeto: \*\*IZA\*\*/);
 });
@@ -680,52 +382,7 @@ const entregar = (projeto, titulo, em, extra = {}) => estado.criar('itens', proj
   titulo, etapa: 'feito', entrega: { desfecho: 'entregue', resultado: `r-${titulo}`, medido: 'm', naoMedido: 'n', proximos: ['p'], em: em.toISOString() }, ...extra,
 }, em);
 
-test('cada entrega abre e fecha: o resumo traz projeto, id, título e desfecho; o resto fica dentro', () => {
-  entregar('Izanagi', 'busca', new Date());
-  const h = html();
-  const entregues = h.slice(h.indexOf('id="h-entregas"'));
-  const cartao = /<details class="entrega" id="([^"]+)">(<summary>[\s\S]*?<\/summary>)([\s\S]*?)<\/details>/.exec(entregues);
-  assert.ok(cartao, 'a entrega é um <details> fechado');
-  const [, id, resumo, corpo] = cartao;
-  assert.equal(id, 'entrega-Izanagi-F1');
-  for (const t of ['Izanagi', 'IZA-F1', 'busca', 'selo-entregue']) assert.match(resumo, new RegExp(t));
-  assert.doesNotMatch(resumo, /r-busca/, 'o resultado fica dentro');
-  for (const t of ['O que mudou', 'r-busca', 'Medido', 'Sem medir', 'Próximos']) assert.match(corpo, new RegExp(t));
-  assert.match(h, /sessionStorage/, 'o recarregamento guarda os cartões abertos');
-});
-
-test('Entregues mostra as 10 mais recentes e guarda o resto em "Ver mais"', () => {
-  const t = (dia) => new Date(Date.UTC(2026, 10, dia, 12));
-  // F1 é a mais recente; F2…F12 vão ficando mais velhas.
-  entregar('p', 'nova', t(13));
-  for (let n = 2; n <= 12; n += 1) entregar('p', `e${n}`, t(13 - n));
-  const agora = t(14).getTime();
-  const d = dados(agora);
-  assert.equal(d.entregas.length, 10);
-  assert.deepEqual(d.entregas.map(({ i }) => i.id), ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10']);
-  assert.deepEqual(d.maisEntregas.map(({ i }) => i.id), ['F11', 'F12']);
-  const h = html(agora);
-  const entregues = h.slice(h.indexOf('id="h-entregas"'));
-  assert.match(entregues, /<details class="ver-mais"><summary>Ver mais \(2\)<\/summary>/);
-  const antes = entregues.slice(0, entregues.indexOf('ver-mais'));
-  assert.doesNotMatch(antes, /entrega-p-F11|entrega-p-F12/);
-});
-
-test('Entregues: os 10 primeiros e o "Ver mais" vêm da entrega mais recente para a mais antiga, não por F', () => {
-  const t = (dia) => new Date(Date.UTC(2026, 10, dia, 12));
-  // F1 é a mais antiga; F12 é a mais recente.
-  for (let n = 1; n <= 12; n += 1) entregar('p', `e${n}`, t(n));
-  const d = dados(t(14).getTime());
-  assert.deepEqual(d.entregas.map(({ i }) => i.id), ['F12', 'F11', 'F10', 'F9', 'F8', 'F7', 'F6', 'F5', 'F4', 'F3']);
-  assert.deepEqual(d.maisEntregas.map(({ i }) => i.id), ['F2', 'F1']);
-});
-
-test('sem mais de 10 entregas não há "Ver mais"', () => {
-  entregar('p', 'uma', new Date());
-  assert.doesNotMatch(html(), /class="ver-mais"/);
-});
-
-test('arquivar move a entrega que saiu da página para arquivo/, sem apagar e sem reusar o número', () => {
+test('arquivar move a entrega que saiu da lista de entregas para arquivo/, sem apagar e sem reusar o número', () => {
   const agora = Date.UTC(2026, 10, 13, 12);
   const dias = (n) => new Date(agora - n * 24 * 60 * 60 * 1000);
   entregar('p', 'velha', dias(31));
@@ -747,6 +404,27 @@ test('o número novo pula o maior arquivado', () => {
   assert.equal(estado.criar('itens', 'p', { titulo: 'x' }).id, 'F10');
 });
 
+test('contar grava as procuradas: dona do app que não está em sessoes-do-app.json (ICH-F52)', async () => {
+  const ID = 'local_00000000-0000-4000-8000-0000000000aa';
+  estado.criar('itens', 'p', { titulo: 'Sumida', etapa: 'execucao', sessao: ID });
+  estado.criar('itens', 'p', { titulo: 'Feita', etapa: 'feito', sessao: 'local_00000000-0000-4000-8000-0000000000bb' });
+  assert.equal(await rodar('contar'), 0);
+  assert.deepEqual(saida, ['0']);
+  assert.deepEqual(JSON.parse(readFileSync(join(process.env.ICHIKAWA_HOME, 'sessoes-procuradas.json'), 'utf8')).sessoes, [ID]);
+});
+
+test('contar arquiva uma vez por dia: sem marca arquiva e grava a marca; com a marca de 1 h atrás deixa', async () => {
+  const velha = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+  entregar('p', 'velha', velha);
+  assert.equal(await rodar('contar'), 0);
+  assert.deepEqual(readdirSync(estado.pastaDe('itens', 'p')), ['arquivo']);
+  assert.ok(Date.now() - Date.parse(JSON.parse(readFileSync(join(process.env.ICHIKAWA_HOME, 'arquivado-em.json'), 'utf8')).em) < 60_000);
+  writeFileSync(join(process.env.ICHIKAWA_HOME, 'arquivado-em.json'), JSON.stringify({ em: new Date(Date.now() - 3_600_000).toISOString() }));
+  entregar('p', 'outra velha', velha);
+  assert.equal(await rodar('contar'), 0);
+  assert.ok(readdirSync(estado.pastaDe('itens', 'p')).includes('F2.json'), 'a marca de 1 h atrás segura o arquivamento');
+});
+
 test('perguntas arquivar move de todos os projetos e diz o que moveu', async () => {
   const velha = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000);
   entregar('Izanagi', 'a', velha);
@@ -755,95 +433,6 @@ test('perguntas arquivar move de todos os projetos e diz o que moveu', async () 
   assert.deepEqual(saida, ['arquivados: IZA-F1, WIC-F1']);
   await rodar('arquivar');
   assert.deepEqual(saida, ['nada para arquivar']);
-});
-
-test('abrir a página arquiva no máximo uma vez por dia', async () => {
-  const velha = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000);
-  entregar('p', 'a', velha);
-  const servidor = criarServidor(0);
-  await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
-  const porta = servidor.address().port;
-  try {
-    await fetch(`http://127.0.0.1:${porta}/`);
-    assert.ok(readdirSync(join(estado.pastaDe('itens', 'p'), 'arquivo')).includes('F1.json'));
-    entregar('p', 'b', velha);
-    await fetch(`http://127.0.0.1:${porta}/`);
-    assert.ok(readdirSync(estado.pastaDe('itens', 'p')).includes('F2.json'), 'no mesmo dia não roda de novo');
-  } finally {
-    servidor.close();
-  }
-});
-
-// ICH-F18: o servidor da página de outra versão do kit é trocado pelo desta; o resto fica.
-const PASTA_VELHA = '/Users/x/.claude/plugins/cache/ichikawa-plugins/orquestracao/3084fc400022';
-const comandoDaPagina = (pasta) => `/usr/local/bin/node ${pasta}/lib/cli.mjs pagina --porta 4747`;
-
-async function servidorFalso(corpo) {
-  const s = createServer((req, res) => res.writeHead(200).end(corpo));
-  await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
-  return s;
-}
-
-/** Roda `abrirPagina` com um servidor falso na porta e devolve o que ele encerrou e se subiu outro. */
-async function abrirSobre(corpo, comando) {
-  const falso = await servidorFalso(corpo);
-  const porta = falso.address().port;
-  const r = { encerrados: [], subiu: false, avisos: [] };
-  let novo;
-  try {
-    await abrirPagina(porta, {
-      navegador: false, prazoMs: 1000, aviso: (t) => r.avisos.push(t),
-      processos: () => [{ pid: 4242, comando }],
-      encerrar: (pid) => { r.encerrados.push(pid); falso.close(); falso.closeAllConnections(); },
-      subir: (p) => { r.subiu = true; novo = servir(p); },
-    });
-  } finally {
-    falso.close();
-    (await novo)?.close();
-  }
-  return r;
-}
-
-test('/saude diz que é o kit e de que pasta', async () => {
-  const servidor = await servir(0);
-  const porta = servidor.address().port;
-  try {
-    assert.deepEqual(await (await fetch(`http://127.0.0.1:${porta}/saude`)).json(), { kit: 'orquestracao', pasta: PASTA_DO_KIT });
-  } finally {
-    servidor.close();
-  }
-});
-
-test('a linha de comando prova o servidor da página do kit, no cache ou no repositório', () => {
-  assert.equal(pastaDoServidorDoKit(comandoDaPagina(PASTA_VELHA)), PASTA_VELHA);
-  assert.equal(pastaDoServidorDoKit('node /repo/plugins/orquestracao/lib/cli.mjs pagina'), '/repo/plugins/orquestracao');
-  assert.equal(pastaDoServidorDoKit('python3 -m http.server 4747'), null);
-  assert.equal(pastaDoServidorDoKit('node /repo/plugins/orquestracao/lib/cli.mjs nova --titulo x'), null);
-  assert.equal(pastaDoServidorDoKit('node /outro/app/lib/cli.mjs pagina'), null);
-});
-
-test('servidor da mesma pasta fica como está', async () => {
-  const r = await abrirSobre(JSON.stringify({ kit: 'orquestracao', pasta: PASTA_DO_KIT }), comandoDaPagina(PASTA_DO_KIT));
-  assert.deepEqual(r, { encerrados: [], subiu: false, avisos: [] });
-});
-
-test('servidor de outra versão do kit é encerrado e o desta sobe', async () => {
-  const r = await abrirSobre(JSON.stringify({ kit: 'orquestracao', pasta: PASTA_VELHA }), comandoDaPagina(PASTA_VELHA));
-  assert.deepEqual(r.encerrados, [4242]);
-  assert.equal(r.subiu, true);
-});
-
-test('servidor antigo que só diz ok também é trocado, provado pela linha de comando', async () => {
-  const r = await abrirSobre('ok', comandoDaPagina(PASTA_VELHA));
-  assert.deepEqual(r.encerrados, [4242]);
-  assert.equal(r.subiu, true);
-});
-
-test('outro programa na porta nunca é encerrado', async () => {
-  const r = await abrirSobre('ok', 'python3 -m http.server 4747');
-  assert.deepEqual(r.encerrados, []);
-  assert.equal(r.subiu, false);
-  assert.match(r.avisos[0], /deixei como está/);
 });
 
 // O transcript do turno: o pedido, a resposta com o texto e, se houver, o comando de shell que a sessão rodou.
@@ -908,7 +497,7 @@ test('o fim de turno usa a last_assistant_message quando o transcript ainda não
   assert.match(saida.reason, /D2/);
 });
 
-test('toda caixa do app (wrap_up com ask) só passa com a pergunta na página', async () => {
+test('toda caixa do app (wrap_up com ask) só passa com a pergunta gravada', async () => {
   const cwd = projetoIzanagi();
   const caixa = (ask, extra = {}, comandos = []) => ({
     cwd, session_id: SESSAO_DO_APP, transcript_path: transcriptDoTurno('texto do turno', comandos),
@@ -919,7 +508,7 @@ test('toda caixa do app (wrap_up com ask) só passa com a pergunta na página', 
   assert.match(perguntaNaCaixa(caixa('IZA-Q1: tiro o superpowers?', { blocked: true })), /IZA-Q1/, 'id citado mas não gravado');
   await rodar('nova', '--projeto', 'izanagi', '--titulo', 'Job', '--caso', 'c', '--se-nao', 's', '--recomendacao', 'r');
   assert.equal(perguntaNaCaixa(caixa('IZA-Q1: tiro o superpowers?', { blocked: true })), null, 'id gravado');
-  assert.match(perguntaNaCaixa(caixa('Abro o PR?')), /perguntas nova/, 'sem blocked também espera o operador: vai à página');
+  assert.match(perguntaNaCaixa(caixa('Abro o PR?')), /perguntas nova/, 'sem blocked também espera o operador: vai ao Inari');
   assert.equal(perguntaNaCaixa(caixa(undefined, { blocked: true })), null, 'sem ask não há pergunta');
 });
 
@@ -940,7 +529,7 @@ test('perguntas nova grava como sessão quem pergunta; papel orquestradora grava
   assert.equal(estado.orquestradoraDe('p'), ORQUESTRADORA);
 });
 
-test('a resposta da página vai à dona aberta; dona arquivada, apagada ou ausente manda à orquestradora', () => {
+test('a resposta dada no Inari vai à dona aberta; dona arquivada, apagada ou ausente manda à orquestradora', () => {
   estado.gravarOrquestradora('p', ORQUESTRADORA);
   const p = { id: 'Q3', titulo: 'T', item: 'F2', sessao: SESSAO_DO_APP };
   const orq = { sessionId: ORQUESTRADORA };
@@ -951,7 +540,7 @@ test('a resposta da página vai à dona aberta; dona arquivada, apagada ou ausen
   assert.deepEqual(destinoDaResposta(p, 'p', app([], Date.now() - 10 * 60_000)), { sessao: SESSAO_DO_APP, dona: true, reserva: ORQUESTRADORA }, 'leitura velha: a dona, com a orquestradora de reserva');
   const pedido = entregarResposta(p, 'p', 'pode', app([orq]));
   assert.equal(pedido.sessao, ORQUESTRADORA);
-  assert.match(pedido.texto, /^PXX-Q3 · resposta do operador pela página à pergunta «T» \(item PXX-F2\)/);
+  assert.match(pedido.texto, /^PXX-Q3 · resposta do operador pelo Inari à pergunta «T» \(item PXX-F2\)/);
   assert.match(pedido.texto, /não está mais aberta: pode/);
 });
 
@@ -981,45 +570,6 @@ test('nenhum comando das skills cola `:` logo depois de `$VAR` (no zsh, `$SHA:r�
   assert.deepEqual(achados, [], 'escreva ${VAR}: no lugar de $VAR:');
 });
 
-test('efeitos: os três níveis vão no <html>, na gaveta, e POST /efeitos grava só da própria origem e só nível conhecido', async () => {
-  assert.equal(estado.lerEfeitos(), 'poucos', 'sem arquivo, poucos');
-  writeFileSync(join(process.env.ICHIKAWA_HOME, 'efeitos.json'), '{"efeitos":"tudo"}');
-  assert.equal(estado.lerEfeitos(), 'poucos', 'desconhecido, poucos');
-  assert.throws(() => estado.gravarEfeitos('tudo', 'painel'), /efeitos desconhecidos/);
-  assert.match(html(), /data-efeitos="poucos"/);
-  for (const nivel of ['nenhum', 'poucos', 'completo']) assert.match(html(), new RegExp(`name="efeitos" class="efeito-botao" value="${nivel}"`));
-  const servidor = await servir(0);
-  const porta = servidor.address().port;
-  try {
-    const url = `http://127.0.0.1:${porta}`;
-    const enviar = (corpo, origin = url) => fetch(`${url}/efeitos`, { method: 'POST', headers: { origin, 'content-type': 'application/x-www-form-urlencoded' }, body: corpo });
-    assert.equal((await enviar('efeitos=nenhum', 'http://evil.test')).status, 403);
-    assert.equal(estado.lerEfeitos(), 'poucos');
-    assert.equal((await enviar('efeitos=tudo')).status, 400);
-    assert.equal((await enviar('efeitos=nenhum')).status, 204);
-    assert.equal(estado.lerEfeitos(), 'nenhum');
-    assert.equal(JSON.parse(readFileSync(join(process.env.ICHIKAWA_HOME, 'efeitos.json'), 'utf8')).por, 'painel');
-    assert.match(await (await fetch(url)).text(), /data-efeitos="nenhum"/);
-    assert.equal((await enviar('efeitos=completo')).status, 204);
-    assert.equal(estado.lerEfeitos(), 'completo');
-  } finally {
-    servidor.close();
-  }
-});
-
-test('cartão mostra o custo do item quando há (ICH-F56)', () => {
-  const totais = { equivalente: 50_500_000, entrada: 0, escrita1h: 0, escrita5m: 0, leitura: 0, saida: 0, chamadas: 1873, compactacoes: 18, contextoMax: 267_000, porModelo: {} };
-  const vivo = estado.criar('itens', 'p', { titulo: 'vivo', etapa: 'execucao', sessao: 'local_1' });
-  const feito = estado.criar('itens', 'p', { titulo: 'feito', etapa: 'feito', entrega: { desfecho: 'entregue', resultado: 'ok', em: new Date().toISOString() } });
-  assert.doesNotMatch(html(Date.now()), /Custo:/);
-  for (const i of [vivo, feito]) estado.gravarJson(join(estado.pastaDe('custo', 'p'), `${i.id}.json`), { item: i.id, totais });
-  const h = html(Date.now());
-  const sessoes = h.slice(h.indexOf('id="h-sessoes"'), h.indexOf('id="h-entregas"'));
-  const entregas = h.slice(h.indexOf('id="h-entregas"'));
-  for (const parte of [sessoes, entregas]) {
-    assert.match(parte, /<p class="custo">Custo: 50,5 M tokens-equivalentes · 18 compactações · contexto máx\. 267k<\/p>/);
-  }
-});
 
 test('hooks.json registra os hooks novos', () => {
   const { hooks } = JSON.parse(readFileSync(new URL('../hooks/hooks.json', import.meta.url), 'utf8'));

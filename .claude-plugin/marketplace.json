@@ -7,7 +7,7 @@
     {
       "name": "orquestracao",
       "source": "./plugins/orquestracao",
-      "description": "A orquestradora abre uma sessão dona por item, as perguntas e as entregas ficam numa página local, e o processo (planejar, TDD, depurar, revisar, release develop→main) vem junto — sem fila de merge."
+      "description": "A orquestradora abre uma sessão dona por item, as perguntas ao operador vão para o app Inari, e o processo (planejar, TDD, depurar, revisar, release develop→main) vem junto — sem fila de merge."
     },
     {
       "name": "stack",
@@ -23,11 +23,6 @@
       "name": "design-wicomm",
       "source": "./plugins/design-wicomm",
       "description": "Design system dos apps React internos da Wicomm, com o tema da marca. Só para projetos internos."
-    },
-    {
-      "name": "contas",
-      "source": "./plugins/contas",
-      "description": "O painel de contas do Claude: ver o uso de cada conta e trocar de conta."
     }
   ]
 }

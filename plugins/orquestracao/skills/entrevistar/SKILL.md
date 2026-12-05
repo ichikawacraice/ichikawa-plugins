@@ -28,4 +28,4 @@ A entrevista acaba quando a fronteira está vazia: todo ramo visitado, nada deci
 - **Assumido, a confirmar** (com o motivo);
 - **Em aberto** que depende de fato ainda desconhecido.
 
-**Não aja sobre o plano** antes de o operador confirmar que o entendimento é comum. Confirmado, o desenho segue para `orquestracao:brainstorming` ou `orquestracao:planejar`. Se o operador estiver ausente, registre as perguntas abertas pela página (`perguntas nova`) em vez de esperar no chat.
+**Não aja sobre o plano** antes de o operador confirmar que o entendimento é comum. Confirmado, o desenho segue para `orquestracao:brainstorming` ou `orquestracao:planejar`. Se o operador estiver ausente, registre as perguntas abertas no Inari (`perguntas nova`) em vez de esperar no chat.

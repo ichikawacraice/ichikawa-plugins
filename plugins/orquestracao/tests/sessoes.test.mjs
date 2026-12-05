@@ -1,10 +1,9 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as estado from '../lib/estado.mjs';
-import { html } from '../lib/pagina.mjs';
 import { duracao, esteira, lerSessoesDoApp, projetoDaPasta, sessoesDaPagina, temposDasEtapas } from '../lib/sessoes.mjs';
 
 const AGORA = Date.UTC(2026, 10, 13, 18, 0);
@@ -167,7 +166,7 @@ test('temposDasEtapas soma a etapa que volta e conta a atual até agora; sem his
   assert.deepEqual([velho.semRegistro, velho.etapas.length, velho.totalMs], [true, 0, 30 * 60_000]);
 });
 
-test('a sessão leva o andamento e os tempos do item para a página', () => {
+test('a sessão leva o andamento e os tempos do item para o Inari', () => {
   const r = sessoesDaPagina({
     itens: [item('F1', 'execucao', 'local_1', { andamento: { feito: 'plano', falta: 'testes', em: ha(5) }, historico: [{ etapa: 'planejamento', em: ha(30) }, { etapa: 'execucao', em: ha(10) }], criadoEm: ha(30) })],
     perguntas: [], app: app([s('local_1', { rodando: true })]), projetos: ['kit'], agora: AGORA,
@@ -181,95 +180,4 @@ test('leitura do app velha: não decide parada nem rodando', () => {
   const r = sessoesDaPagina({ itens: [item('F1', 'execucao', 'local_sumiu'), item('F2', 'execucao', 'local_2')], perguntas: [], app: app([s('local_2', { rodando: true })], 10), projetos: ['kit'], agora: AGORA });
   assert.equal(r.fresca, false);
   assert.deepEqual(r.grupos[0].sessoes.map((x) => [x.estado, x.rodando]), [['trabalhando', false], ['trabalhando', false]]);
-});
-
-test('o cartão da sessão abre e fecha: feito, falta e o tempo de cada etapa só aparecem ao abrir (ICH-F39)', () => {
-  const agora = Date.now();
-  const antes = (min) => new Date(agora - min * 60_000).toISOString();
-  estado.criar('itens', 'kit', { titulo: 'Login', etapa: 'revisao', sessao: 'local_1', andamento: { feito: 'tela & testes', falta: 'PR', em: antes(2) }, historico: [{ etapa: 'planejamento', em: antes(70) }, { etapa: 'execucao', em: antes(60) }, { etapa: 'revisao', em: antes(5) }] });
-  estado.criar('itens', 'kit', { titulo: 'Velho', etapa: 'execucao', sessao: 'local_2' });
-  const h = html(agora);
-  const sec = h.slice(h.indexOf('id="h-sessoes"'), h.indexOf('id="h-entregas"'));
-  assert.match(sec, /<li class="sessao sessao-[\w-]+"><details class="sessao-detalhe" id="sessao-kit-F1"><summary>/);
-  const aberto = sec.slice(sec.indexOf('id="sessao-kit-F1"'), sec.indexOf('id="sessao-kit-F2"'));
-  const corpo = aberto.slice(aberto.indexOf('</summary>'));
-  assert.match(corpo, /<dt>Feito<\/dt><dd>tela &amp; testes<\/dd>/);
-  assert.match(corpo, /<dt>Falta<\/dt><dd>PR<\/dd>/);
-  assert.match(corpo, /<li><span class="tempo-etapa">planejamento<\/span><span class="tempo-valor">10 min<\/span><\/li>/);
-  assert.match(corpo, /<li><span class="tempo-etapa">execução<\/span><span class="tempo-valor">55 min<\/span><\/li>/);
-  assert.match(corpo, /<li class="tempo-agora"><span class="tempo-etapa">revisão<\/span><span class="tempo-valor">5 min, até agora<\/span><\/li>/);
-  assert.match(corpo, /Total: 1 h 10 min/);
-  const velho = sec.slice(sec.indexOf('id="sessao-kit-F2"'));
-  assert.match(velho, /Sem registro das etapas: o item é anterior ao registro\./);
-  assert.match(velho, /A dona ainda não contou o que fez/);
-  assert.match(h, /details\.entrega\[open\], details\.sessao-detalhe\[open\]/, 'o recarregamento reabre o cartão da sessão também');
-});
-
-test('a página mostra as sessões: marcador, esteira, pergunta com âncora, PR e o link do app; avisa sem status do app', () => {
-  const agora = Date.now();
-  estado.criar('itens', 'kit', { titulo: 'Login', etapa: 'execucao', sessao: 'local_1' });
-  estado.criar('perguntas', 'kit', { titulo: 'Apagar?', estado: 'aberta', item: 'F1' });
-  assert.match(html(agora), /sem o status do app/);
-  writeFileSync(join(process.env.ICHIKAWA_HOME, 'sessoes-do-app.json'), JSON.stringify({ lidoEm: new Date(agora - 30_000).toISOString(), sessoes: [
-    { sessionId: 'local_1', title: 'KIT-F1 · Login', cwd: '/p/kit/.claude/worktrees/w', isRunning: true, prNumber: 3, prState: 'OPEN', link: 'claude://claude.ai/epitaxy/local_1' },
-    { sessionId: 'local_orq', title: '🎛 orquestradora', cwd: '/p/kit', lastActivityAt: new Date(agora - 5 * 60_000).toISOString() },
-  ] }));
-  const h = html(agora);
-  const sec = h.slice(h.indexOf('id="h-sessoes"'), h.indexOf('id="h-entregas"'));
-  assert.match(sec, /status do app há 30 s/);
-  assert.match(sec, /marcador marcador-esperando girando/);
-  assert.match(sec, /selo-sessao-esperando">esperando você/);
-  assert.match(sec, /<li class="passo passo-agora" aria-current="step"><span class="so-leitor">agora: <\/span>execução<\/li>/);
-  assert.match(sec, /href="#pergunta-kit-Q1">KIT-Q1<\/a>/);
-  assert.match(h, /<li class="pergunta" id="pergunta-kit-Q1">/);
-  assert.match(sec, /PR #3 aberto · rodando agora<\/p>/);
-  assert.match(sec, /🎛 orquestradora<\/span><span class="quando">última atividade há 5 min/);
-  assert.match(h, /<span class="so-leitor">1 pergunta esperando você<\/span>/);
-  assert.match(h, /<span class="so-leitor">1 item em andamento<\/span>/);
-});
-
-test('sessão sem item rodando vira cartão como as ativas; no pontilhado ficam só as paradas', () => {
-  const agora = Date.now();
-  estado.criar('itens', 'kit', { titulo: 'Login', etapa: 'execucao', sessao: 'local_1' });
-  writeFileSync(join(process.env.ICHIKAWA_HOME, 'sessoes-do-app.json'), JSON.stringify({ lidoEm: new Date(agora - 30_000).toISOString(), sessoes: [
-    { sessionId: 'local_1', title: 'KIT-F1 · Login', cwd: '/p/kit', isRunning: true },
-    { sessionId: 'local_doc', title: 'Documentação do kit', cwd: '/p/kit', isRunning: true, link: 'claude://claude.ai/epitaxy/local_doc' },
-    { sessionId: 'local_orq', title: '🎛 orquestradora', cwd: '/p/kit', lastActivityAt: new Date(agora - 5 * 60_000).toISOString() },
-  ] }));
-  const h = html(agora);
-  const sec = h.slice(h.indexOf('id="h-sessoes"'), h.indexOf('id="h-entregas"'));
-  const pontilhado = sec.slice(sec.indexOf('class="sem-item"'));
-  assert.match(sec, /<li class="sessao sessao-trabalhando sessao-sem-item"><div class="cartao-cab"><span class="marcador marcador-trabalhando girando"[^>]*><svg viewBox="0 0 16 16"[^>]*><path d="M8 2a6 6 0 1 1-6 6"[^>]*\/><\/svg><\/span><span class="cartao-titulo">Documentação do kit<\/span><span class="selo selo-sessao-trabalhando">trabalhando<\/span><\/div>/);
-  assert.match(sec, /Documentação do kit[\s\S]*rodando agora<\/p>/);
-  assert.doesNotMatch(pontilhado, /Documentação do kit/);
-  assert.match(pontilhado, /Sessões paradas[\s\S]*🎛 orquestradora/);
-});
-
-test('a página: fila recolhida abaixo das sessões vivas, falta fechar com o motivo e o arquivo das procuradas (ICH-F52)', () => {
-  const agora = Date.now();
-  const casa = process.env.ICHIKAWA_HOME;
-  estado.criar('itens', 'kit', { titulo: 'Login', etapa: 'execucao', sessao: 'local_1' });
-  estado.criar('itens', 'kit', { titulo: 'Backlog <1>', etapa: 'planejamento' });
-  estado.criar('itens', 'kit', { titulo: 'Entregou', etapa: 'pr', sessao: 'local_3' });
-  estado.criar('itens', 'kit', { titulo: 'Sumida', etapa: 'execucao', sessao: 'local_00000000-0000-4000-8000-000000000004' });
-  writeFileSync(join(casa, 'sessoes-do-app.json'), JSON.stringify({ lidoEm: new Date(agora - 30_000).toISOString(), sessoes: [
-    { sessionId: 'local_1', title: 'KIT-F1 · Login', cwd: '/p/kit', isRunning: true },
-    { sessionId: 'local_3', title: 'KIT-F3 · Entregou', cwd: '/p/kit', isArchived: true, prNumber: 12, prState: 'MERGED' },
-  ] }));
-  const h = html(agora);
-  const sec = h.slice(h.indexOf('id="h-sessoes"'), h.indexOf('id="h-entregas"'));
-  assert.match(sec, /selo-sessao-falta-fechar">falta fechar</);
-  assert.match(sec, /A dona foi arquivada com o PR #12 mergeado, sem gravar a entrega/);
-  const fila = sec.slice(sec.indexOf('class="sem-item fila"'));
-  assert.ok(sec.indexOf('class="sem-item fila"') > sec.lastIndexOf('class="sessao '), 'a fila fica abaixo dos cartões');
-  assert.match(fila, /^class="sem-item fila"><details class="fila-detalhe" id="fila-kit"><summary>Na fila · sem dona \(1\)<\/summary>/);
-  assert.match(fila, /KIT-F2<\/span><span class="titulo-sem-item">Backlog &lt;1&gt;/);
-  assert.doesNotMatch(sec.slice(0, sec.indexOf('class="sem-item fila"')), /Backlog/);
-  assert.match(h, /<span class="so-leitor">2 itens em andamento<\/span>/, 'Login e Sumida; nem a fila nem o falta fechar');
-  const procuradas = JSON.parse(readFileSync(join(casa, 'sessoes-procuradas.json'), 'utf8'));
-  assert.deepEqual(procuradas.sessoes, ['local_00000000-0000-4000-8000-000000000004']);
-  assert.match(h, /details\.fila-detalhe\[open\]/, 'o recarregamento reabre a fila também');
-  const antes = statSync(join(casa, 'sessoes-procuradas.json')).mtimeMs;
-  html(agora + 1000);
-  assert.equal(statSync(join(casa, 'sessoes-procuradas.json')).mtimeMs, antes, 'sem mudança na lista, não regrava');
 });

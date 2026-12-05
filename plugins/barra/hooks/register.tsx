@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { ElementConstructor, EngineInterface, Register, SvgProps, ThemeSetArgs } from 'claude-code'
 
-import type { Ausente, Botao, Cache, Efeitos, EscolhaDeTema } from '../types'
+import type { Ausente, Botao, Cache, Efeitos, EscolhaDeTema, Vigia } from '../types'
 import {
   CACHE_TTL_MS,
   COMANDO_COM_URL_PRAZO_MS,
@@ -22,13 +22,17 @@ import {
   nivelDoCache,
   ordenarBotoes,
   pluginsLigados,
+  proximoEfeito,
   relogio,
+  ROTULO_DOS_EFEITOS,
   rotuloComSelo,
   segundosRestantes,
   TEMA_PADRAO,
   temaOposto,
   textoDoAusente,
   textoDoTema,
+  textoDoTemaDoApp,
+  textoDosEfeitos,
 } from './logica'
 import {
   CICLO_CINTILA,
@@ -60,7 +64,7 @@ import {
 } from './sessoes'
 
 // A barra acima do prompt: o relógio do cache de 1 h, o botão de tema, o botão de ausente e os botões que os outros plugins
-// declaram no `barra.json`. Só arquivos, os contadores declarados e, uma vez por minuto, a lista de sessões do app para a página.
+// declaram no `barra.json`. Só arquivos, os contadores declarados e, uma vez por minuto, a lista de sessões do app para a entrega das respostas.
 
 const SEM_CACHE: Cache = { expiraEm: null, segundos: null }
 export const cache = atom({ plugin: 'barra', key: 'cache' } as const, SEM_CACHE)
@@ -69,7 +73,9 @@ export const trocando = atom({ plugin: 'barra', key: 'trocando' } as const, fals
 export const temaEscolhido = atom({ plugin: 'barra', key: 'tema' } as const, TEMA_PADRAO as EscolhaDeTema)
 export const trocandoTema = atom({ plugin: 'barra', key: 'trocandoTema' } as const, false)
 export const temaDoApp = atom({ plugin: 'barra', key: 'temaDoApp' } as const, true)
+export const trocandoCeu = atom({ plugin: 'barra', key: 'trocandoCeu' } as const, false)
 export const efeitos = atom({ plugin: 'barra', key: 'efeitos' } as const, EFEITOS_PADRAO as Efeitos)
+export const trocandoEfeitos = atom({ plugin: 'barra', key: 'trocandoEfeitos' } as const, false)
 export const botoes = atom({ plugin: 'barra', key: 'botoes' } as const, [] as Botao[])
 export const selos = atom({ plugin: 'barra', key: 'selos' } as const, {} as Record<string, number | null>)
 /** O quadro da cintilação do terminal; `null` = parado (menos movimento pedido). */
@@ -89,8 +95,11 @@ let erroDasSessoes = ''
 let atendendo = false
 let geracaoAusente = 0
 let geracaoTema = 0
+let geracaoCeu = 0
+let geracaoEfeitos = 0
 let lendoTema = false
 let errosVistos = ''
+const errosDosVigias = new Map<string, string>()
 let semMovimento = false
 const PRAZO_DEFAULTS_MS = 3000
 
@@ -162,7 +171,7 @@ export async function alternarAusente($: EngineInterface): Promise<void> {
 
 // ---- tema ----
 
-/** A escolha gravada no `tema.json` (o mesmo que o Painel e o painel de cotas leem e gravam). */
+/** A escolha gravada no `tema.json` (a barra o grava e o relê). */
 async function lerEscolhaDeTema($: EngineInterface): Promise<void> {
   const geracao = geracaoTema
   let valor: EscolhaDeTema = TEMA_PADRAO
@@ -193,8 +202,9 @@ export async function alternarTema($: EngineInterface): Promise<void> {
 }
 
 // ---- tema do app: o céu atrás da conversa e a paleta, seguindo o botão de tema ----
+// O céu liga e desliga, e os efeitos trocam de nível, por botões da barra (cada um grava o seu arquivo).
 
-/** De quanto em quanto tempo o `tema.json` e o `tema-do-app.json` são relidos: a escolha feita numa página chega em até 2 s. */
+/** De quanto em quanto tempo o `tema.json` e o `tema-do-app.json` são relidos: a escolha feita por outra sessão chega em até 2 s. */
 export const TEMA_INTERVALO_MS = 2000
 
 /** As cenas que o hook do `Backdrop` desenha: uma por modo e nível de efeitos (`noite-do-kit-poucos`). */
@@ -248,26 +258,63 @@ async function aplicarTema($: EngineInterface): Promise<void> {
   }
 }
 
-/** O liga/desliga do tema do app fica nas páginas do kit (Painel e contas), que gravam o `tema-do-app.json`. */
+/** O liga/desliga do tema do app: o `tema-do-app.json`, gravado pelo botão do céu. */
 async function lerTemaDoAppGravado($: EngineInterface): Promise<void> {
+  const geracao = geracaoCeu
   let valor = true
   try {
     valor = lerTemaDoApp(await lerSeExiste($, `${await pastaIchikawa($)}/tema-do-app.json`))
   } catch (err) {
     logar($, `tema-do-app.json: ${mensagem(err)}`)
   }
-  await update($, temaDoApp, () => valor)
+  // Um clique durante a leitura vence: a leitura antiga não escreve por cima.
+  if (geracao === geracaoCeu && !(await read($, trocandoCeu))) await update($, temaDoApp, () => valor)
 }
 
-/** O nível de efeitos fica no Painel, que grava o `efeitos.json`. */
+/** O nível de efeitos: o `efeitos.json`, gravado pelo botão de efeitos. */
 async function lerEfeitosGravados($: EngineInterface): Promise<void> {
+  const geracao = geracaoEfeitos
   let valor: Efeitos = EFEITOS_PADRAO
   try {
     valor = lerEfeitos(await lerSeExiste($, `${await pastaIchikawa($)}/efeitos.json`))
   } catch (err) {
     logar($, `efeitos.json: ${mensagem(err)}`)
   }
-  if ((await read($, efeitos)) !== valor) await update($, efeitos, () => valor)
+  if (geracao === geracaoEfeitos && !(await read($, trocandoEfeitos)) && (await read($, efeitos)) !== valor) await update($, efeitos, () => valor)
+}
+
+export async function alternarTemaDoApp($: EngineInterface): Promise<void> {
+  if (await read($, trocandoCeu)) return
+  const novo = !(await read($, temaDoApp))
+  await update($, trocandoCeu, () => true)
+  geracaoCeu++
+  try {
+    await $.fs.write(`${await pastaIchikawa($)}/tema-do-app.json`, textoDoTemaDoApp(novo, await $.clock.now()))
+    await update($, temaDoApp, () => novo)
+    await aplicarTema($)
+  } catch (err) {
+    $.ui.toast(`Não consegui gravar o céu do app ${novo ? 'ligado' : 'desligado'} (${mensagem(err)}).`)
+  } finally {
+    geracaoCeu++
+    await update($, trocandoCeu, () => false)
+  }
+}
+
+export async function trocarEfeitos($: EngineInterface): Promise<void> {
+  if (await read($, trocandoEfeitos)) return
+  const novo = proximoEfeito(await read($, efeitos))
+  await update($, trocandoEfeitos, () => true)
+  geracaoEfeitos++
+  try {
+    await $.fs.write(`${await pastaIchikawa($)}/efeitos.json`, textoDosEfeitos(novo, await $.clock.now()))
+    await update($, efeitos, () => novo)
+    await aplicarTema($)
+  } catch (err) {
+    $.ui.toast(`Não consegui gravar os efeitos ${ROTULO_DOS_EFEITOS[novo]} (${mensagem(err)}).`)
+  } finally {
+    geracaoEfeitos++
+    await update($, trocandoEfeitos, () => false)
+  }
 }
 
 /** A leitura de 2 s: as escolhas gravadas e o tema do app que elas pedem. */
@@ -287,7 +334,7 @@ export async function lerTemas($: EngineInterface): Promise<void> {
 // ---- descoberta dos botões ----
 
 /** Os plugins instalados e ligados neste projeto e os botões dos `barra.json` deles. */
-export async function descobrir($: EngineInterface): Promise<{ botoes: Botao[]; erros: string[] }> {
+export async function descobrir($: EngineInterface): Promise<{ botoes: Botao[]; vigias: Vigia[]; erros: string[] }> {
   const erros: string[] = []
   let instalados: unknown = null
   try {
@@ -300,19 +347,21 @@ export async function descobrir($: EngineInterface): Promise<{ botoes: Botao[]; 
     FONTES_DE_SETTINGS.map(source => $.settings.read({ key: 'enabledPlugins', source }).catch(() => undefined)),
   )
   const achados: Botao[] = []
+  const vigias: Vigia[] = []
   for (const plugin of pluginsLigados(instalados, mesclarLigados(camadas), projeto)) {
     try {
       const texto = await lerSeExiste($, `${plugin.raiz}/barra.json`)
       if (texto === null) continue
       const lido = lerBarraJson(texto, plugin)
       achados.push(...lido.botoes)
+      vigias.push(...lido.vigias)
       erros.push(...lido.erros)
     } catch (err) {
       erros.push(`${plugin.id}: barra.json: ${mensagem(err)}`)
     }
   }
 
-  return { botoes: ordenarBotoes(achados), erros }
+  return { botoes: ordenarBotoes(achados), vigias, erros }
 }
 
 async function contar($: EngineInterface, b: Botao): Promise<number | null> {
@@ -324,7 +373,23 @@ async function contar($: EngineInterface, b: Botao): Promise<number | null> {
   }
 }
 
-/** A leitura de 30 s: o ausente, os botões e os contadores. Uma por vez. O tema tem a sua, de 2 s (`lerTemas`). */
+/** Roda um vigia: a saída é ignorada (o `perguntas contar` entrega as respostas do Inari ao rodar). Falha vai ao log uma vez por texto. */
+async function vigiar($: EngineInterface, v: Vigia): Promise<void> {
+  let erro = ''
+  try {
+    const r = await $.process.run(v.comando, { timeoutMs: CONTADOR_PRAZO_MS, env: { CLAUDE_PLUGIN_ROOT: v.raiz } })
+    if (r.exitCode !== 0) erro = `saída ${r.exitCode}: ${(r.stderr ?? '').trim().split('\n')[0] ?? ''}`.trimEnd()
+  } catch (err) {
+    erro = mensagem(err)
+  }
+  if (erro === '') errosDosVigias.delete(v.chave)
+  else if (errosDosVigias.get(v.chave) !== erro) {
+    errosDosVigias.set(v.chave, erro)
+    logar($, `vigia ${v.chave}: ${erro}`)
+  }
+}
+
+/** A leitura de 30 s: o ausente, os botões, os contadores e os vigias. Uma por vez. O tema tem a sua, de 2 s (`lerTemas`). */
 export async function ler($: EngineInterface): Promise<void> {
   if (lendo) return
   lendo = true
@@ -337,7 +402,10 @@ export async function ler($: EngineInterface): Promise<void> {
       errosVistos = juntos
       for (const e of achado.erros) logar($, e)
     }
-    const contados = await Promise.all(achado.botoes.map(async b => [b.chave, await contar($, b)] as const))
+    const [contados] = await Promise.all([
+      Promise.all(achado.botoes.map(async b => [b.chave, await contar($, b)] as const)),
+      Promise.all(achado.vigias.map(v => vigiar($, v))),
+    ])
     await update($, selos, () => Object.fromEntries(contados))
   } catch (err) {
     logar($, `leitura: ${mensagem(err)}`)
@@ -375,9 +443,9 @@ export async function clicar($: EngineInterface, b: Botao): Promise<void> {
   }
 }
 
-// ---- sessões para a página ----
-// Interface do mod, fora da conversa: nada entra no contexto do modelo. Só o app enxerga `list_sessions`; a página do kit
-// lê o arquivo que sai daqui.
+// ---- sessões do app ----
+// Interface do mod, fora da conversa: nada entra no contexto do modelo. Só o app enxerga `list_sessions`; o
+// `perguntas` lê o arquivo que sai daqui para saber se a sessão que perguntou ainda vive (entrega da resposta).
 
 type Resposta = { text?: string; isError?: boolean; deny?: string }
 
@@ -386,9 +454,9 @@ async function chamar($: EngineInterface, chamada: Record<string, unknown>): Pro
 }
 
 /**
- * Grava `sessoes-do-app.json`: a lista do app, a própria sessão (que a lista não traz) e as donas que a página procura
- * (`sessoes-procuradas.json`: arquivadas, que a lista não traz; `get_session` de cada uma, a recusa fica de fora). Pula quando outra sessão gravou há
- * menos de 50 s. Gravação atômica (escreve ao lado e renomeia). Falha não apaga o arquivo: a página mostra a idade.
+ * Grava `sessoes-do-app.json`: a lista do app, a própria sessão (que a lista não traz) e as donas procuradas
+ * (`sessoes-procuradas.json`: arquivadas, que a lista não traz; `get_session` de cada uma, a recusa fica de fora). Pula quando
+ * outra sessão gravou há menos de 50 s. Gravação atômica (escreve ao lado e renomeia). Falha não apaga o arquivo: quem lê vê a idade.
  */
 export async function gravarSessoes($: EngineInterface): Promise<void> {
   if (gravandoSessoes) return
@@ -522,6 +590,13 @@ export const register: Register = on => {
     const rotulo = (chave: string, t: string) => (Svg ? t : <Text key={chave} color={tema.texto}>{t}</Text>)
     const rotuloAusente = ROTULO_AUSENTE(a, mudando)
     // O botão de tema mostra só o ícone de para onde vai: o sol leva ao claro, a lua ao escuro.
+    const ceuLigado = await read($, temaDoApp)
+    const rotuloCeu = (await read($, trocandoCeu))
+      ? ICONES.gravando
+      : ceuLigado
+        ? `${ICONES.ceuLigado} Desligar céu`
+        : `${ICONES.ceuDesligado} Ligar céu`
+    const rotuloEfeitos = (await read($, trocandoEfeitos)) ? ICONES.gravando : `${ICONES.efeitos} Efeitos: ${ROTULO_DOS_EFEITOS[nivelDeEfeitos]}`
     const rotuloTema = (await read($, trocandoTema)) ? ICONES.gravando : escolha === 'claro' ? ICONES.paraEscuro : ICONES.paraClaro
     const rotulos = lista.map(b => rotuloDoBotao(b, s[b.chave]))
     const relogioDoCache =
@@ -540,6 +615,12 @@ export const register: Register = on => {
       <Button key="tema" variant={variante} onPress={() => void alternarTema($)}>
         {rotulo('r-tema', rotuloTema)}
       </Button>,
+      <Button key="ceu-do-app" variant={variante} onPress={() => void alternarTemaDoApp($)}>
+        {rotulo('r-ceu-do-app', rotuloCeu)}
+      </Button>,
+      <Button key="efeitos" variant={variante} onPress={() => void trocarEfeitos($)}>
+        {rotulo('r-efeitos', rotuloEfeitos)}
+      </Button>,
       <Button key="ausente" variant={variante} onPress={() => void alternarAusente($)}>
         {rotulo('r-ausente', rotuloAusente)}
       </Button>,
@@ -554,7 +635,7 @@ export const register: Register = on => {
     // ponta direita e 50 px de céu antes dos botões, e os botões encostados à direita. Sem `overflow`/`flexWrap`: com
     // eles o app deixava de pintar a cena.
     if (Svg) {
-      const largura = larguraDaCena(e.props.bodyColumns, texto, [rotuloTema, rotuloAusente, ...rotulos])
+      const largura = larguraDaCena(e.props.bodyColumns, texto, [rotuloTema, rotuloCeu, rotuloEfeitos, rotuloAusente, ...rotulos])
 
       return (
         <Box key={`barra-${modo}`} flexDirection="row" alignItems="center" columnGap={1} paddingX={1} paddingY="xs" backgroundColor={tema.fundo}>

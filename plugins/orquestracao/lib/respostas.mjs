@@ -1,4 +1,4 @@
-// Entrega da resposta do operador à sessão certa: o pedido que o mod da barra executa. Quem chama é o botão do Painel,
+// Entrega da resposta do operador à sessão certa: o pedido que o mod da barra executa. Quem chama é o Inari,
 // a caixa do Inari e o vigia (`entregarRespostasPendentes`), que pega a resposta que o Inari gravou direto no arquivo da pergunta.
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -41,12 +41,12 @@ export function destinoDaResposta(p, projeto, app, agora = Date.now()) {
   return orquestradora ? { sessao: orquestradora, dona: dona === orquestradora, reserva: null } : null;
 }
 
-const textoParaADona = (p, resposta) => `${p.id} · pergunta aberta por esta sessão («${p.titulo}»), resposta do operador pela página: ${resposta}`;
+const textoParaADona = (p, resposta) => `${p.id} · pergunta aberta por esta sessão («${p.titulo}»), resposta do operador pelo Inari: ${resposta}`;
 
 function textoParaAOrquestradora(p, projeto, resposta) {
   const de = p.sessao ? `pela sessão ${p.sessao}, que não está mais aberta` : 'sem sessão gravada';
   const item = p.item ? ` (item ${estado.rotulo(projeto, p.item)})` : '';
-  return `${estado.rotulo(projeto, p.id)} · resposta do operador pela página à pergunta «${p.titulo}»${item}, aberta ${de}: ${resposta}\n`
+  return `${estado.rotulo(projeto, p.id)} · resposta do operador pelo Inari à pergunta «${p.titulo}»${item}, aberta ${de}: ${resposta}\n`
     + 'A dona não vai receber: aja com essa decisão (retome o item com outra dona, ou siga você) ou diga ao operador que não há o que fazer. Depois, `perguntas novidades` para marcá-la lida.';
 }
 
@@ -87,7 +87,7 @@ function limparMarcas(agora) {
 }
 
 /**
- * Entrega a resposta gravada no arquivo da pergunta por quem for (Painel, Inari) (`respondida`, `lida: false`, dentro da janela).
+ * Entrega a resposta gravada no arquivo da pergunta por quem for (o Inari) (`respondida`, `lida: false`, dentro da janela).
  * Nunca grava a pergunta: o Inari a grava por temp+rename e uma regravação nossa poderia apagar a resposta dele.
  * A marca (`wx`) vem antes do pedido: dois programas na mesma volta entregam no máximo uma vez.
  * Devolve os rótulos entregues.

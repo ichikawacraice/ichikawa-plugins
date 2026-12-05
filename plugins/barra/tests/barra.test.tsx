@@ -32,7 +32,7 @@ const INSTALADOS_JSON = JSON.stringify({
   version: 2,
   plugins: {
     'orquestracao@ichikawa': [{ scope: 'user', installPath: ORQ, version: '1.0.0' }],
-    'contas@ichikawa': [{ scope: 'project', projectPath: PROJETO, installPath: CONTAS, version: '1.0.0' }],
+    'extra@ichikawa': [{ scope: 'project', projectPath: PROJETO, installPath: CONTAS, version: '1.0.0' }],
   },
 })
 
@@ -43,7 +43,7 @@ function motor(on: On, opc: Opcoes = {}) {
     [`${CONTAS}/barra.json`]: BARRA_JSON_CONTAS,
     ...opc.arquivos,
   }))
-  const settings = opc.settings ?? { user: { enabledPlugins: { 'orquestracao@ichikawa': true } }, project: { enabledPlugins: { 'contas@ichikawa': true } } }
+  const settings = opc.settings ?? { user: { enabledPlugins: { 'orquestracao@ichikawa': true } }, project: { enabledPlugins: { 'extra@ichikawa': true } } }
   const relogio = mock.clock(on, { now: AGORA })
   mock.env(on, { HOME, CLAUDE_CODE_HOST_SESSION_ID: EU, ...opc.env })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -130,7 +130,7 @@ async function iniciar($: Parameters<TestBody>[0], on: On, opc: Opcoes = {}) {
 const BARRA = {
   plugin: 'barra',
   component: 'AbovePrompt',
-  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 20 }, view: {} },
+  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: 140, scroll: { offset: 0, bodyRows: 20 }, view: {} },
 } as const
 const SUPERFICIES = ['terminal', 'desktop'] as const
 const montar = ($: Parameters<TestBody>[0], surface: (typeof SUPERFICIES)[number], props: Record<string, unknown> = {}) =>
@@ -191,7 +191,7 @@ test('botões: plugin desligado numa fonte de maior precedência não aparece', 
   await iniciar($, on, {
     settings: {
       user: { enabledPlugins: { 'orquestracao@ichikawa': true } },
-      project: { enabledPlugins: { 'contas@ichikawa': true } },
+      project: { enabledPlugins: { 'extra@ichikawa': true } },
       local: { enabledPlugins: { 'orquestracao@ichikawa': false } },
     },
   })
@@ -223,17 +223,17 @@ test('botões: o clique roda o comando desacoplado, com a raiz trocada', async (
 })
 
 const BARRA_JSON_COM_URL = JSON.stringify({
-  botoes: [{ id: 'perguntas', rotulo: 'Perguntas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'pagina', '--subir'], url: 'http://127.0.0.1:4747', ordem: 20 }],
+  botoes: [{ id: 'perguntas', rotulo: 'Perguntas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'servir'], url: 'http://127.0.0.1:4800', ordem: 20 }],
 })
 
 test('botões: com url, espera o comando subir a página e abre no navegador do app', async ($, on) => {
   const m = await iniciar($, on, { arquivos: { [`${ORQ}/barra.json`]: BARRA_JSON_COM_URL } })
   const ui = await montar($, 'desktop')
   await ui.press({ key: 'orquestracao@ichikawa/perguntas' })
-  expect(m.rodadas).toContainEqual(['node', `${ORQ}/lib/cli.mjs`, 'pagina', '--subir'])
+  expect(m.rodadas).toContainEqual(['node', `${ORQ}/lib/cli.mjs`, 'servir'])
   expect(m.rodadas.find(a => a[0] === '/bin/sh')).toBeUndefined()
   const navegador = m.chamadas.find(c => c.tool === 'mcp__Claude_Browser__preview_start')
-  expect(navegador?.url).toBe('http://127.0.0.1:4747')
+  expect(navegador?.url).toBe('http://127.0.0.1:4800')
   expect(m.rodadas.find(a => a[0] === 'open')).toBeUndefined()
   expect(m.toasts).toEqual([])
   await ui.unmount()
@@ -249,7 +249,7 @@ test('botões: com url e sem o navegador do app (terminal), abre no navegador do
   })
   const ui = await montar($, 'terminal')
   await ui.press({ key: 'orquestracao@ichikawa/perguntas' })
-  expect(m.rodadas).toContainEqual(['open', 'http://127.0.0.1:4747'])
+  expect(m.rodadas).toContainEqual(['open', 'http://127.0.0.1:4800'])
   expect(m.toasts).toEqual([])
   await ui.unmount()
 })
@@ -257,7 +257,7 @@ test('botões: com url e sem o navegador do app (terminal), abre no navegador do
 test('botões: com url, comando que falha não abre navegador e avisa', async ($, on) => {
   const m = await iniciar($, on, {
     arquivos: { [`${ORQ}/barra.json`]: BARRA_JSON_COM_URL },
-    contador: argv => (argv.includes('--subir') ? { exitCode: 1, stderr: 'porta ocupada' } : { exitCode: 0, stdout: '3' }),
+    contador: argv => (argv.includes('servir') ? { exitCode: 1, stderr: 'porta ocupada' } : { exitCode: 0, stdout: '3' }),
   })
   const ui = await montar($, 'desktop')
   await ui.press({ key: 'orquestracao@ichikawa/perguntas' })
@@ -370,7 +370,7 @@ test('pedidos: a resposta nova vai pela barra da dona, como prompt; a de outra s
   await m.relogio.advance(40_000)
   const envio = m.chamadas.find(c => c.tool === 'mcp__ccd_session_mgmt__send_message')
   expect(envio?.session_id, 'depois do prazo, entra como reserva').toBe('local_outra')
-  expect(String(envio?.message)).toMatch(/^\[Resposta do operador pela página de perguntas.*não responda a ele\.\]/)
+  expect(String(envio?.message)).toMatch(/^\[Resposta do operador pelo Inari.*não responda a ele\.\]/)
 })
 
 test('pedidos: a orquestradora da reserva entra antes de qualquer outra e recebe como prompt se a dona sumiu', async ($, on) => {
@@ -651,10 +651,9 @@ test('tema do app: ligado por padrão no escuro — a noite ao abrir, o dia no c
   await ui.unmount()
 })
 
-test('tema do app: a barra não tem o botão; desligado por uma página, limpa em 2 s; religado, volta', async ($, on) => {
+test('tema do app: desligado por uma página, limpa em 2 s; religado, volta', async ($, on) => {
   const m = await iniciar($, on)
   const ui = await montar($, 'desktop')
-  expect(await ui.find({ key: 'tema-do-app' }), 'o liga/desliga fica nas páginas').toBeUndefined()
   expect(await ui.find({ type: 'Svg' }), 'a cena da barra segue').toBeDefined()
   m.arquivos.set(`${ICH}/tema-do-app.json`, '{"ligado": false, "por": "painel"}')
   await m.relogio.advance(2_000)
@@ -666,6 +665,106 @@ test('tema do app: a barra não tem o botão; desligado por uma página, limpa e
   await m.relogio.advance(2_000)
   expect(m.temas).toEqual(['noite-do-kit-poucos', 'limpo', 'dia-do-kit-poucos'])
   await ui.unmount()
+})
+
+test('céu do app: o botão desliga e liga, grava o contrato, e a leitura de 2 s não desfaz o clique', async ($, on) => {
+  const m = await iniciar($, on)
+  const ui = await montar($, 'desktop')
+  expect(await textos(ui)).toMatch(/◐ Desligar céu/)
+  await ui.press({ key: 'ceu-do-app' })
+  await m.relogio.settle()
+  expect(JSON.parse(m.arquivos.get(`${ICH}/tema-do-app.json`) as string)).toEqual({ ligado: false, em: '2026-11-13T21:15:00-03:00', por: 'barra' })
+  expect(m.temas).toEqual(['noite-do-kit-poucos', 'limpo'])
+  expect(await textos(ui)).toMatch(/◑ Ligar céu/)
+  await m.relogio.advance(2_000)
+  expect(await textos(ui), 'a leitura relê o que o clique gravou').toMatch(/◑ Ligar céu/)
+  await ui.press({ key: 'ceu-do-app' })
+  await m.relogio.settle()
+  expect(JSON.parse(m.arquivos.get(`${ICH}/tema-do-app.json`) as string).ligado).toBe(true)
+  expect(m.temas).toEqual(['noite-do-kit-poucos', 'limpo', 'noite-do-kit-poucos'])
+  expect(await textos(ui)).toMatch(/◐ Desligar céu/)
+  await ui.unmount()
+})
+
+test('efeitos: o botão cicla poucos, completo, nenhum e poucos, grava o contrato e troca a cena', async ($, on) => {
+  const m = await iniciar($, on)
+  const ui = await montar($, 'desktop')
+  expect(await textos(ui)).toMatch(/✺ Efeitos: poucos/)
+  await ui.press({ key: 'efeitos' })
+  await m.relogio.settle()
+  expect(JSON.parse(m.arquivos.get(`${ICH}/efeitos.json`) as string)).toEqual({ efeitos: 'completo', em: '2026-11-13T21:15:00-03:00', por: 'barra' })
+  expect(m.temas.at(-1)).toMatch(/-completo$/)
+  expect(await textos(ui)).toMatch(/✺ Efeitos: completo/)
+  await ui.press({ key: 'efeitos' })
+  await m.relogio.settle()
+  expect(m.temas.at(-1)).toMatch(/-nenhum$/)
+  expect(await textos(ui)).toMatch(/✺ Efeitos: mínimo/)
+  await ui.press({ key: 'efeitos' })
+  await m.relogio.settle()
+  expect(m.temas.at(-1)).toMatch(/-poucos$/)
+  await ui.unmount()
+})
+
+test('botões fixos: tema, céu do app, efeitos e ausente, nessa ordem, antes dos de plugin', async ($, on) => {
+  await iniciar($, on)
+  for (const surface of SUPERFICIES) {
+    const ui = await montar($, surface)
+    const t = await textos(ui)
+    const ordem = ['☀', '◐ Desligar céu', '✺ Efeitos: poucos', 'Ficar ausente', 'Contas'].map(x => t.indexOf(x))
+    expect(ordem.every(n => n >= 0), t).toBe(true)
+    expect([...ordem].sort((a, b) => a - b)).toEqual(ordem)
+    await ui.unmount()
+  }
+})
+
+test('vigias: a leitura de 30 s roda o comando de cada vigia com a raiz no env; o que falha não derruba a leitura', async ($, on) => {
+  const barra = JSON.stringify({
+    botoes: [{ id: 'perguntas', rotulo: 'Perguntas', comando: ['true'], ordem: 20 }],
+    vigias: [
+      { id: 'respostas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'contar'] },
+      { id: 'quebrado', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/quebra.mjs'] },
+    ],
+  })
+  const m = await iniciar($, on, {
+    arquivos: { [`${ORQ}/barra.json`]: barra },
+    contador: argv => (argv[1] === `${ORQ}/lib/quebra.mjs` ? 'trava' : { exitCode: 0, stdout: '3\n' }),
+  })
+  const rodou = (arq: string) => m.rodadas.filter(a => a[0] === 'node' && a[1] === `${ORQ}/lib/${arq}`).length
+  expect(rodou('cli.mjs')).toBe(1)
+  expect(rodou('quebra.mjs')).toBe(1)
+  const ui = await montar($, 'terminal')
+  expect(await textos(ui), 'o botão segue na barra').toMatch(/Perguntas/)
+  await ui.unmount()
+  await m.relogio.advance(30_000)
+  expect(rodou('cli.mjs'), 'de novo a cada 30 s').toBe(2)
+})
+
+test('vigias: barra.json só com vigias (sem botões) vale, e o vigia não vira botão', async ($, on) => {
+  const barra = JSON.stringify({ vigias: [{ id: 'respostas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'contar'] }] })
+  const m = await iniciar($, on, { arquivos: { [`${ORQ}/barra.json`]: barra } })
+  expect(m.rodadas.some(a => a[1] === `${ORQ}/lib/cli.mjs` && a[2] === 'contar')).toBe(true)
+  const ui = await montar($, 'desktop')
+  expect(await textos(ui)).not.toMatch(/respostas/i)
+  await ui.unmount()
+})
+
+test('vigias: o que sai com erro deixa uma linha no log, uma vez por texto, e esquece ao voltar a dar certo', async ($, on) => {
+  const barra = JSON.stringify({ vigias: [{ id: 'respostas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'contar'] }] })
+  let falha = true
+  const m = await iniciar($, on, {
+    arquivos: { [`${ORQ}/barra.json`]: barra },
+    contador: argv => (argv[1] === `${ORQ}/lib/cli.mjs` && falha ? { exitCode: 1, stderr: 'x\nresto' } : { exitCode: 0, stdout: '3\n' }),
+  })
+  const linhas = () => m.logs.filter(l => /vigia .*respostas/.test(l))
+  expect(linhas()).toHaveLength(1)
+  expect(linhas()[0]).toMatch(/respostas: saída 1: x"/)
+  await m.relogio.advance(30_000)
+  expect(linhas(), 'o mesmo texto não repete').toHaveLength(1)
+  falha = false
+  await m.relogio.advance(30_000)
+  falha = true
+  await m.relogio.advance(30_000)
+  expect(linhas(), 'voltou a dar certo e falhou de novo: loga outra vez').toHaveLength(2)
 })
 
 test('tema do app: desligado no arquivo, abre sem aplicar nem limpar; ligado por outra sessão, aplica em 2 s', async ($, on) => {

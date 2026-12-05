@@ -1,20 +1,16 @@
 # ichikawa-plugins
 
-**A team of Claude Code sessions working for you, with a proper engineering process and a dashboard where all you do is decide.**
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ichikawacraice) [![Pix](https://img.shields.io/badge/Pix-QR%20code-32bcad?logo=pix&logoColor=white)](#support-the-project)
 
-Works best with **[Inari](https://github.com/ichikawacraice/inari)**: a macOS app that shows Claude Code (and Codex) alerts, questions and permission requests in an island at the top of the screen.
+**A team of Claude Code sessions working for you, with a proper engineering process and a question queue where all you do is decide.**
 
-You ask once. The **orchestrator** splits the request into items and opens an **owner session** for each one. Each owner plans, executes in waves with up to 4 executors at the same time, checks against the real test output, opens the PR and merges it. A reviewer only steps in where there is risk. Whatever needs you becomes a complete question on a **local dashboard**: the case, what happens if you don't decide, and the recommendation. You answer with one click. At the end, the release takes `develop` to `main`.
+Works best with **[Inari](https://github.com/ichikawacraice/inari)**: a macOS app that shows Claude Code (and Codex) alerts, questions and permission requests in an island at the top of the screen. Inari is also where the kit's questions are answered (the **Perguntas** tab), where the sessions panel lives and where the app accounts are managed. Without it, the kit still records every question (`perguntas listar`) and you can answer in the chat.
 
-It also ships the stack standards (React, TypeScript, Next, Postgres, Google Cloud), a bar above the prompt with the cache clock and the kit's buttons, and a dashboard to switch app accounts without signing out.
+You ask once. The **orchestrator** splits the request into items and opens an **owner session** for each one. Each owner plans, executes in waves with up to 4 executors at the same time, checks against the real test output, opens the PR and merges it. A reviewer only steps in where there is risk. Whatever needs you becomes a complete question in **Inari**: the case, what happens if you don't decide, and the recommendation. You answer with one click. At the end, the release takes `develop` to `main`.
 
-> The skills, pages and messages of the kit are written in Brazilian Portuguese. UI labels and phrases quoted below appear as they are on screen, with the English meaning next to them.
+It also ships the stack standards (React, TypeScript, Next, Postgres, Google Cloud), and a bar above the prompt with the cache clock and the kit's buttons.
 
-<p align="center">
-  <img src="docs/imagens/painel-noite.jpg" alt="The dashboard on a phone, night theme: the Sessões (Sessions) section with six sessions from two projects, each with a code, a status badge, a title and the planning → execution → review → PR → delivered track; one waiting for you, one in review, one with an open PR, one planning and two stopped" width="300">
-  <img src="docs/imagens/painel-dia.jpg" alt="The same Sessões (Sessions) section of the dashboard on a phone, day theme, with a blue sky and clouds" width="300">
-</p>
-<p align="center"><sub>Each project's sessions on the dashboard (<em>Painel</em>): who is planning, executing, in review or has an open PR, who is waiting for you and who is stopped. The dashboard (<code>http://127.0.0.1:4747</code>) in both skies, night and day; the ☀/☾ button switches the sky, and the choice also applies to the bar and the accounts dashboard; the drawer in the left corner turns the Claude theme and the dashboard theme on and off. Sample data.</sub></p>
+> The skills and messages of the kit are written in Brazilian Portuguese. UI labels and phrases quoted below appear as they are on screen, with the English meaning next to them.
 
 ---
 
@@ -22,11 +18,10 @@ It also ships the stack standards (React, TypeScript, Next, Postgres, Google Clo
 
 - [How the kit works](#how-the-kit-works)
 - [The plugins](#the-plugins)
-- [`orquestracao`: the orchestrator, the owners and the dashboard](#orquestracao)
+- [`orquestracao`: the orchestrator and the owners](#orquestracao)
 - [`stack`: the stack standards and reviewers](#stack)
 - [`barra`: the bar above the prompt](#barra)
 - [`design-wicomm`: Wicomm's internal design system](#design-wicomm)
-- [`contas`: several app accounts without signing out](#contas)
 - [Install and update](#install-and-update)
 - [Recommended third-party plugins](#recommended-third-party-plugins)
 - [Developing the kit](#developing-the-kit)
@@ -41,8 +36,8 @@ It also ships the stack standards (React, TypeScript, Next, Postgres, Google Clo
                      ▲     │                                     │
                      │     └── relays what is yours to decide    ├─ plans      docs/planos/AAAA-MM-DD-slug.md
                      │                                           ├─ executes   in waves, up to 4 executors together
-   DASHBOARD ◀── question (case · if you don't · recommendation) ├─ checks     affected tests + typecheck, real output
-  127.0.0.1:4747                                                 ├─ reviews    reviewer only on risky items
+   INARI     ◀── question (case · if you don't · recommendation) ├─ checks     affected tests + typecheck, real output
+  (Perguntas tab)                                                ├─ reviews    reviewer only on risky items
      │                                                           ├─ PR to develop, squash merge
      └── you answer in one click; the answer reaches the owner   └─ records the delivery and archives itself
                                                                           │
@@ -57,29 +52,28 @@ This flow is for work that splits into several deliveries. A layout tweak, a one
 4. **Executes in waves** (`orquestracao:executar-plano`). Each wave goes out at once: up to 4 executors (`orquestracao:executor`, on Sonnet), one per task, in the same folder. Two tasks in the same wave never share a file. The owner (on Opus) checks the whole wave, runs the affected tests and the typecheck, and commits task by task.
 5. **Checks and reviews.** Nothing is "done" without the command output (`orquestracao:verificar-antes-de-concluir`). The reviewer (`orquestracao:revisor`, Opus, in a separate context) only steps in on risky items: authentication, permission or secrets; money; migrations or data that can't be recovered; diffs over ~400 lines. The rest goes through the self-review of the `orquestracao:revisar` skill.
 6. **PR and merge.** The owner opens the PR to `develop` (`orquestracao:entregar-branch`) and squash merges when CI passes. There is no queue: each owner takes care of its own PR. Then it records the delivery (result, what was measured, what wasn't, next steps) and archives itself.
-7. **Questions go to the dashboard.** What is yours to decide (irreversible, destructive, production, spending, anything published outside) becomes `perguntas nova`, with the case, what happens if nobody decides and the recommendation. A low-risk decision is assumed by the session, which marks it *assumida, a confirmar* (assumed, to be confirmed) and moves on. Two hooks make sure no question stays only in the chat. With the Inari app installed, the question also shows up on its island, and the answer given there comes back as if it came from the dashboard.
+7. **Questions go to Inari.** What is yours to decide (irreversible, destructive, production, spending, anything published outside) becomes `perguntas nova`, with the case, what happens if nobody decides and the recommendation. A low-risk decision is assumed by the session, which marks it *assumida, a confirmar* (assumed, to be confirmed) and moves on. Two hooks make sure no question stays only in the chat. With the Inari app installed, the question shows up on its island and in its **Perguntas** tab, and the answer given there comes back to the session that asked (the bar delivers it within ~30 s).
 8. **Release.** The orchestrator suggests the moment. With your yes, `orquestracao:release` runs the full gate and fast-forwards `main` to `develop`. The push to `main` triggers the deploy.
 
 ---
 
 ## The plugins
 
-The plugins don't import code from one another. They only meet through files in `~/.claude/ichikawa/` and through commands, described in [`docs/contratos.md`](docs/contratos.md). Each works on its own; together, the bar gains the dashboard and accounts buttons.
+The plugins don't import code from one another. They only meet through files in `~/.claude/ichikawa/` and through commands, described in [`docs/contratos.md`](docs/contratos.md). Each works on its own; together, the bar also runs the `orquestracao` watcher that delivers the answers given in Inari.
 
 | Plugin | In one sentence | Where to enable |
 |---|---|---|
-| [`orquestracao`](#orquestracao) | Orchestrator, owners, dashboard of questions and deliveries, and the process: plan, TDD, debug, review, release | account (every project) |
+| [`orquestracao`](#orquestracao) | Orchestrator, owners, questions and deliveries recorded for Inari, and the process: plan, TDD, debug, review, release | account (every project) |
 | [`stack`](#stack) | Reference skills and reviewer agents for React/TS, Next, Vite, Tailwind, API, Postgres, deploy, Google Cloud, security, performance and SEO, with Context7 | account |
 | [`barra`](#barra) | The bar above the prompt: 1 h cache, theme, away mode and the other plugins' buttons | account |
 | [`design-wicomm`](#design-wicomm) | Design system for **Wicomm-internal** React apps: base, theme, designer, critic and audit | only in the internal project |
-| [`contas`](#contas) | Local dashboard with each Claude app account's quota and account switching without Sign out (macOS) | account |
 
 ---
 
 <a id="orquestracao"></a>
-## `orquestracao`: the orchestrator, the owners and the dashboard
+## `orquestracao`: the orchestrator and the owners
 
-**What it does.** Turns one session into the orchestrator and each item into an owner session, keeps questions and deliveries outside the conversations (in `perguntas`) and brings the whole engineering process in short skills, written in Brazilian Portuguese.
+**What it does.** Turns one session into the orchestrator and each item into an owner session, keeps questions and deliveries outside the conversations (in `perguntas`, shown in Inari) and brings the whole engineering process in short skills, written in Brazilian Portuguese.
 
 ### How to use it
 
@@ -91,8 +85,8 @@ The orchestrator is for **splitting big work across several sessions**, not for 
 **Use the orchestrator when:**
 
 - the request breaks into **two or more independent deliveries**, each making sense on its own in a PR (for example, "new cart, checkout with Pix and order e-mail");
-- you want **fronts moving in parallel** and to follow everything on the dashboard, without sitting inside each conversation;
-- you are going to **delegate and leave**: the questions that are yours wait on the dashboard, with a recommendation, and the rest moves by itself;
+- you want **fronts moving in parallel** and to follow everything in Inari, without sitting inside each conversation;
+- you are going to **delegate and leave**: the questions that are yours wait in Inari, with a recommendation, and the rest moves by itself;
 - the work is long, with several stages (plan, execute, review, PR), and you want a record of each item: what was delivered, what was left unmeasured and what comes next.
 
 **Don't use the orchestrator; use a regular session, when:**
@@ -104,7 +98,7 @@ The orchestrator is for **splitting big work across several sessions**, not for 
 - the idea is still **being designed**, with no closed request. Talk it through in a regular session (`orquestracao:brainstorming`) and only take it to the orchestrator when you can say what "done" is;
 - it is **a single delivery**, even a big one. In a regular session, ask *"planeja"* (plan it) and then *"executa o plano"* (execute the plan): the process is the same (plan, executors in waves, review, PR), without the layer on top.
 
-**Adjusting something an owner is already doing:** talk to the owner itself, through the dashboard or by opening its session. Don't open a new item or go through the orchestrator: the owner already has the context.
+**Adjusting something an owner is already doing:** talk to the owner itself, through Inari or by opening its session. Don't open a new item or go through the orchestrator: the owner already has the context.
 
 **Two limits that hold even with the orchestrator:**
 
@@ -126,20 +120,7 @@ The orchestrator is for **splitting big work across several sessions**, not for 
 
 - **Orchestrate:** in a session on the project folder, say *"você é a orquestradora"* (you are the orchestrator) or *"orquestra isso"* (orchestrate this). It marks the role (`perguntas papel orquestradora`), sets the title `🎛 orquestradora — <project>` and shows what is alive.
 - **Single-session work:** without an orchestrator, the skills work the same way. Ask *"planeja"* (plan), *"executa o plano"* (execute the plan), *"abre o PR"* (open the PR), *"faz o release"* (do the release).
-- **The dashboard:** the **◫ Painel** button on the bar opens `http://127.0.0.1:4747` in the app's browser, with a badge showing how many questions are open. Without the bar: `perguntas pagina --abrir`.
-
-### The dashboard
-
-Two tabs right below the top: **Perguntas** (Questions), the default, with Perguntas, Sessões (Sessions) and Entregues (Delivered), and **Uso do computador** (Computer usage), which only reads the machine while selected. The chosen tab stays in the address (`#uso`): it survives a reload, and a freshly opened dashboard starts on Perguntas. Arrows, Home and End switch tabs from the keyboard.
-
-| Section | What it shows |
-|---|---|
-| **Perguntas** (Questions) | The open ones from all projects: the case, what happens if nobody decides and the recommendation. A single button to answer: with an empty field it **accepts the recommendation**, with text it **sends the answer** (⌘/Ctrl+Enter also sends). The answer reaches the session that asked, through its bar, as a message with no sender; if that session was archived or deleted, it reaches the project's orchestrator. |
-| **Uso do computador** (Computer usage) | Who is weighing on the machine right now: CPU (% of the whole machine) and memory added up per owner, largest first. The owner is the Claude session that owns the processes (code and title; this also covers the dev server the app started for it and any process it left running in the background), or Docker, an app, the system, the Claude app itself. Each line says what is running and for how long: dev server, test, build. Read only, with no kill button. It has its own tab. Read through `ps` every 5 s and only with this tab selected and the page visible: on the Perguntas tab, or with the browser hidden, nothing is collected, and no model is ever called. |
-| **Sessões** (Sessions) | One group per project, with each item's stage (planejamento → execução → revisão → PR → entregue: planning → execution → review → PR → delivered), who is waiting for you and who is running now. Each state has its own color badge: waiting for you in amber, working in blue, in review in cyan, in PR in lilac, stopped in red and needs closing in green (the owner archived itself with the PR merged without recording the delivery: the orchestrator closes it, with `perguntas item entregar`). An item that never had an owner is not a card and doesn't count in the blue badge at the top: it sits under "Na fila · sem dona" (Queued · no owner), collapsed at the end of the project. Clicking a card opens it, like in Entregues: what is already done and what is left, in the owner's summary, and how long the item spent in each stage, with the total. With cost measured, the card shows the line `Custo: 50,5 M tokens-equivalentes · 18 compactações · contexto máx. 267k` (cost, token-equivalents, compactions, max context; token-equivalents: input ×1, cache write ×2 or ×1.25, cache read ×0.1, output ×5; it is not a price). The delivery card shows the same line. |
-| **Entregues** (Delivered) | The deliveries of the last 30 days: result, what was measured, what was left unmeasured, next steps and the PR. |
-
-The away mode notice sits at the top. Right below, only when some kit plugin installed on this machine is older than `main`, a discreet line appears, such as *Versão nova do plugin barra* (new version of the barra plugin). A project installation comes with the project name. **Atualizar** (Update) runs `claude plugin update` right there (it takes a few seconds); then restart the open sessions. If it fails, the notice shows the reason and the command to run in the terminal. The button in the left corner opens the theme drawer: it turns on and off the Claude theme (the sky behind the conversation), the dashboard theme (off, both pages go back to the old kit's flat layout) or both. Items delivered more than 30 days ago go to `arquivo/` and nothing is deleted. In the same drawer, **Efeitos do céu** (Sky effects) chooses how much the sky moves, in Claude and on both pages: **Mínimo** (Minimal: still, the lightest), **Poucos efeitos** (Few effects: twinkling stars and clouds in small steps; the default) or **Completo** (Full: shooting stars, halo and sparks, which use about half a CPU core all the time).
+- **Answering:** open questions appear in **Inari** (**Perguntas** tab, and the island). With an empty field, the button **accepts the recommendation**; with text, it **sends the answer**. The answer reaches the session that asked, with no sender, through the bar's watcher; if that session was archived or deleted, it reaches the project's orchestrator. Without Inari: `perguntas listar` and `perguntas responder` in the terminal.
 
 ### The `perguntas` CLI
 
@@ -154,7 +135,7 @@ perguntas item entregar F7 --desfecho entregue --resultado "…" --medido "…" 
 perguntas item area F7 --arquivos "a.ts,src/b/" | --do-plano docs/planos/x.md   # the item's area (no option: show it)
 perguntas custo [F7] [--json]   # measured cost per item, largest first; with an id, cost per model
 perguntas papel orquestradora --sessao-id ID | passar-papel --sessao-id ID      # take | hand over the role
-perguntas sigla [SIG] | arquivar | pagina [--abrir | --subir] [--porta 4747]
+perguntas sigla [SIG] | arquivar
 perguntas ausente [on | off | livres [--json] | resumo [--md] [--desde ISO --ate ISO] | entregue]   # away mode: state and pending summary, on, off, free owners, summary, mark as delivered
 ```
 
@@ -199,7 +180,7 @@ Most warn or ask first. These block: the wait loop with no deadline, the message
 
 | When | Hook | What it does |
 |---|---|---|
-| Session start | `inicio` | Injects the kit rules, the inherited role with its whole skill (also after compacting or restarting, so the orchestrator doesn't lose its seals), away mode (while on, a finishing owner stays free instead of archiving itself) and the unread dashboard answers. In every session, shows the "Em andamento neste projeto" (In progress in this project) board (live items of other sessions and the area of each, up to 4,000 characters); a session with no item gets the line to create one and declare the area. In the orchestrator, lists the project queue (items with no owner) and the owners that are stopped or have a merged PR with no delivery, with the command to resume, close or discard; with a stale app status, only the queue. In a project with a test script whose `CLAUDE.md` doesn't declare the affected-tests command, reminds the session to follow the `testes-enxutos` diagnosis. |
+| Session start | `inicio` | Injects the kit rules, the inherited role with its whole skill (also after compacting or restarting, so the orchestrator doesn't lose its seals), away mode (while on, a finishing owner stays free instead of archiving itself) and the unread answers given in Inari. In every session, shows the "Em andamento neste projeto" (In progress in this project) board (live items of other sessions and the area of each, up to 4,000 characters); a session with no item gets the line to create one and declare the area. In the orchestrator, lists the project queue (items with no owner) and the owners that are stopped or have a merged PR with no delivery, with the command to resume, close or discard; with a stale app status, only the queue. In a project with a test script whose `CLAUDE.md` doesn't declare the affected-tests command, reminds the session to follow the `testes-enxutos` diagnosis. |
 | Session start | `prioridade-de-fundo` | On the Mac, lowers the priority of the Claude Code session (`renice 10`): the builds, tests and servers it opens inherit it, and the screen and keyboard go first with many sessions. It doesn't use `taskpolicy -b`, which pins to the efficiency cores and made the test 170× slower. `ICHIKAWA_PRIORIDADE_NORMAL=1` turns it off. |
 | Prompt submit | `ausencia-na-volta` | In the orchestrator session, with a pending away summary (mode turned off up to 7 days ago, without the project's mark in `ausencias/`), reminds it to deliver the summary, archive the free owners and mark it as delivered (`perguntas ausente entregue`). |
 | Prompt submit | `skill-no-pedido` | A request that looks like a bug gets a reminder of `orquestracao:depurar`; a request for something new or vague, of `orquestracao:brainstorming`. Only reminds. |
@@ -212,7 +193,7 @@ Most warn or ask first. These block: the wait loop with no deadline, the message
 | Before sending a message to another session | `segredo-sai` | Refuses a message carrying a secret to another session. |
 | Before opening a session | `sessao-com-codigo` | Refuses a session whose title doesn't start with the item code (`IZA-F7 · `). |
 | Before opening a session | `modelo-da-dona` | Refuses a `start_session` with a brief lacking explicit `model` and `effort` (without them the owner inherits Opus high from the global settings) or lacking the `Modelo:` line in the brief. The table is in the `orquestradora` skill: Opus high on risky items, Opus medium on ordinary ones, Sonnet medium on mechanical ones, Haiku on a read-only round. |
-| Before the next-step box | `pergunta-na-caixa` | Any box with a question (blocking or not) only goes through with the question recorded on the dashboard. |
+| Before the next-step box | `pergunta-na-caixa` | Any box with a question (blocking or not) only goes through with the question recorded (`perguntas nova`, which shows it in Inari). |
 | Before reading | `leitura-grande` | Refuses a `Read` of text over 60,000 bytes (~15k tokens) without `limit` or `offset`; the message says the size and asks for the slice. Images, PDFs and notebooks pass. |
 | Before launching an agent | `subagente-no-modelo` | Refuses a generic subagent without `model`: without it, it inherits Opus from settings. |
 | After editing | `area-de-outro` | Warns (without refusing) when the edited file is in the area of another live item of the project (`perguntas item area`), once per file. |
@@ -276,14 +257,16 @@ Details and sources: [`plugins/stack/README.md`](plugins/stack/README.md).
 **What it does.** A strip above the Claude Code prompt (desktop app and terminal) with the theme's sky:
 
 - **⧗ Cache:** how much is left of the 1 h cache since the last response. It turns amber at 20 min and becomes a red tag at 10.
-- **☀ / ☾ Theme:** switches between day and night and writes `~/.claude/ichikawa/tema.json`, the same choice used by the dashboard and the accounts dashboard.
-- **◌ Ficar ausente / ↩ Estou de volta** (Go away / I'm back): turns away mode on. While on, sessions ask through the dashboard and carry on with whatever doesn't depend on you; a finishing owner doesn't archive itself, it stays free, and the orchestrator reuses it for the next item. When turned off, the bar keeps the period, and on your return the orchestrator brings the summary of what happened and archives the free owners.
-- **Other plugins' buttons:** it reads the `barra.json` of each enabled plugin and shows the buttons (◫ Painel from `orquestracao`, ◉ Contas from `contas`), with a counter badge.
-- **Behind the scenes:** every 60 s it writes the status of the app sessions for the dashboard's Sessões section and, every 5 s, carries out what the dashboard asked (answer a session, open a session). None of this enters the model's context.
+- **☀ / ☾ Theme:** switches between day and night and writes `~/.claude/ichikawa/tema.json`; a choice made in another session shows up within 2 s.
+- **◐ Desligar céu / ◑ Ligar céu** (Turn the sky off / on): turns the app's sky theme off and on (`tema-do-app.json`); the label shows the action.
+- **✺ Efeitos: poucos / completo / mínimo** (Effects: few / full / minimal): cycles how much the sky moves (`efeitos.json`).
+- **◌ Ficar ausente / ↩ Estou de volta** (Go away / I'm back): turns away mode on. While on, sessions ask through Inari and carry on with whatever doesn't depend on you; a finishing owner doesn't archive itself, it stays free, and the orchestrator reuses it for the next item. When turned off, the bar keeps the period, and on your return the orchestrator brings the summary of what happened and archives the free owners.
+- **Other plugins' buttons and watchers:** it reads the `barra.json` of each enabled plugin, shows its buttons (with a counter badge, if declared) and runs its watchers. `orquestracao` declares only a watcher, `respostas` (`perguntas contar`, every 30 s), which delivers the answers given in Inari to the sessions that asked.
+- **Behind the scenes:** every 60 s it writes the status of the app sessions (`sessoes-do-app.json`) and, every 5 s, carries out what the kit asked (answer a session, open a session). None of this enters the model's context.
 
-Any plugin gets a button with a `barra.json` at its root: `id`, `rotulo` (label), `comando` (argv, no shell), `ordem` (order); optionally `icone`, `contador` (counter) and `url` (local page, opened in the app's browser). Full contract in [`docs/contratos.md`](docs/contratos.md#botões-da-barra-barrajson).
+Any plugin gets a button with a `barra.json` at its root: `id`, `rotulo` (label), `comando` (argv, no shell), `ordem` (order); optionally `icone`, `contador` (counter) and `url` (local page, opened in the app's browser). It can also declare `vigias` (watchers): `{ id, comando }` commands the bar runs every 30 s with a 3 s deadline, output ignored. Full contract in [`docs/contratos.md`](docs/contratos.md#botões-e-vigias-da-barra-barrajson).
 
-**When not to use it:** if you don't want movement, choose **Mínimo** (Minimal) in Efeitos do céu (Sky effects), in the theme drawer of the dashboard or the accounts dashboard (or use `BARRA_SEM_ANIMACAO=1`, or macOS "Reduce motion"); without the plugin, the dashboard and the accounts dashboard still open through their own commands.
+**When not to use it:** if you don't want movement, choose **mínimo** (minimal) on the **✺ Efeitos** button (or use `BARRA_SEM_ANIMACAO=1`, or macOS "Reduce motion"), or turn the sky off with **◐ Desligar céu**.
 
 ---
 
@@ -336,42 +319,6 @@ Configuration and tests: [`plugins/design-wicomm/README.md`](plugins/design-wico
 
 ---
 
-<a id="contas"></a>
-## `contas`: several app accounts without signing out
-
-<p align="center">
-  <img src="docs/imagens/contas-noite.jpg" alt="The accounts dashboard on a phone, night theme: three accounts with their 5 h and weekly quotas" width="300">
-  <img src="docs/imagens/contas-dia.jpg" alt="The accounts dashboard on a phone, day theme" width="300">
-</p>
-<p align="center"><sub>The accounts dashboard (<code>http://127.0.0.1:4791</code>) with sample accounts.</sub></p>
-
-**What it does.** For people who use more than one account in the Claude desktop app on a Mac:
-
-- **Each account's quota:** the 5 h and weekly windows side by side, with the time each one resets (on Ultra, which has no 5 h one, only the week).
-- **Account switching without Sign out** and without an e-mail code at every switch. The app closes and reopens on the chosen account in about 5 s.
-- **Code sessions carry over to the new account:** the conversation list comes along, and the ones that were responding when the app closed are resumed on their own.
-
-Everything runs on `127.0.0.1`, with no npm dependencies (Node ≥ 20, macOS only).
-
-### How to use it
-
-- **◉ Contas** (Accounts) button on the bar, or `painel-de-contas` in the terminal (`node src/painel/cli.mjs` inside `plugins/contas`).
-- On the dashboard: **Ler cota** (Read quota; asks once for the Keychain password "Claude Safe Storage"; click **Allow**, not Always Allow), **Adicionar conta** (Add account), **Trocar para esta** (Switch to this one), **Dar nome** (Name it), **Sincronizar lista** (Sync list).
-- In the terminal: `trocar-conta`, `trocar-conta <account>`, `trocar-conta adicionar [--voltar]`, `trocar-conta sincronizar`, `trocar-conta enxugar [--aplicar]`, `trocar-conta importar-do-kit`.
-- Inside a session, the `contas:trocar-conta` skill lists the accounts and opens the dashboard, but **never switches from inside the session**: switching closes the app.
-
-### Warnings
-
-- ⚠️ **Never use Sign out in the app to switch accounts.** It invalidates that account's saved login.
-- ⚠️ **Switching closes the app.** Run the dashboard from a terminal, not from inside the app's Code tab.
-- A saved login ages: if the app asks you to sign in again, sign in with the e-mail code and use **Adicionar conta** with that account open.
-- If the app changes the format of `config.json` in an update, the switch refuses without writing anything.
-- Terms of use: having several accounts is not forbidden, but using accounts to get around limits may break the plan's rules. That is why there is no automatic switching.
-
-**When not to use it:** with only one account, or outside macOS. Logins live in `~/.claude-account-switcher/` (folders `0700`, files `0600`); the content of conversations is never touched. Details: [`plugins/contas/README.md`](plugins/contas/README.md). The switching logic is a port of [Claude Account Switcher](https://github.com/SnlperStripes/claude-account-switcher) (Apache-2.0).
-
----
-
 ## Install and update
 
 ```bash
@@ -379,7 +326,6 @@ claude plugin marketplace add ichikawacraice/ichikawa-plugins
 claude plugin install orquestracao@ichikawa-plugins
 claude plugin install stack@ichikawa-plugins
 claude plugin install barra@ichikawa-plugins
-claude plugin install contas@ichikawa-plugins
 ```
 
 `design-wicomm` doesn't go on the account: it is enabled in the internal project's `.claude/settings.json` (see [above](#design-wicomm)).
@@ -393,7 +339,9 @@ claude plugin marketplace update ichikawa-plugins
 claude plugin update orquestracao@ichikawa-plugins   # and each plugin that changed
 ```
 
-A session that was already open only picks up the new version when restarted. The dashboard warns at the top when an installed plugin has fallen behind, and the notice's **Atualizar** (Update) button does this for you, including project installations.
+A session that was already open only picks up the new version when restarted.
+
+**The `contas` plugin is gone.** The questions and sessions panel and the app accounts now live only in Inari. If you had it installed, first open Inari and check that switching accounts works there, then remove it: `claude plugin uninstall contas@ichikawa-plugins`.
 
 ---
 
@@ -426,13 +374,12 @@ done
 ```bash
 node --test plugins/orquestracao/tests/*.test.mjs
 node --test plugins/design-wicomm/hooks/tests/*.test.mjs plugins/design-wicomm/scripts/tests/*.test.mjs
-(cd plugins/contas && npm test)
 claude plugin test plugins/barra
 ```
 
 - Validate a plugin: `claude plugin validate plugins/<name>`.
 - Release: with the gate green, `git push origin <develop sha>:refs/heads/main` (skill `orquestracao:release`).
-- Changing a contract between plugins ([`docs/contratos.md`](docs/contratos.md)) means changing every side in the same PR. The local pages share the same look; `plugins/contas/src/painel/test/layout-comum.test.mjs` fails if the copies diverge.
+- Changing a contract between plugins ([`docs/contratos.md`](docs/contratos.md)) means changing every side in the same PR.
 
 ## Support the project
 
@@ -441,8 +388,12 @@ If this project helps you, you can support the work:
 - **GitHub Sponsors:** [github.com/sponsors/ichikawacraice](https://github.com/sponsors/ichikawacraice) (card, from any country; one-time or monthly).
 - **Pix (Brazil):** random key `958e7deb-7a3b-4ebe-a67d-814492f398b7`.
 
+  <img src="docs/imagens/pix-qr.png" alt="Pix QR code for the key 958e7deb-7a3b-4ebe-a67d-814492f398b7, open amount" width="180">
+
+  Pix copy and paste: `00020126580014br.gov.bcb.pix0136958e7deb-7a3b-4ebe-a67d-814492f398b75204000053039865802BR5905INARI6009SAO PAULO62070503***6304B6AD`
+
 Any amount helps. Thank you! 🧡
 
 ## License
 
-MIT ([LICENSE](LICENSE)). Third-party material is listed in [`docs/terceiros.md`](docs/terceiros.md), in [`plugins/design-wicomm/TERCEIROS.md`](plugins/design-wicomm/TERCEIROS.md) and in [`plugins/contas/NOTICE`](plugins/contas/NOTICE) (Apache-2.0). The Wicomm brand is not licensed.
+MIT ([LICENSE](LICENSE)). Third-party material is listed in [`docs/terceiros.md`](docs/terceiros.md) and in [`plugins/design-wicomm/TERCEIROS.md`](plugins/design-wicomm/TERCEIROS.md). The Wicomm brand is not licensed.

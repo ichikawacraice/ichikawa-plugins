@@ -36,8 +36,10 @@ for (const p of [
   test(`null: ${String(p).slice(0, 30)}`, () => assert.equal(lembrete(p), null));
 }
 
-test('resposta da página repassada pela barra não ganha lembrete', async () => {
+test('resposta do Inari repassada pela barra não ganha lembrete', async () => {
   const { lembrete } = await import('../hooks/skill-no-pedido.mjs');
-  assert.equal(lembrete('ICH-Q32 · pergunta aberta por esta sessão («Forçar skills?»), resposta do operador pela página: faça isso, pra brainstorm e debugging precisa de hook?'), null);
+  assert.equal(lembrete('ICH-Q32 · pergunta aberta por esta sessão («Forçar skills?»), resposta do operador pelo Inari: faça isso, pra brainstorm e debugging precisa de hook?'), null);
+  assert.equal(lembrete('IZA-Q9 · resposta do operador pelo Inari à pergunta «Nova tela?», aberta 10:00: quero sim, o bug some'), null);
+  // sessão aberta antes do release ainda recebe o texto antigo, da página
   assert.equal(lembrete('IZA-Q9 · resposta do operador pela página à pergunta «Nova tela?», aberta 10:00: quero sim, o bug some'), null);
 });
