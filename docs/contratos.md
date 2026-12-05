@@ -21,11 +21,12 @@ Tudo o que é de máquina (não de projeto) mora em `~/.claude/ichikawa/` (`$ICH
 | `orquestradoras.json` | `orquestracao` (`perguntas papel orquestradora` e o início da sessão com o papel) | `orquestracao` (para onde vai a resposta de dona arquivada) |
 | `sessoes-do-app.json` | `barra` (a cada 60 s) | `orquestracao` (a entrega da resposta, para saber se a dona vive) |
 | `sessoes-procuradas.json` | `orquestracao` (o `perguntas contar`, quando a lista muda) | `barra` (pergunta ao app por cada uma) |
-| `arquivado-em.json` | `orquestracao` (o `perguntas contar`, uma vez por dia) | `orquestracao` |
+| `arquivado-em.json` | `orquestracao` (o `perguntas contar`, uma vez por dia: a hora da última limpeza) | `orquestracao` |
+| `numeracao/<colecao>/<projeto>.json` | `orquestracao` (a limpeza, antes de apagar) | `orquestracao` (o próximo número) |
 
 - **`<projeto>`** é o nome da pasta raiz do repositório principal (pai do `git rev-parse --path-format=absolute --git-common-dir`), para todos os worktrees darem o mesmo nome.
 - **Sigla do projeto**: 3 letras ou dígitos que antecedem o id na leitura (`IZA-F3`, `IZA-Q12`). Sai das 3 primeiras letras ou dígitos do nome, em maiúsculas, ou de `siglas.json` (`{ "<projeto>": "IZA" }`, gravado por `perguntas sigla`). O arquivo e o campo `id` seguem sem sigla (`F3.json`, `"id": "F3"`); o CLI aceita os dois formatos.
-- **Um arquivo por registro.** Ninguém acrescenta linha a arquivo dividido. O próximo número sai de varrer a pasta e criar `Q<max+1>.json` com a flag `wx`; se o arquivo já existir (outra sessão ganhou), tenta o seguinte.
+- **Um arquivo por registro.** Ninguém acrescenta linha a arquivo dividido. O próximo número sai do maior entre a pasta, o `arquivo/` e a marca `numeracao/<colecao>/<projeto>.json` (`{ "maior": N, "em": "ISO-8601" }`, que a limpeza grava antes de apagar e que nunca desce), e cria `Q<max+1>.json` com a flag `wx`; se o arquivo já existir (outra sessão ganhou), tenta o seguinte. Apagar a `Q1300` não faz a próxima voltar a `Q1`.
 
 ### `ausente.json`
 
@@ -75,7 +76,7 @@ Quanto o céu se mexe no app e na barra. `nenhum` ("mínimo" no botão): o céu 
 
 ### `perguntas/<projeto>/Q<n>.json` — versão 1
 
-**Contrato versionado** (versão 1, de 04/12/2026, ICH-F62): outro programa (o Inari) lê e grava este arquivo. Acrescentar campo opcional não muda a versão; tirar ou renomear campo, mudar o sentido de um valor ou acrescentar estado é **mudança incompatível**: sobe a versão e é avisada à orquestradora do Inari antes do merge. Quem grava preserva os campos que não conhece e grava atômico (temporário na mesma pasta + `rename`); ninguém apaga o arquivo.
+**Contrato versionado** (versão 1, de 04/12/2026, ICH-F62): outro programa (o Inari) lê e grava este arquivo. Acrescentar campo opcional não muda a versão; tirar ou renomear campo, mudar o sentido de um valor ou acrescentar estado é **mudança incompatível**: sobe a versão e é avisada à orquestradora do Inari antes do merge. Quem grava preserva os campos que não conhece e grava atômico (temporário na mesma pasta + `rename`). Só a limpeza de 7 dias apaga o arquivo, e só de pergunta `respondida` ou `descartada` (ver **Limpeza**, em itens); pergunta aberta nunca. Quem lê tolera o arquivo que some entre listar e ler.
 
 ```json
 {
@@ -137,7 +138,12 @@ Contrato versionado junto com o da pergunta (versão 1, 04/12/2026; mesma regra 
 
 `historico` ganha uma linha só quando a etapa muda (`item nova`, `item etapa`, `item entregar`); o Inari soma o tempo de cada etapa (a que repete soma; a atual conta até agora). Item anterior ao registro não tem `historico`: o cartão diz "Sem registro das etapas" até a próxima mudança. `andamento` é o resumo que a dona passa com `--feito`/`--falta` em `item etapa` ou `item andamento` (o que não vier mantém o anterior); ausente, o cartão pede o resumo. `area` é o que o item vai tocar (`perguntas item area`, à mão ou `--do-plano`): caminhos relativos à raiz do repositório, arquivo ou pasta com `/` no fim. O mural do início da sessão e o hook `area-de-outro` leem; ausente, o item não tem área declarada.
 
-**Arquivo.** Item em etapa final (`feito`, `parado`, `descartado`) com entrega há mais de 30 dias sai da lista de entregas e é movido para `itens/<projeto>/arquivo/F<n>.json` (por `perguntas arquivar` e, uma vez por dia, pelo `perguntas contar`, que guarda a hora em `arquivado-em.json`, `{ "em": "ISO-8601" }`; sem a marca ou ilegível, arquiva na hora). Nada é apagado; voltar é mover o arquivo de volta. O próximo número conta também os arquivados.
+**Limpeza (7 dias).** Uma vez por dia o `perguntas contar` (o vigia da barra, sem custo de token) apaga, de todos os projetos, o que venceu; `perguntas arquivar` faz o mesmo na hora. A hora da última fica em `arquivado-em.json` (`{ "em": "ISO-8601" }`; sem a marca ou ilegível, limpa na hora). Vence:
+- pergunta `respondida` ou `descartada` com `atualizadoEm` há mais de 7 dias (lida ou não);
+- item em etapa final (`feito`, `parado`, `descartado`) com `entrega.em` (sem entrega, `atualizadoEm`) há mais de 7 dias, na pasta ou no antigo `arquivo/`, junto com o seu `custo/<projeto>/F<n>.json`;
+- brief em `briefs/` com mais de 7 dias cujo nome não cita item vivo; arquivo com mais de 7 dias em `pedidos/` (raiz, `tomados/`, `falhos/`) e `avisos-de-area/`.
+
+Conta a data mais nova do registro (o item reaberto e fechado de novo não vence pela entrega antiga). Com o modo ausente ligado, ou com período cujo resumo ainda não saiu no projeto (`ausencias/`), o que é de `desde` em diante fica, para o resumo da volta. Data ilegível ou ausente fica; marca de numeração ilegível para a limpeza antes de apagar. Nunca apaga pergunta aberta, item vivo, `ausente.json`, `ausencias/`, `orquestradoras.json`, `siglas.json`, temas, `efeitos.json`, `papeis/`, `custo/sessoes/`, `guardados/`. Apagar não volta; antes de apagar, a limpeza grava a marca de numeração (acima), para nenhum id se repetir.
 
 **A entrega** é o que a dona grava ao terminar, tenha concluído ou não, logo antes de se arquivar (`perguntas item entregar`). Quem mostra só lê:
 
@@ -172,7 +178,7 @@ A marca de leitura do transcript de cada sessão, gravada pelo hook `custo-do-tu
 }
 ```
 
-O custo medido do item, somado das sessões que o levaram (o custo de cada turno vai só ao item vivo da sessão naquele momento, então sessão reaproveitada não mistura itens). `equivalente` são tokens-equivalentes: entrada ×1, escrita de cache de 1 h ×2, de 5 min ×1,25, leitura de cache ×0,1, saída ×5. Não é preço por modelo, e o texto ao operador nunca usa R$ nem US$. Lido por `perguntas custo`.
+O custo medido do item, somado das sessões que o levaram (o custo de cada turno vai só ao item vivo da sessão naquele momento, então sessão reaproveitada não mistura itens). `equivalente` são tokens-equivalentes: entrada ×1, escrita de cache de 1 h ×2, de 5 min ×1,25, leitura de cache ×0,1, saída ×5. Não é preço por modelo, e o texto ao operador nunca usa R$ nem US$. Lido por `perguntas custo`. Sai com o item, quando a limpeza de 7 dias apaga o item.
 
 ### `avisos-de-area/<local_…>.json`
 
@@ -210,7 +216,7 @@ A sessão do app que tem o papel de orquestradora em cada projeto. `perguntas pa
 
 ### `briefs/<projeto>/<data>-<item>.md`
 
-O detalhe do brief que a orquestradora manda à dona (o brief da `start_session` fica em até 150 palavras e leva este caminho). Texto livre, escrito só pela orquestradora, lido pela dona. Mora aqui, e não em `docs/planos/` do projeto, para não deixar arquivo solto na pasta principal e para a trava `orquestradora-nao-edita` (que libera tudo em `~/.claude`) não perguntar.
+O detalhe do brief que a orquestradora manda à dona (o brief da `start_session` fica em até 150 palavras e leva este caminho). Texto livre, escrito só pela orquestradora, lido pela dona. Mora aqui, e não em `docs/planos/` do projeto, para não deixar arquivo solto na pasta principal e para a trava `orquestradora-nao-edita` (que libera tudo em `~/.claude`) não perguntar. A limpeza apaga o brief com mais de 7 dias cujo nome não cita item vivo.
 
 ### `pedidos/<uuid>.json`
 
@@ -225,7 +231,7 @@ O kit (Node) não alcança as ferramentas do app; o mod da `barra` alcança. A e
 
 `tipo`: `responder` (manda `texto` à sessão como mensagem) · `abrir-sessao` (foca a sessão da pergunta; o kit não grava mais esse pedido desde a ICH-F34, porque o app só foca a própria sessão — a barra ainda o aceita). **Quem toma.** O mod da sessão de destino (`sessao`) toma na hora e entrega o `texto` como prompt na própria sessão, sem remetente. O da orquestradora da `reserva` toma depois de 20 s do `criadoEm`, e o de qualquer outra sessão viva depois de 40 s (a dona fechada ou parada). O que sai por `send_message` (de uma sessão para outra) começa com o aviso de que a resposta do operador veio "pelo Inari" e de que o remetente que o app mostra não sabe do que se trata, para ninguém responder a ele (ICH-F47). O mod toma o pedido renomeando-o para `pedidos/tomados/` (só um mod ganha), executa e apaga; falha vai a `pedidos/falhos/` com o motivo. Pedido de mais de 30 min é descartado.
 
-Pedido vencido ou inválido também vai a `falhos/` com o motivo (fica o rastro). O nome do arquivo segue `[A-Za-z0-9_-]+.json` e `sessao` segue `local_[A-Za-z0-9-]+`. **Limite do app:** `abrir-sessao` usa `open_session_in` com `target: "focus"`, que só mostra a própria sessão (`self`) ou uma que a sessão que tomou o pedido abriu, e só age com essa sessão na tela; fora disso o app diz que não mudou nada e o mod registra o texto no log.
+Pedido vencido ou inválido também vai a `falhos/` com o motivo (fica o rastro, por 7 dias: a limpeza apaga o mais velho). O nome do arquivo segue `[A-Za-z0-9_-]+.json` e `sessao` segue `local_[A-Za-z0-9-]+`. **Limite do app:** `abrir-sessao` usa `open_session_in` com `target: "focus"`, que só mostra a própria sessão (`self`) ou uma que a sessão que tomou o pedido abriu, e só age com essa sessão na tela; fora disso o app diz que não mudou nada e o mod registra o texto no log.
 
 ### Caixa do Inari (fora da pasta de estado)
 
