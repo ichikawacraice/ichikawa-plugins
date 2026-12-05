@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -81,6 +81,13 @@ test('pendente vence em 7 dias', () => {
   assert.equal(pendente('a', Date.parse(p.ate) + 8 * DIA), null);
 });
 
+/** O `sessoes-do-app.json` que a barra grava, com estas sessões vivas (não arquivadas). */
+function appMostra(...ids) {
+  writeFileSync(join(process.env.ICHIKAWA_HOME, 'sessoes-do-app.json'), JSON.stringify({
+    lidoEm: '2026-12-01T15:00:00Z', sessoes: ids.map((sessionId) => ({ sessionId, isArchived: false })),
+  }));
+}
+
 function item(projeto, id, campos) {
   estado.criar('itens', projeto, { titulo: id, ...campos }, new Date('2026-12-01T10:00:00Z'));
 }
@@ -90,6 +97,7 @@ test('dona livre: sessão de item fechado que não toca item vivo', () => {
   item('p', 'F2', { sessao: 'local_b', etapa: 'feito', entrega: { em: '2026-12-01T13:00:00Z' } });
   item('p', 'F3', { sessao: 'local_b', etapa: 'execucao' });
   item('p', 'F4', { etapa: 'feito' });
+  appMostra('local_a', 'local_b');
   const livres = donasLivres('p');
   assert.equal(livres.length, 1);
   assert.equal(livres[0].sessao, 'local_a');
@@ -99,8 +107,33 @@ test('dona livre: sessão de item fechado que não toca item vivo', () => {
 test('donas livres: a entrega mais recente vem primeiro', () => {
   item('p', 'F1', { sessao: 'local_a', etapa: 'feito', entrega: { em: '2026-12-01T12:00:00Z' } });
   item('p', 'F2', { sessao: 'local_b', etapa: 'feito', entrega: { em: '2026-12-01T13:00:00Z' } });
+  appMostra('local_a', 'local_b');
   assert.deepEqual(donasLivres('p').map((d) => d.sessao), ['local_b', 'local_a']);
   assert.equal(donasLivres('p')[0].ultimaEntrega, '2026-12-01T13:00:00Z');
+});
+
+// Medido em 05/12/2026 (ICH-F66): `ausente livres` listava 44 donas com a sessão já arquivada. Vale só a sessão que o
+// app ainda mostra sem arquivar; sem leitura do app, nenhuma (não há como saber se está viva).
+test('donas livres: só a sessão que o app mostra e não arquivou', () => {
+  item('p', 'F1', { sessao: 'local_viva', etapa: 'feito', entrega: { em: '2026-12-01T12:00:00Z' } });
+  item('p', 'F2', { sessao: 'local_arquivada', etapa: 'feito', entrega: { em: '2026-12-01T13:00:00Z' } });
+  item('p', 'F3', { sessao: 'local_sumida', etapa: 'feito', entrega: { em: '2026-12-01T14:00:00Z' } });
+  writeFileSync(join(process.env.ICHIKAWA_HOME, 'sessoes-do-app.json'), JSON.stringify({
+    lidoEm: '2026-12-01T15:00:00Z',
+    sessoes: [{ sessionId: 'local_viva', isArchived: false }, { sessionId: 'local_arquivada', isArchived: true }],
+  }));
+  assert.deepEqual(donasLivres('p').map((d) => d.sessao), ['local_viva']);
+  unlinkSync(join(process.env.ICHIKAWA_HOME, 'sessoes-do-app.json'));
+  assert.deepEqual(donasLivres('p'), [], 'sem o arquivo do app, nenhuma');
+});
+
+test('donas livres: a orquestradora do projeto não é dona livre, mesmo tendo sido dona de um item', () => {
+  const orq = 'local_11111111-2222-3333-4444-555555555555';
+  item('p', 'F1', { sessao: orq, etapa: 'feito', entrega: { em: '2026-12-01T12:00:00Z' } });
+  item('p', 'F2', { sessao: 'local_a', etapa: 'feito', entrega: { em: '2026-12-01T13:00:00Z' } });
+  estado.gravarOrquestradora('p', orq);
+  appMostra(orq, 'local_a');
+  assert.deepEqual(donasLivres('p').map((d) => d.sessao), ['local_a']);
 });
 
 // ---- resumo ----

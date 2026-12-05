@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as estado from '../lib/estado.mjs';
@@ -53,6 +53,7 @@ test('ausente resumo sem período lança', async () => {
 
 test('ausente livres lista a dona livre', async () => {
   estado.criar('itens', 'p', { titulo: 'x', etapa: 'feito', sessao: 'local_abc', historico: [] });
+  writeFileSync(join(process.env.ICHIKAWA_HOME, 'sessoes-do-app.json'), JSON.stringify({ lidoEm: new Date().toISOString(), sessoes: [{ sessionId: 'local_abc' }] }));
   await rodar('ausente', 'livres');
   assert.match(texto(), /^local_abc · .*F\d+/);
   await rodar('ausente', 'livres', '--json');
