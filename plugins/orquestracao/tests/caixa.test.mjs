@@ -1,12 +1,11 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, mkdirSync, statSync, renameSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pastaDaCaixa, gravarCartao, lerSaidas, limparCartao } from '../lib/caixa.mjs';
+import { pastaDaCaixa, gravarCartao, lerSaidas, limparCartao, consumirRespostasDaCaixa } from '../lib/caixa.mjs';
 import * as estado from '../lib/estado.mjs';
 import { main } from '../lib/cli.mjs';
-import { consumirRespostasDaCaixa, vigiarCaixa } from '../lib/pagina.mjs';
 
 const PROJETO = 'ichikawa-plugins';
 const PERGUNTA = { id: 'Q7', titulo: 'T', caso: 'C', seNaoDecidir: 'S', recomendacao: 'R', criadoEm: '2026-12-04T12:00:00.000Z' };
@@ -133,22 +132,4 @@ test('consumir duas vezes registra uma', () => {
   assert.deepEqual(consumirRespostasDaCaixa(), [r]);
   assert.deepEqual(consumirRespostasDaCaixa(), []);
   assert.equal(pedidos().length, 0, 'a caixa só grava o arquivo; quem entrega é o contar');
-});
-
-test('o Painel consome a saída por evento', async () => {
-  const r = perguntaComCartao();
-  const fechar = vigiarCaixa();
-  try {
-    // O FSEvents pode perder o evento logo depois de começar a vigiar: regrava a cada segundo, como o Inari faria de novo.
-    const gravarSaida = () => {
-      const temp = join(caixa, 'saida', `.${r}.tmp`);
-      writeFileSync(temp, JSON.stringify({ versao: 1, id: r, resposta: 'pode' }));
-      renameSync(temp, join(caixa, 'saida', `${r}.json`));
-    };
-    for (let i = 0; i < 50 && estado.ler('perguntas', 'p', 'Q1').estado !== 'respondida'; i += 1) {
-      if (i % 10 === 0) gravarSaida();
-      await new Promise((ok) => setTimeout(ok, 100));
-    }
-    assert.equal(estado.ler('perguntas', 'p', 'Q1').estado, 'respondida');
-  } finally { fechar(); }
 });

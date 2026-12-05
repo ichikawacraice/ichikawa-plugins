@@ -10,12 +10,15 @@ import { gravarPassagem } from '../hooks/comum.mjs';
 import * as ausencia from './ausencia.mjs';
 import { custoDoItem, formatarCusto } from './custo.mjs';
 import { areaDoPlano, normalizarArea } from './area.mjs';
-import { abrirPagina, arquivarTudo, consumirRespostasDaCaixa, servir, PORTA_PADRAO } from './pagina.mjs';
 import { entregarRespostasPendentes } from './respostas.mjs';
-import { gravarCartao, limparCartao } from './caixa.mjs';
+import { consumirRespostasDaCaixa, gravarCartao, limparCartao } from './caixa.mjs';
 
 const ETAPAS = new Set(['planejamento', 'execucao', 'revisao', 'pr', 'feito', 'parado', 'descartado']);
 const DESFECHOS = { entregue: 'feito', parcial: 'feito', parado: 'parado' };
+
+function arquivarTudo(agora = Date.now()) {
+  return estado.projetos().flatMap((projeto) => estado.arquivar(projeto, agora).map((id) => estado.rotulo(projeto, id)));
+}
 
 const AJUDA = `perguntas — perguntas ao operador e itens do projeto
 
@@ -43,7 +46,6 @@ const AJUDA = `perguntas — perguntas ao operador e itens do projeto
   perguntas ausente livres [--json]         as donas livres (sessões sem item vivo) e os itens que entregaram
   perguntas ausente resumo [--md] [--desde ISO --ate ISO]   o que aconteceu no período pendente (ou no informado)
   perguntas ausente entregue                marca o resumo pendente como entregue
-  perguntas pagina [--abrir | --subir] [--porta ${PORTA_PADRAO}]
 
 Ids: F7 ou ICH-F7, Q12 ou ICH-Q12. Com a sigla e sem --projeto, a sigla escolhe o projeto.
 Opção comum: --projeto <nome> (padrão: a pasta do repositório principal).`;
@@ -52,7 +54,7 @@ const OPCOES = {
   titulo: { type: 'string' }, caso: { type: 'string' }, 'se-nao': { type: 'string' },
   recomendacao: { type: 'string' }, item: { type: 'string' }, sessao: { type: 'string' },
   projeto: { type: 'string' }, todas: { type: 'boolean' }, json: { type: 'boolean' },
-  abrir: { type: 'boolean' }, subir: { type: 'boolean' }, porta: { type: 'string' }, pr: { type: 'string' },
+  pr: { type: 'string' },
   desfecho: { type: 'string' }, resultado: { type: 'string' }, medido: { type: 'string' },
   'nao-medido': { type: 'string' }, proximo: { type: 'string', multiple: true }, 'sessao-id': { type: 'string' },
   feito: { type: 'string' }, falta: { type: 'string' },
@@ -358,12 +360,6 @@ export async function main(argv, out = (s) => process.stdout.write(`${s}\n`)) {
   if (cmd === 'item') return cmdItem(args, v, projeto, out) ?? (out(AJUDA), 1);
   if (cmd === 'custo') return cmdCusto(args, v, projeto, out);
   if (cmd === 'ausente') return cmdAusente(args, v, projeto, out) ?? (out(AJUDA), 1);
-  if (cmd === 'pagina') {
-    const porta = Number(v.porta || PORTA_PADRAO);
-    if (v.abrir || v.subir) { out(await abrirPagina(porta, { navegador: Boolean(v.abrir) })); return 0; }
-    await servir(porta);
-    return 0;
-  }
   return cmdPergunta(cmd, args, v, projeto, out) ?? (out(AJUDA), 1);
 }
 

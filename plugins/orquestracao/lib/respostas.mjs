@@ -1,4 +1,4 @@
-// Entrega da resposta do operador à sessão certa: o pedido que o mod da barra executa. Quem chama é o botão do Painel,
+// Entrega da resposta do operador à sessão certa: o pedido que o mod da barra executa. Quem chama é o Inari,
 // a caixa do Inari e o vigia (`entregarRespostasPendentes`), que pega a resposta que o Inari gravou direto no arquivo da pergunta.
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';

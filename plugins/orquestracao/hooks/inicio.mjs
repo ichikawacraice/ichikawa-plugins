@@ -53,7 +53,7 @@ export function avisoDeTestes(cwd) {
 }
 
 /**
- * Para a orquestradora: os itens do projeto sem dona (a fila) e as donas paradas, com o comando para agir. O Painel já os
+ * Para a orquestradora: os itens do projeto sem dona (a fila) e as donas paradas, com o comando para agir. O Inari já os
  * mostra, mas ninguém agia (auditoria de 01/12: ESL-F209, F223, F230 e SEW-F1 parados). Com o status do app velho, só a
  * fila: dizer que uma dona parou sem ler o app seria chute. `null` sem nada a listar.
  */
@@ -71,7 +71,7 @@ export function filaEParadas(projeto, agora = Date.now()) {
   const partes = [];
   if (fila.length) partes.push(`Fila do projeto (itens sem dona): ${fila.map((f) => `${codigo(f.item)} · ${f.titulo}`).join('; ')}. Abra a dona de cada um ou marque \`perguntas item etapa F7 descartado\`.`);
   if (paradas.length) partes.push(`Donas paradas: ${paradas.map((s) => `${codigo(s.item)} · ${s.titulo} — ${s.motivo.replace(/\.$/, '')}`).join('; ')}. Retome (nova dona e \`perguntas item etapa F7 <etapa> --sessao local_…\`), feche (\`perguntas item entregar F7 …\`) ou descarte (\`perguntas item etapa F7 descartado\`).`);
-  else if (!fresca) partes.push('Donas paradas: sem o status do app recente (a barra grava a cada minuto), não conferidas; veja o Painel.');
+  else if (!fresca) partes.push('Donas paradas: sem o status do app recente (a barra grava a cada minuto), não conferidas; veja o Inari.');
   return partes.join('\n');
 }
 

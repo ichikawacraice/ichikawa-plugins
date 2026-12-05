@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Stop: rede de segurança das perguntas ao operador. Se o turno termina com bloco de decisão (`**D34 · …` ou
 // `**IZA-Q9 · …`) que não está gravado no `perguntas`, devolve o turno à sessão uma vez, pedindo para gravar.
-// A pergunta que só fica no chat não chega ao painel. Hook com erro deixa passar.
+// A pergunta que só fica no chat não chega ao Inari. Hook com erro deixa passar.
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as estado from '../lib/estado.mjs';
@@ -109,7 +109,7 @@ export function cobrarRegistro(entrada) {
   return {
     decision: 'block',
     reason: `A sua mensagem traz decisão para o operador que não está na página: ${faltam.join(', ')}. `
-      + `Pergunta que só fica no chat não chega ao painel. Grave cada uma agora com \`perguntas nova --titulo … --caso … --se-nao … --recomendacao … --item ${s}-Fn\` `
+      + `Pergunta que só fica no chat não chega ao Inari. Grave cada uma agora com \`perguntas nova --titulo … --caso … --se-nao … --recomendacao … --item ${s}-Fn\` `
       + `e cite o id que ela imprimir (${s}-Qn) no lugar do número do chat. Se já estava gravada, só diga o id. `
       + 'Não repita a mensagem ao operador: uma linha com os ids basta.',
   };

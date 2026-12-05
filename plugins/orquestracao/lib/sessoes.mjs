@@ -1,4 +1,4 @@
-// As sessões ativas da página (como a vista Sessões do kit antigo): cada item vivo com a sessão dona, o estado por
+// As sessões ativas (o que o início da sessão e a barra leem): cada item vivo com a sessão dona, o estado por
 // urgência e a esteira; mais as sessões abertas sem item. O status ao vivo vem de `sessoes-do-app.json`, que a barra grava
 // a cada minuto a partir do `list_sessions` do app (só o app o enxerga). Tudo puro, menos `lerSessoesDoApp`.
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { SESSAO_DO_APP } from './estado.mjs';
 
 export const ARQUIVO_DO_APP = 'sessoes-do-app.json';
-/** Leitura do app mais velha que isto não decide nada: a página só mostra a idade. */
+/** Leitura do app mais velha que isto não decide nada: só a idade é informada. */
 export const LEITURA_FRESCA_MS = 3 * 60_000;
 /** Dona sem rodar há mais que isto, sem pergunta aberta, conta como parada. */
 export const PARADA_APOS_MS = 30 * 60_000;

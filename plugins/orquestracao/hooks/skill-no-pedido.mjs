@@ -19,7 +19,7 @@ const NOVO = palavras([
   'quero', 'queria', 'vamos\\s+(?:fazer|criar|pensar)', 'como\\s+(?:seria|poderia)',
 ].join('|'));
 
-// Resposta da página repassada pela barra (`lib/pagina.mjs`): é resposta a pergunta já desenhada, não pedido novo.
+// Resposta do Inari repassada pela barra: é resposta a pergunta já desenhada, não pedido novo.
 const AUTOMATICA = /<cross-session-message|<side-sessions-event|<task-notification|resposta do operador pela página/;
 
 /** O lembrete para o pedido, ou null (mensagem automática, comando com `/`, ou nada com cara de bug/novo). */

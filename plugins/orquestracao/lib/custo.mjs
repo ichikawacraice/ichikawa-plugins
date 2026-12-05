@@ -135,7 +135,7 @@ export function abreviar(n) {
 
 /**
  * `50,5 M tokens-equivalentes · 1.873 chamadas · 18 compactações · contexto máx. 267k`.
- * Com `{ chamadas: false }` omite a parte das chamadas (o cartão do Painel).
+ * Com `{ chamadas: false }` omite a parte das chamadas (o cartão do Inari).
  */
 export function formatarCusto(totais, { chamadas = true } = {}) {
   return [

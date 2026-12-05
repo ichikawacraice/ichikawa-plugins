@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { rotulo } from './estado.mjs';
+import * as estado from './estado.mjs';
 
 export const RESPOSTA_PADRAO = 'Sim, siga a recomendação.';
 const ORIGEM = 'kit-orquestracao';
@@ -25,7 +25,7 @@ export function caixaLigada(env = process.env) {
 export function cartaoDe(projeto, p) {
   return {
     versao: 1,
-    id: rotulo(projeto, p.id),
+    id: estado.rotulo(projeto, p.id),
     origem: ORIGEM,
     titulo: p.titulo,
     corpo: p.caso ?? '',
@@ -90,10 +90,39 @@ export function lerSaidas(env = process.env) {
 export function limparCartao(projeto, idDaPergunta, env = process.env) {
   if (!caixaLigada(env)) return;
   const pasta = pastaDaCaixa(env);
-  const nome = `${rotulo(projeto, idDaPergunta)}.json`;
+  const nome = `${estado.rotulo(projeto, idDaPergunta)}.json`;
   for (const sub of ['entrada', 'saida']) {
     try { unlinkSync(join(pasta, sub, nome)); } catch (e) {
       if (e.code !== 'ENOENT') process.stderr.write(`caixa: ${e.message}\n`);
     }
   }
+}
+
+/**
+ * Consome as respostas dadas no Inari como se fossem do botão da página (`lida: false`); a entrega à sessão sai do
+ * arquivo da pergunta (`entregarRespostasPendentes`), não daqui.
+ * Só registra se a pergunta ainda está aberta (servidor e CLI podem correr juntos); aberta ou não, limpa o cartão.
+ * Saída que não é de pergunta do kit existente fica intocada. Devolve os rótulos consumidos.
+ */
+export function consumirRespostasDaCaixa() {
+  const consumidos = [];
+  for (const saida of lerSaidas()) {
+    try {
+      const id = estado.separarId(saida.id);
+      if (!id?.sigla || !/^Q\d+$/.test(id.id)) continue;
+      const projetos = saida.projeto ? [saida.projeto] : estado.projetosDaSigla(id.sigla);
+      if (projetos.length !== 1 || !/^[\w.-]+$/.test(projetos[0])) continue;
+      const projeto = projetos[0];
+      const p = estado.ler('perguntas', projeto, id.id);
+      if (!p) continue;
+      if (p.estado === 'aberta') {
+        estado.atualizar('perguntas', projeto, p.id, { estado: 'respondida', resposta: saida.resposta, respondidaEm: new Date().toISOString(), lida: false, via: 'inari' });
+        consumidos.push(saida.id);
+      }
+      limparCartao(projeto, p.id);
+    } catch (e) {
+      process.stderr.write(`caixa: ${saida.id}: ${e.message}\n`);
+    }
+  }
+  return consumidos;
 }
