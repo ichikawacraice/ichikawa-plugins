@@ -72,10 +72,12 @@ function motor(on: On, opc: Opcoes = {}) {
     return { value: undefined }
   })
   const rodadas: string[][] = []
+  const prazos: Array<number | undefined> = []
   const ok = (r: Rodada) => ({ value: { exitCode: r.exitCode, stdout: r.stdout ?? '', stderr: r.stderr ?? '', isStdoutTruncated: false, isStderrTruncated: false } })
   on('process.run', (_, e) => {
     const argv = [...e.argv]
     rodadas.push(argv)
+    prazos.push((e as { init?: { timeoutMs?: number } }).init?.timeoutMs)
     if (argv[0] === 'mkdir') return ok({ exitCode: 0 })
     if (argv[0] === 'mv') {
       const t = arquivos.get(argv[1] as string)
@@ -117,7 +119,7 @@ function motor(on: On, opc: Opcoes = {}) {
     return { text: e.text }
   })
 
-  return { arquivos, relogio, toasts, logs, rodadas, chamadas, prompts, temas }
+  return { arquivos, relogio, toasts, logs, rodadas, prazos, chamadas, prompts, temas }
 }
 
 async function iniciar($: Parameters<TestBody>[0], on: On, opc: Opcoes = {}) {
@@ -737,6 +739,17 @@ test('vigias: a leitura de 30 s roda o comando de cada vigia com a raiz no env; 
   await ui.unmount()
   await m.relogio.advance(30_000)
   expect(rodou('cli.mjs'), 'de novo a cada 30 s').toBe(2)
+})
+
+test('vigias: o vigia roda com prazo de 20 s; o contador de botão segue com 3 s (ICH-F65)', async ($, on) => {
+  const barra = JSON.stringify({
+    botoes: [{ id: 'perguntas', rotulo: 'Perguntas', comando: ['true'], contador: ['node', '${CLAUDE_PLUGIN_ROOT}/bin/perguntas.mjs', 'contar'], ordem: 20 }],
+    vigias: [{ id: 'respostas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'contar'] }],
+  })
+  const m = await iniciar($, on, { arquivos: { [`${ORQ}/barra.json`]: barra } })
+  const prazoDe = (arq: string) => m.prazos[m.rodadas.findIndex(a => a[1] === `${ORQ}/${arq}`)]
+  expect(prazoDe('lib/cli.mjs'), 'o vigia: o contar sob carga 39 levou 4,35 s no app').toBe(20_000)
+  expect(prazoDe('bin/perguntas.mjs'), 'o contador de botão').toBe(3_000)
 })
 
 test('vigias: barra.json só com vigias (sem botões) vale, e o vigia não vira botão', async ($, on) => {

@@ -268,6 +268,12 @@ export const ordenarBotoes = (botoes: readonly Botao[]): Botao[] =>
 
 export const CONTADOR_INTERVALO_MS = 30_000
 export const CONTADOR_PRAZO_MS = 3_000
+/**
+ * O prazo do vigia, que roda em fundo e ninguém espera: o `contar` sob carga 39 em 15 núcleos, em `nice 10`, levou
+ * 4,35 s dentro do app, e a máquina já chegou a carga 80. Morto aos 3 s, o vigia não entrega a resposta da volta e
+ * deixa `.tmp` pela metade (ICH-F65). Abaixo do intervalo de 30 s, e a leitura não se sobrepõe (`lendo`).
+ */
+export const VIGIA_PRAZO_MS = 20_000
 /** Botão com `url`: o prazo do `comando` (que sobe a página) antes de abrir o navegador do app. */
 export const COMANDO_COM_URL_PRAZO_MS = 10_000
 /** A ferramenta do app que abre uma URL no painel de navegador (o "navegador do app"). */

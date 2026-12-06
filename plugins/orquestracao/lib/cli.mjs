@@ -40,14 +40,14 @@ function limparUmaVezPorDia(agora = Date.now()) {
 }
 
 /** Grava `sessoes-procuradas.json`: as donas dos itens vivos que o app não listou, para a barra perguntar por elas. */
-function gravarProcuradasDosItens(agora = Date.now()) {
+function gravarProcuradasDosItens(fichas, agora = Date.now()) {
   const itens = [];
   const perguntas = [];
-  for (const projeto of estado.projetos()) {
-    for (const p of estado.listar('perguntas', projeto)) if (p.estado === 'aberta') perguntas.push({ projeto, p });
-    for (const i of estado.listar('itens', projeto)) if (!estado.etapaFinal(i.etapa)) itens.push({ projeto, i });
+  for (const f of fichas) {
+    for (const p of f.perguntas) if (p.estado === 'aberta') perguntas.push({ projeto: f.projeto, p });
+    for (const i of f.itens) if (!estado.etapaFinal(i.etapa)) itens.push({ projeto: f.projeto, i });
   }
-  const r = sessoesDaPagina({ itens, perguntas, app: lerSessoesDoApp(estado.raiz()), projetos: estado.projetos(), sigla: estado.sigla, agora });
+  const r = sessoesDaPagina({ itens, perguntas, app: lerSessoesDoApp(estado.raiz()), projetos: fichas.map((f) => f.projeto), sigla: estado.sigla, agora });
   estado.gravarProcuradas(r.procuradas, new Date(agora));
 }
 
@@ -231,10 +231,12 @@ function cmdPergunta(acao, args, v, projeto, out) {
   if (acao === 'contar') {
     consumirDaCaixa();
     // A barra roda o `contar` a cada 30 s em toda sessão: é o vigia que entrega a resposta gravada no arquivo (ICH-F62).
-    try { entregarRespostasPendentes(); } catch (e) { process.stderr.write(`entrega: ${e.message}\n`); }
-    try { gravarProcuradasDosItens(); } catch (e) { process.stderr.write(`procuradas: ${e.message}\n`); }
+    // As fichas se leem uma vez e servem às três rotinas (ICH-F65).
+    const fichas = estado.fichas();
+    try { entregarRespostasPendentes(Date.now(), null, fichas); } catch (e) { process.stderr.write(`entrega: ${e.message}\n`); }
+    try { gravarProcuradasDosItens(fichas); } catch (e) { process.stderr.write(`procuradas: ${e.message}\n`); }
     try { limparUmaVezPorDia(); } catch (e) { process.stderr.write(`limpeza: ${e.message}\n`); }
-    const n = estado.projetos().reduce((s, pr) => s + estado.listar('perguntas', pr).filter((p) => p.estado === 'aberta').length, 0);
+    const n = fichas.reduce((s, f) => s + f.perguntas.filter((p) => p.estado === 'aberta').length, 0);
     out(String(n));
     return 0;
   }
@@ -377,7 +379,8 @@ export async function main(argv, out = (s) => process.stdout.write(`${s}\n`)) {
   const { values: v, positionals } = parseArgs({ args: argv, options: OPCOES, allowPositionals: true, strict: true });
   const [cmd, ...args] = positionals;
   if (!cmd || cmd === 'ajuda' || cmd === 'help') { out(AJUDA); return 0; }
-  const projeto = v.projeto || estado.nomeDoProjeto();
+  // O `contar` soma todos os projetos e roda a cada 30 s em toda sessão: não paga o `git` do nome do projeto (ICH-F65).
+  const projeto = cmd === 'contar' ? null : v.projeto || estado.nomeDoProjeto();
   if (cmd === 'papel') { out(marcarPapel(args[0], v['sessao-id'], projeto)); return 0; }
   if (cmd === 'passar-papel') {
     if (!/^[\w-]{8,80}$/.test(v['sessao-id'] ?? '')) throw new Error('uso: perguntas passar-papel --sessao-id ID');
