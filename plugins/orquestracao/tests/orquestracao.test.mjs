@@ -658,11 +658,12 @@ test('hooks.json registra os hooks novos', () => {
   assert.ok(comandos(doMatcher('PreToolUse', 'Read')).some((c) => c.includes('leitura-grande.mjs')));
   assert.ok(comandos(doMatcher('PreToolUse', 'Agent|Task')).some((c) => c.includes('subagente-no-modelo.mjs')));
   assert.ok(comandos(doMatcher('PostToolUse', 'Edit|Write|MultiEdit')).some((c) => c.includes('area-de-outro.mjs')));
+  assert.ok(hooks.UserPromptSubmit.some((b) => comandos(b).some((c) => c.includes('novidades-das-donas.mjs'))));
 });
 
-test('skill da orquestradora não desliga a dona e responde à nota numa linha', () => {
+test('skill da orquestradora manda desligar a dona fora do modo ausente', () => {
   const skill = readFileSync(new URL('../skills/orquestradora/SKILL.md', import.meta.url), 'utf8');
-  assert.doesNotMatch(skill, /detach_session/);
-  assert.doesNotMatch(skill, /[Dd]ona desligada/);
-  assert.match(skill, /responda \*\*numa linha\*\*, sem ferramenta/);
+  assert.match(skill, /detach_session/);
+  assert.match(skill, /modo ausente/);
+  assert.match(skill, /novidades-das-donas/);
 });
