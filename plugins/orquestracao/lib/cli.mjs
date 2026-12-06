@@ -87,6 +87,7 @@ const AJUDA = `perguntas — perguntas ao operador e itens do projeto
   perguntas item entregar F7 --desfecho <entregue|parcial|parado> --resultado R
             [--medido M] [--nao-medido N] [--proximo P ...] [--pr N]
                                             a dona grava ao terminar, logo antes de se arquivar
+                                            na nuvem (CLAUDE_CODE_REMOTE=true): --pr obrigatório, a entrega vai ao corpo do PR
   perguntas item listar [--json]            os itens abertos (os entregues não aparecem)
   perguntas item ver F7 [--json]            um item, entregue ou não: etapa, desfecho da entrega e PR
   perguntas custo [F7] [--json]             o custo medido por item (tokens-equivalentes), do maior ao menor; com id, por modelo
