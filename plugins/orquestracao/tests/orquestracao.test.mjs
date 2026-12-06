@@ -1,8 +1,10 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, mkdirSync, chmodSync, unlinkSync } from 'node:fs';
+import fs, { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, mkdirSync, chmodSync, unlinkSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
+import { syncBuiltinESMExports } from 'node:module';
+import childProcess from 'node:child_process';
 import * as estado from '../lib/estado.mjs';
 import { main } from '../lib/cli.mjs';
 import { destinoDaResposta, entregarResposta } from '../lib/respostas.mjs';
@@ -420,6 +422,74 @@ test('contar grava as procuradas: dona do app que não está em sessoes-do-app.j
   assert.equal(await rodar('contar'), 0);
   assert.deepEqual(saida, ['0']);
   assert.deepEqual(JSON.parse(readFileSync(join(process.env.ICHIKAWA_HOME, 'sessoes-procuradas.json'), 'utf8')).sessoes, [ID]);
+});
+
+test('contar lê cada ficha uma vez e não chama o git: a vigia de 30 s em cada sessão não relê tudo três vezes (ICH-F65)', async () => {
+  for (const t of ['a', 'b', 'c']) estado.criar('perguntas', 'p', { titulo: t, estado: 'aberta' });
+  estado.criar('itens', 'p', { titulo: 'Viva', etapa: 'execucao' });
+  estado.criar('itens', 'p', { titulo: 'Outra', etapa: 'revisao' });
+  // A volta comum: a limpeza do dia já rodou (ela relê o que precisa, uma vez por dia).
+  writeFileSync(join(process.env.ICHIKAWA_HOME, 'arquivado-em.json'), JSON.stringify({ em: new Date().toISOString() }));
+  const leituras = new Map();
+  const programas = [];
+  const original = fs.readFileSync;
+  const originalExec = childProcess.execFileSync;
+  fs.readFileSync = function (caminho, ...resto) {
+    leituras.set(String(caminho), (leituras.get(String(caminho)) ?? 0) + 1);
+    return original.call(this, caminho, ...resto);
+  };
+  childProcess.execFileSync = function (programa, ...resto) {
+    programas.push(programa);
+    return originalExec.call(this, programa, ...resto);
+  };
+  syncBuiltinESMExports();
+  try {
+    assert.equal(await rodar('contar'), 0);
+  } finally {
+    fs.readFileSync = original;
+    childProcess.execFileSync = originalExec;
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(programas, [], 'o contar soma todos os projetos: não precisa do git para saber o projeto');
+  assert.deepEqual(saida, ['3']);
+  const fichas = [...leituras].filter(([c]) => /\/(perguntas|itens)\/p\/[QF]\d+\.json$/.test(c));
+  assert.equal(fichas.length, 5, 'as cinco fichas foram lidas');
+  assert.deepEqual(fichas.filter(([, n]) => n !== 1), [], 'nenhuma ficha lida mais de uma vez');
+});
+
+test('vigiar: uma volta por janela de 25 s na máquina toda; as outras sessões não abrem nenhuma ficha (ICH-F65)', async () => {
+  const ID = 'local_00000000-0000-4000-8000-0000000000aa';
+  estado.criar('perguntas', 'p', { titulo: 'a', estado: 'aberta' });
+  estado.criar('itens', 'p', { titulo: 'Sumida', etapa: 'execucao', sessao: ID });
+  const marca = join(process.env.ICHIKAWA_HOME, 'vigia-em.json');
+  const procuradas = join(process.env.ICHIKAWA_HOME, 'sessoes-procuradas.json');
+  assert.equal(await rodar('vigiar'), 0);
+  assert.deepEqual(saida, [], 'a vigia não imprime: a barra ignora a saída');
+  assert.deepEqual(JSON.parse(readFileSync(procuradas, 'utf8')).sessoes, [ID], 'faz o trabalho do contar');
+  assert.ok(Date.now() - Date.parse(JSON.parse(readFileSync(marca, 'utf8')).em) < 60_000, 'grava a marca da volta');
+  unlinkSync(procuradas);
+  const leituras = [];
+  const original = fs.readFileSync;
+  fs.readFileSync = function (caminho, ...resto) {
+    leituras.push(String(caminho));
+    return original.call(this, caminho, ...resto);
+  };
+  syncBuiltinESMExports();
+  try {
+    assert.equal(await rodar('vigiar'), 0, 'outra sessão na mesma janela');
+  } finally {
+    fs.readFileSync = original;
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(leituras.filter((c) => /\/(perguntas|itens)\//.test(c)), [], 'dentro da janela, nenhuma ficha aberta');
+  assert.equal(existsSync(procuradas), false, 'nem trabalho repetido');
+  writeFileSync(marca, JSON.stringify({ em: new Date(Date.now() - 26_000).toISOString() }));
+  assert.equal(await rodar('vigiar'), 0);
+  assert.equal(existsSync(procuradas), true, 'passada a janela, faz de novo');
+  writeFileSync(marca, JSON.stringify({ em: new Date(Date.now() + 3_600_000).toISOString() }));
+  unlinkSync(procuradas);
+  assert.equal(await rodar('vigiar'), 0);
+  assert.equal(existsSync(procuradas), true, 'marca no futuro (relógio torto) não segura a vigia');
 });
 
 test('contar limpa uma vez por dia: sem marca apaga e grava a marca; com a marca de 1 h atrás deixa (ICH-F67)', async () => {

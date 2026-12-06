@@ -90,13 +90,13 @@ function limparMarcas(agora) {
  * Entrega a resposta gravada no arquivo da pergunta por quem for (o Inari) (`respondida`, `lida: false`, dentro da janela).
  * Nunca grava a pergunta: o Inari a grava por temp+rename e uma regravação nossa poderia apagar a resposta dele.
  * A marca (`wx`) vem antes do pedido: dois programas na mesma volta entregam no máximo uma vez.
- * Devolve os rótulos entregues.
+ * `fichas`: as de `estado.fichas()`, lidas uma vez pelo `contar`. Devolve os rótulos entregues.
  */
-export function entregarRespostasPendentes(agora = Date.now(), app = null) {
+export function entregarRespostasPendentes(agora = Date.now(), app = null, fichas = estado.fichas()) {
   const entregues = [];
-  for (const projeto of estado.projetos()) {
+  for (const { projeto, perguntas } of fichas) {
     if (!/^[\w.-]+$/.test(projeto)) continue;
-    for (const p of estado.listar('perguntas', projeto)) {
+    for (const p of perguntas) {
       try {
         if (!pendente(p, agora)) continue;
         app ??= lerSessoesDoApp(estado.raiz());

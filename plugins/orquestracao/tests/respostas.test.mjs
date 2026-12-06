@@ -39,7 +39,7 @@ test('resposta gravada por outro programa chega à dona uma vez só', async () =
     writeFileSync(f + '.tmp', JSON.stringify({ ...p, estado: 'respondida', resposta: 'pode', respondidaEm: new Date().toISOString(), atualizadoEm: new Date().toISOString(), lida: false, campoDoInari: 'x' }));
     renameSync(f + '.tmp', f);`;
   await exec(process.execPath, ['--input-type=module', '-e', roteiro, arquivo()], { env: process.env, timeout: 20_000 });
-  // O vigia é o `perguntas contar` que a barra roda em toda sessão: duas sessões na mesma volta, e uma depois.
+  // O `perguntas contar` entrega como a vigia (`vigiar`), sem a janela de 25 s: duas sessões na mesma volta, e uma depois.
   const vigia = () => exec(process.execPath, [CLI, 'contar'], { env: process.env, timeout: 20_000 });
   await Promise.all([vigia(), vigia()]);
   await vigia();

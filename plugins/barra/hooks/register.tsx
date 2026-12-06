@@ -10,6 +10,7 @@ import {
   CONTADOR_PRAZO_MS,
   FERRAMENTA_NAVEGADOR_DO_APP,
   FONTES_DE_SETTINGS,
+  VIGIA_PRAZO_MS,
   PEDIDOS_INTERVALO_MS,
   argvDesacoplado,
   lerAusente,
@@ -379,7 +380,7 @@ async function contar($: EngineInterface, b: Botao): Promise<number | null> {
 async function vigiar($: EngineInterface, v: Vigia): Promise<void> {
   let erro = ''
   try {
-    const r = await $.process.run(v.comando, { timeoutMs: CONTADOR_PRAZO_MS, env: { CLAUDE_PLUGIN_ROOT: v.raiz } })
+    const r = await $.process.run(v.comando, { timeoutMs: VIGIA_PRAZO_MS, env: { CLAUDE_PLUGIN_ROOT: v.raiz } })
     if (r.exitCode !== 0) erro = `saída ${r.exitCode}: ${(r.stderr ?? '').trim().split('\n')[0] ?? ''}`.trimEnd()
   } catch (err) {
     erro = mensagem(err)

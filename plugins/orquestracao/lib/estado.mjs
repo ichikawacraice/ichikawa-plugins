@@ -193,6 +193,14 @@ export function projetos() {
   return [...nomes].sort();
 }
 
+/**
+ * As perguntas e os itens de todos os projetos, lidos uma vez: o `contar` roda a cada 30 s em toda sessão, e reler as
+ * fichas a cada rotina passava do prazo da vigia com a máquina carregada (ICH-F65: 5.218 leituras por volta).
+ */
+export function fichas() {
+  return projetos().map((projeto) => ({ projeto, perguntas: listar('perguntas', projeto), itens: listar('itens', projeto) }));
+}
+
 // A sessão do app (`local_…`) que é a orquestradora de cada projeto: para lá vai a resposta dada no Inari cuja sessão
 // dona foi arquivada ou apagada. Gravada por `perguntas papel orquestradora` e pela herança do papel depois do /clear.
 export const SESSAO_DO_APP = /^local_[0-9a-f-]{36}$/;

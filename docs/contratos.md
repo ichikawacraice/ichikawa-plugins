@@ -13,15 +13,16 @@ Tudo o que é de máquina (não de projeto) mora em `~/.claude/ichikawa/` (`$ICH
 | `tema.json` | `barra` (o botão de tema) | `barra` |
 | `tema-do-app.json` | `barra` (o botão do céu do app) | `barra` |
 | `efeitos.json` | `barra` (o botão de efeitos) | `barra` |
-| `perguntas/<projeto>/Q<n>.json` | `orquestracao` (cria; `perguntas novidades` marca `lida`), Inari (resposta e descarte) — contrato versionado, abaixo | `orquestracao` (`perguntas contar` entrega a resposta), Inari |
+| `perguntas/<projeto>/Q<n>.json` | `orquestracao` (cria; `perguntas novidades` marca `lida`), Inari (resposta e descarte) — contrato versionado, abaixo | `orquestracao` (`perguntas vigiar` e `contar` entregam a resposta), Inari |
 | `itens/<projeto>/F<n>.json` | `orquestracao` | `orquestracao`, Inari |
 | `siglas.json` | `orquestracao` (`perguntas sigla`) — contrato versionado, abaixo | `orquestracao`, Inari |
-| `pedidos/<uuid>.json` | `orquestracao` (a entrega da resposta, em `perguntas contar`) | `barra` (o mod toma, executa e apaga) |
+| `pedidos/<uuid>.json` | `orquestracao` (a entrega da resposta, em `perguntas vigiar` e `contar`) | `barra` (o mod toma, executa e apaga) |
 | `respostas-entregues/<projeto>/Q<n>-<chave>.json` | `orquestracao` (a marca de que a resposta já foi entregue) | `orquestracao` |
 | `orquestradoras.json` | `orquestracao` (`perguntas papel orquestradora` e o início da sessão com o papel) | `orquestracao` (para onde vai a resposta de dona arquivada) |
 | `sessoes-do-app.json` | `barra` (a cada 60 s) | `orquestracao` (a entrega da resposta, para saber se a dona vive) |
-| `sessoes-procuradas.json` | `orquestracao` (o `perguntas contar`, quando a lista muda) | `barra` (pergunta ao app por cada uma) |
-| `arquivado-em.json` | `orquestracao` (o `perguntas contar`, uma vez por dia: a hora da última limpeza) | `orquestracao` |
+| `sessoes-procuradas.json` | `orquestracao` (o `perguntas vigiar` e o `contar`, quando a lista muda) | `barra` (pergunta ao app por cada uma) |
+| `arquivado-em.json` | `orquestracao` (o `perguntas vigiar` e o `contar`, uma vez por dia: a hora da última limpeza) | `orquestracao` |
+| `vigia-em.json` | `orquestracao` (o `perguntas vigiar`: `{ "em": "ISO-8601" }`, a hora da última volta) | `orquestracao` (outra volta só passados 25 s, ICH-F65) |
 | `numeracao/<colecao>/<projeto>.json` | `orquestracao` (a limpeza, antes de apagar) | `orquestracao` (o próximo número) |
 
 - **`<projeto>`** é o nome da pasta raiz do repositório principal (pai do `git rev-parse --path-format=absolute --git-common-dir`), para todos os worktrees darem o mesmo nome.
@@ -110,7 +111,7 @@ Quanto o céu se mexe no app e na barra. `nenhum` ("mínimo" no botão): o céu 
 
 **Responder** (Inari): `estado: "respondida"`, `resposta`, `respondidaEm`, `atualizadoEm`, `lida: false`. Aceitar a recomendação grava a resposta `"Sim, siga a recomendação."`. **Descartar:** `estado: "descartada"`, `atualizadoEm`. Só se responde ou descarta pergunta `aberta`.
 
-**Entrega da resposta** (ICH-F62, [ADR](adr/2026-12-04-vigia-das-respostas-no-contar.md)): quem grava a resposta não manda nada a ninguém; a entrega sai do estado do arquivo. Pergunta `respondida`, com `lida: false`, `resposta` não vazia e `respondidaEm` de até 30 min atrás vai à sessão (regra de destino em `pedidos/`, abaixo) uma vez só: quem entrega cria antes, com `wx`, a marca `respostas-entregues/<projeto>/Q<n>-<chave>.json` (`chave` = 16 primeiros hex do sha256 de `respondidaEm` + `\n` + `resposta`), e só quem criou grava o pedido. Roda em `perguntas contar`, que a barra chama a cada 30 s em toda sessão como vigia (`vigias` do `barra.json`, abaixo). Sem destino, nada é marcado e a próxima volta tenta de novo; passados 30 min, a resposta fica para `perguntas novidades` (o início da sessão mostra as não lidas). Resposta nova à mesma pergunta (outro `respondidaEm`) é outra entrega. O entregador nunca regrava o arquivo da pergunta; as marcas de mais de 1 dia são apagadas na própria volta.
+**Entrega da resposta** (ICH-F62, [ADR](adr/2026-12-04-vigia-das-respostas-no-contar.md)): quem grava a resposta não manda nada a ninguém; a entrega sai do estado do arquivo. Pergunta `respondida`, com `lida: false`, `resposta` não vazia e `respondidaEm` de até 30 min atrás vai à sessão (regra de destino em `pedidos/`, abaixo) uma vez só: quem entrega cria antes, com `wx`, a marca `respostas-entregues/<projeto>/Q<n>-<chave>.json` (`chave` = 16 primeiros hex do sha256 de `respondidaEm` + `\n` + `resposta`), e só quem criou grava o pedido. Roda em `perguntas vigiar`, que a barra chama a cada 30 s em toda sessão como vigia, e em `perguntas contar` (`vigias` do `barra.json`, abaixo). Sem destino, nada é marcado e a próxima volta tenta de novo; passados 30 min, a resposta fica para `perguntas novidades` (o início da sessão mostra as não lidas). Resposta nova à mesma pergunta (outro `respondidaEm`) é outra entrega. O entregador nunca regrava o arquivo da pergunta; as marcas de mais de 1 dia são apagadas na própria volta.
 
 ### `siglas.json` — versão 1
 
@@ -138,7 +139,7 @@ Contrato versionado junto com o da pergunta (versão 1, 04/12/2026; mesma regra 
 
 `historico` ganha uma linha só quando a etapa muda (`item nova`, `item etapa`, `item entregar`); o Inari soma o tempo de cada etapa (a que repete soma; a atual conta até agora). Item anterior ao registro não tem `historico`: o cartão diz "Sem registro das etapas" até a próxima mudança. `andamento` é o resumo que a dona passa com `--feito`/`--falta` em `item etapa` ou `item andamento` (o que não vier mantém o anterior); ausente, o cartão pede o resumo. `area` é o que o item vai tocar (`perguntas item area`, à mão ou `--do-plano`): caminhos relativos à raiz do repositório, arquivo ou pasta com `/` no fim. O mural do início da sessão e o hook `area-de-outro` leem; ausente, o item não tem área declarada.
 
-**Limpeza (7 dias).** Uma vez por dia o `perguntas contar` (o vigia da barra, sem custo de token) apaga, de todos os projetos, o que venceu; `perguntas arquivar` faz o mesmo na hora. A hora da última fica em `arquivado-em.json` (`{ "em": "ISO-8601" }`; sem a marca ou ilegível, limpa na hora). Vence:
+**Limpeza (7 dias).** Uma vez por dia o `perguntas vigiar` (o vigia da barra, sem custo de token) ou o `contar` apaga, de todos os projetos, o que venceu; `perguntas arquivar` faz o mesmo na hora. A hora da última fica em `arquivado-em.json` (`{ "em": "ISO-8601" }`; sem a marca ou ilegível, limpa na hora). Vence:
 - pergunta `respondida` ou `descartada` com `atualizadoEm` há mais de 7 dias (lida ou não);
 - item em etapa final (`feito`, `parado`, `descartado`) com `entrega.em` (sem entrega, `atualizadoEm`) há mais de 7 dias, na pasta ou no antigo `arquivo/`, junto com o seu `custo/<projeto>/F<n>.json`;
 - brief em `briefs/` com mais de 7 dias cujo nome não cita item vivo; arquivo com mais de 7 dias em `pedidos/` (raiz, `tomados/`, `falhos/`) e `avisos-de-area/`.
@@ -204,7 +205,7 @@ O status ao vivo das sessões, que só o app enxerga. O mod da barra de toda ses
 { "em": "ISO-8601", "sessoes": ["local_…"] }
 ```
 
-A lista não traz sessão arquivada, então a dona que se arquivou some de `sessoes-do-app.json`. O `perguntas contar` (a barra o roda a cada 30 s) grava aqui, de forma atômica e só quando a lista muda, os ids do app (`local_` + 36) das donas de item vivo que não estão no arquivo. A barra, ao gravar `sessoes-do-app.json`, lê este arquivo e chama `get_session` de cada id que a lista não trouxe (até 20, sem repetir); o que vier entra no fim de `sessoes`, com `isArchived` e `prState`; recusa ou sessão apagada fica de fora.
+A lista não traz sessão arquivada, então a dona que se arquivou some de `sessoes-do-app.json`. O `perguntas vigiar` (a barra o roda a cada 30 s) e o `contar` gravam aqui, de forma atômica e só quando a lista muda, os ids do app (`local_` + 36) das donas de item vivo que não estão no arquivo. A barra, ao gravar `sessoes-do-app.json`, lê este arquivo e chama `get_session` de cada id que a lista não trouxe (até 20, sem repetir); o que vier entra no fim de `sessoes`, com `isArchived` e `prState`; recusa ou sessão apagada fica de fora.
 
 ### `orquestradoras.json`
 
@@ -220,7 +221,7 @@ O detalhe do brief que a orquestradora manda à dona (o brief da `start_session`
 
 ### `pedidos/<uuid>.json`
 
-O kit (Node) não alcança as ferramentas do app; o mod da `barra` alcança. A entrega da resposta (`perguntas contar`, acima) grava o pedido e o mod da sessão de destino o executa na hora; os outros só entram como reserva depois de um prazo (abaixo).
+O kit (Node) não alcança as ferramentas do app; o mod da `barra` alcança. A entrega da resposta (`perguntas vigiar`, acima) grava o pedido e o mod da sessão de destino o executa na hora; os outros só entram como reserva depois de um prazo (abaixo).
 
 ```json
 { "tipo": "abrir-sessao", "sessao": "local_…", "texto": null, "criadoEm": "ISO-8601" }
@@ -245,7 +246,7 @@ Com o app Inari instalado, `perguntas nova` também deixa um cartão na ilha del
 - **`<caixa>`** é `$INARI_CAIXA`; sem ela, `~/Library/Application Support/Inari/caixa`. Com `ICHIKAWA_HOME` definido e `INARI_CAIXA` não (os testes), a caixa fica desligada: nada é lido nem gravado. Sem a pasta do Inari (`Application Support/Inari`) nada acontece e nenhuma pasta é criada. Falha de disco na caixa vira uma linha em stderr; a pergunta grava do mesmo jeito.
 - **Entrada** (por temporário com `.` no começo + `rename`, modo 0600, até 64 KiB), campo ← pergunta: `id` ← rótulo com sigla · `origem` ← `kit-orquestracao` · `titulo` ← `titulo` · `corpo` ← `caso` · `seNaoDecidir` ← `seNaoDecidir` · `recomendacao` ← `recomendacao` · `projeto` ← projeto · `criadoEm` ← `criadoEm` · `resposta` ← `{ "tipo": "texto", "padrao": "Sim, siga a recomendação." }` · `versao` 1, `expiraEm` null.
 - **Saída:** `{ "versao": 1, "id", "resposta", "respondidoEm" }`. Inválida ou pela metade, é ignorada e fica onde está; id que não seja de pergunta do kit existente também fica intocado.
-- **Quando é consumida:** `perguntas novidades`, `listar` e `contar` consomem antes de ler (a barra roda o `contar` a cada 30 s, então a resposta dada na ilha chega em até ~30 s). A pergunta ainda `aberta` vira `respondida` com `lida: false` e `via: "inari"` (aparece em `perguntas novidades`, e a entrega pelo arquivo, acima, leva a resposta à sessão); respondida por outra via, a saída só é apagada, sem regravar a resposta.
+- **Quando é consumida:** `perguntas novidades`, `listar`, `contar` e `vigiar` consomem antes de ler (a barra roda o `vigiar` a cada 30 s, então a resposta dada na ilha chega em até ~30 s). A pergunta ainda `aberta` vira `respondida` com `lida: false` e `via: "inari"` (aparece em `perguntas novidades`, e a entrega pelo arquivo, acima, leva a resposta à sessão); respondida por outra via, a saída só é apagada, sem regravar a resposta.
 - Responder ou descartar por qualquer via apaga a entrada e a saída.
 
 ## Botões e vigias da barra: `barra.json`
@@ -267,7 +268,7 @@ Cada plugin que quer botão ou vigia na barra traz um `barra.json` na raiz dele 
     }
   ],
   "vigias": [
-    { "id": "respostas", "comando": ["node", "${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs", "contar"] }
+    { "id": "respostas", "comando": ["node", "${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs", "vigiar"] }
   ]
 }
 ```
@@ -277,7 +278,7 @@ Cada plugin que quer botão ou vigia na barra traz um `barra.json` na raiz dele 
 - `contador` (opcional): argv que imprime um número inteiro no stdout, mostrado como selo no botão. A barra o roda no máximo a cada 30 s, com prazo de 3 s; falha, `0` ou saída não numérica = sem selo. `dica` não aparece na barra (o motor não tem dica de botão); fica para documentação.
 - `icone` (opcional): um glifo (até 2 caracteres, sem espaço) desenhado antes do rótulo, como `◫`. O app desenha o botão nativo, só com texto: por isso glifo, não SVG. Sem ele, ou inválido, a barra põe `✦`.
 - `ordem`: menor fica à esquerda. Os botões próprios da barra vêm antes de todos, nesta ordem: tema (`☀`/`☾`), céu do app (`◐ Desligar céu` / `◑ Ligar céu`), efeitos (`✺ Efeitos: poucos|completo|mínimo`) e ausente (`◌ Ficar ausente` / `↩ Estou de volta`).
-- **`vigias`** (opcional): lista de `{ id, comando }` (`id` no mesmo formato do `id` do botão, único no arquivo; `comando` é argv, com `${CLAUDE_PLUGIN_ROOT}` trocado). A barra roda cada vigia a cada 30 s, junto da leitura dos contadores, com prazo de 3 s e sem shell. A saída é ignorada: o que importa é o efeito colateral do comando. A falha (saída diferente de 0 ou prazo estourado) só vai ao log da barra quando se repete por 3 voltas seguidas (~90 s), uma vez por texto, e volta a contar do zero depois de uma volta boa: o estouro isolado da subida do app, com todas as sessões subindo juntas, não avisa (ICH-F65). Serve para trabalho periódico que não tem botão: o `orquestracao` declara o vigia `respostas` (`perguntas contar`), que entrega à sessão a resposta dada no Inari ([ADR](adr/2026-12-04-vigia-das-respostas-no-contar.md)). Vigia inválido (`id` ruim ou repetido, `comando` que não é lista de textos) é recusado com uma linha no log da barra, sem derrubar o resto do arquivo.
+- **`vigias`** (opcional): lista de `{ id, comando }` (`id` no mesmo formato do `id` do botão, único no arquivo; `comando` é argv, com `${CLAUDE_PLUGIN_ROOT}` trocado). A barra roda cada vigia a cada 30 s, junto da leitura dos contadores, com prazo de 20 s (o do contador de botão segue 3 s) e sem shell. O prazo é de vigia porque ninguém espera por ele: o `contar` sob carga 39, em `nice 10`, levou 4,35 s dentro do app, e morto aos 3 s não entrega a resposta da volta (ICH-F65). A saída é ignorada: o que importa é o efeito colateral do comando. A falha (saída diferente de 0 ou prazo estourado) só vai ao log da barra quando se repete por 3 voltas seguidas (~90 s), uma vez por texto, e volta a contar do zero depois de uma volta boa: o estouro isolado da subida do app, com todas as sessões subindo juntas, não avisa (ICH-F65). Serve para trabalho periódico que não tem botão: o `orquestracao` declara o vigia `respostas` (`perguntas vigiar`: uma volta a cada 25 s na máquina toda, marcada em `vigia-em.json`; as outras sessões saem sem abrir nenhuma ficha), que entrega à sessão a resposta dada no Inari ([ADR](adr/2026-12-04-vigia-das-respostas-no-contar.md)). Vigia inválido (`id` ruim ou repetido, `comando` que não é lista de textos) é recusado com uma linha no log da barra, sem derrubar o resto do arquivo.
 
 ## Branches dos projetos
 
