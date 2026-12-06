@@ -44,10 +44,10 @@ Desenho: dispensado — bug com causa medida; o brief do ICH-F65 fixa o critéri
 - Produz: `estado.fichas(): Array<{ projeto: string, perguntas: object[], itens: object[] }>`, na ordem de `projetos()`.
 - Produz: `entregarRespostasPendentes(agora = Date.now(), app = null, fichas = estado.fichas())`.
 
-- [ ] **Passo 1: teste que falha** — `contar lê cada ficha uma vez (ICH-F65)`: 3 perguntas abertas e 2 itens vivos num projeto; conta `readFileSync` por caminho durante `rodar('contar')` (patch em `fs.readFileSync` + `syncBuiltinESMExports`, desfeito no fim); afirma que todo caminho em `perguntas/` e `itens/` foi lido exatamente 1 vez e que a saída é `['3']`.
-- [ ] **Passo 2: ver falhar** — `node --test plugins/orquestracao/tests/orquestracao.test.mjs` → FAIL, pergunta lida 3 vezes.
-- [ ] **Passo 3: implementar** — `contar` chama `consumirDaCaixa()` e depois `const fichas = estado.fichas()` uma vez; passa às duas rotinas e conta as abertas nelas.
-- [ ] **Passo 4: ver passar** — mesmo comando → PASS.
+- [x] **Passo 1: teste que falha** — `contar lê cada ficha uma vez (ICH-F65)`: 3 perguntas abertas e 2 itens vivos num projeto; conta `readFileSync` por caminho durante `rodar('contar')` (patch em `fs.readFileSync` + `syncBuiltinESMExports`, desfeito no fim); afirma que todo caminho em `perguntas/` e `itens/` foi lido exatamente 1 vez e que a saída é `['3']`.
+- [x] **Passo 2: ver falhar** — `node --test plugins/orquestracao/tests/orquestracao.test.mjs` → FAIL, pergunta lida 3 vezes.
+- [x] **Passo 3: implementar** — `contar` chama `consumirDaCaixa()` e depois `const fichas = estado.fichas()` uma vez; passa às duas rotinas e conta as abertas nelas.
+- [x] **Passo 4: ver passar** — mesmo comando → PASS.
 
 ### Tarefa 2: a vigia tem prazo de vigia
 
@@ -59,10 +59,10 @@ Desenho: dispensado — bug com causa medida; o brief do ICH-F65 fixa o critéri
 - Teste: `plugins/barra/tests/barra.test.tsx`
 - Docs: `plugins/barra/README.md`, `docs/contratos.md` onde dizem o prazo da vigia
 
-- [ ] **Passo 1: teste que falha** — `vigias: o vigia roda com prazo de 20 s, o contador de botão segue com 3 s (ICH-F65)`: o mock de `process.run` guarda `e.init?.timeoutMs`; afirma 20 000 para `cli.mjs contar` do vigia e 3 000 para o contador de botão.
-- [ ] **Passo 2: ver falhar** — `claude plugin test plugins/barra` → FAIL, 3000.
-- [ ] **Passo 3: implementar.**
-- [ ] **Passo 4: ver passar** — mesmo comando → PASS.
+- [x] **Passo 1: teste que falha** — `vigias: o vigia roda com prazo de 20 s, o contador de botão segue com 3 s (ICH-F65)`: o mock de `process.run` guarda `e.init?.timeoutMs`; afirma 20 000 para o vigia e 3 000 para o contador de botão.
+- [x] **Passo 2: ver falhar** — `claude plugin test plugins/barra` → FAIL, 3000.
+- [x] **Passo 3: implementar.**
+- [x] **Passo 4: ver passar** — mesmo comando → PASS.
 
 ### Tarefa 3: a vigia roda uma volta por janela de 25 s na máquina toda (`perguntas vigiar`)
 
