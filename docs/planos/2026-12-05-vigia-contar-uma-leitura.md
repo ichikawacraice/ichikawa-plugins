@@ -27,6 +27,7 @@ Desenho: dispensado — bug com causa medida; o brief do ICH-F65 fixa o critéri
 - A limpeza continua relendo o que precisa (roda uma vez por dia).
 
 ## Decisões assumidas
+- Janela da vigia 25 s, uma volta por janela na máquina toda (*assumida, a confirmar*): abaixo do intervalo de 30 s da barra, então com uma sessão só toda volta roda; a resposta do Inari continua chegando em até ~30 s. Custo se errado: com o relógio de uma sessão adiantado, a marca no futuro é ignorada (testado).
 - Prazo da vigia 20 s (*assumida, a confirmar*): o pior medido no app foi 4,35 s com carga 39; o comentário do `prioridade-de-fundo` registra carga 69; 20 s fica abaixo do intervalo de 30 s e a leitura não se sobrepõe (`lendo`). Custo se errado: um vigia travado de verdade leva 20 s em vez de 3 s para ser morto, e o aviso de 3 voltas sai do mesmo jeito.
 
 ### Tarefa 1: o `contar` lê cada ficha uma vez
@@ -63,5 +64,21 @@ Desenho: dispensado — bug com causa medida; o brief do ICH-F65 fixa o critéri
 - [ ] **Passo 3: implementar.**
 - [ ] **Passo 4: ver passar** — mesmo comando → PASS.
 
+### Tarefa 3: a vigia roda uma volta por janela de 25 s na máquina toda (`perguntas vigiar`)
+
+Acrescentada depois da prova no app: com o `contar` novo, 6 de 14 voltas ainda passaram de 3 s, e 4 delas, de 20 s, junto com o atual. A pilha (`sample`) dos `contar` lentos: estado `U`, 0% de CPU, a linha principal parada em `open()`/`opendir()` no kernel. A máquina troca memória com o disco (21,5 GB de swap; 8 a 14 mil operações de disco por segundo; ~8.500 páginas de swap entrando por segundo; 15 MB livres), e cada abertura de arquivo espera na fila do disco. O que o kit controla: ~25 sessões rodando a mesma volta a cada 30 s, cada uma abrindo as ~2.600 fichas.
+
+**Risco:** não
+**Depende de:** Tarefa 1
+**Arquivos:**
+- Mudar: `plugins/orquestracao/lib/cli.mjs` (`voltaDaVigia()`, `perguntas vigiar`, `JANELA_DA_VIGIA_MS = 25_000`, marca `vigia-em.json`)
+- Mudar: `plugins/orquestracao/barra.json` (o vigia `respostas` roda `vigiar`)
+- Teste: `plugins/orquestracao/tests/orquestracao.test.mjs`
+- Docs: `docs/contratos.md` (`vigia-em.json`, quem grava o quê), `README.md`, `plugins/barra/README.md`
+
+- [x] Teste `vigiar: uma volta por janela de 25 s…`: a primeira faz o trabalho e grava a marca; a segunda, dentro da janela, não abre ficha nenhuma; passada a janela, ou com a marca no futuro, faz de novo.
+- [x] `contar` segue contando (e fazendo a volta) para quem o chama no terminal.
+
 ## Ondas
 Onda 1: Tarefas 1, 2
+Onda 2: Tarefa 3

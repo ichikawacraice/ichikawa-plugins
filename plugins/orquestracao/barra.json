@@ -1,5 +1,5 @@
 {
   "vigias": [
-    { "id": "respostas", "comando": ["node", "${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs", "contar"] }
+    { "id": "respostas", "comando": ["node", "${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs", "vigiar"] }
   ]
 }

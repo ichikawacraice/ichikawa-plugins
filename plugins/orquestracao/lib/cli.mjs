@@ -39,6 +39,26 @@ function limparUmaVezPorDia(agora = Date.now()) {
   estado.gravarJson(caminho, { em: new Date(agora).toISOString() });
 }
 
+const ARQUIVO_DA_VIGIA = 'vigia-em.json';
+/**
+ * Abaixo do intervalo de 30 s da barra: com uma sessão, toda volta roda; com 25, uma por janela. Cada volta abre todas as
+ * fichas (~2.600 em 05/12/2026), e com a máquina trocando memória com o disco cada `open` esperou segundos (ICH-F65).
+ */
+const JANELA_DA_VIGIA_MS = 25_000;
+
+/**
+ * A volta da vigia (ICH-F62): consome a caixa do Inari, entrega as respostas, grava as procuradas e limpa uma vez por dia.
+ * As fichas se leem uma vez e servem às rotinas (ICH-F65); devolve-as para quem ainda conta.
+ */
+function voltaDaVigia() {
+  consumirDaCaixa();
+  const fichas = estado.fichas();
+  try { entregarRespostasPendentes(Date.now(), null, fichas); } catch (e) { process.stderr.write(`entrega: ${e.message}\n`); }
+  try { gravarProcuradasDosItens(fichas); } catch (e) { process.stderr.write(`procuradas: ${e.message}\n`); }
+  try { limparUmaVezPorDia(); } catch (e) { process.stderr.write(`limpeza: ${e.message}\n`); }
+  return fichas;
+}
+
 /** Grava `sessoes-procuradas.json`: as donas dos itens vivos que o app não listou, para a barra perguntar por elas. */
 function gravarProcuradasDosItens(fichas, agora = Date.now()) {
   const itens = [];
@@ -58,7 +78,8 @@ const AJUDA = `perguntas — perguntas ao operador e itens do projeto
   perguntas descartar Q12
   perguntas listar [--todas] [--json]       as abertas deste projeto (--todas: inclusive respondidas)
   perguntas novidades                       respostas dadas no Inari ainda não lidas (e marca lidas)
-  perguntas contar                          quantas abertas em todos os projetos
+  perguntas contar                          quantas abertas em todos os projetos (e faz a volta da vigia)
+  perguntas vigiar                          a volta da vigia da barra, uma por 25 s na máquina toda; não imprime
   perguntas item nova "título" [--sessao local_…]
   perguntas item etapa F7 <${[...ETAPAS].join('|')}> [--pr N] [--sessao local_…] [--feito F] [--falta F]
   perguntas item andamento F7 --feito "o que já foi feito" --falta "o que falta"   o resumo que o cartão da sessão mostra
@@ -229,15 +250,18 @@ function cmdPergunta(acao, args, v, projeto, out) {
     return 0;
   }
   if (acao === 'contar') {
-    consumirDaCaixa();
-    // A barra roda o `contar` a cada 30 s em toda sessão: é o vigia que entrega a resposta gravada no arquivo (ICH-F62).
-    // As fichas se leem uma vez e servem às três rotinas (ICH-F65).
-    const fichas = estado.fichas();
-    try { entregarRespostasPendentes(Date.now(), null, fichas); } catch (e) { process.stderr.write(`entrega: ${e.message}\n`); }
-    try { gravarProcuradasDosItens(fichas); } catch (e) { process.stderr.write(`procuradas: ${e.message}\n`); }
-    try { limparUmaVezPorDia(); } catch (e) { process.stderr.write(`limpeza: ${e.message}\n`); }
-    const n = fichas.reduce((s, f) => s + f.perguntas.filter((p) => p.estado === 'aberta').length, 0);
-    out(String(n));
+    const fichas = voltaDaVigia();
+    out(String(fichas.reduce((s, f) => s + f.perguntas.filter((p) => p.estado === 'aberta').length, 0)));
+    return 0;
+  }
+  if (acao === 'vigiar') {
+    // A barra roda o vigia a cada 30 s em toda sessão; uma volta por janela basta para a máquina toda (ICH-F65).
+    const agora = Date.now();
+    const caminho = join(estado.raiz(), ARQUIVO_DA_VIGIA);
+    const ultima = Date.parse(estado.lerJson(caminho)?.em ?? '');
+    if (Number.isFinite(ultima) && agora >= ultima && agora - ultima < JANELA_DA_VIGIA_MS) return 0;
+    estado.gravarJson(caminho, { em: new Date(agora).toISOString() });
+    voltaDaVigia();
     return 0;
   }
   return null;
@@ -379,8 +403,8 @@ export async function main(argv, out = (s) => process.stdout.write(`${s}\n`)) {
   const { values: v, positionals } = parseArgs({ args: argv, options: OPCOES, allowPositionals: true, strict: true });
   const [cmd, ...args] = positionals;
   if (!cmd || cmd === 'ajuda' || cmd === 'help') { out(AJUDA); return 0; }
-  // O `contar` soma todos os projetos e roda a cada 30 s em toda sessão: não paga o `git` do nome do projeto (ICH-F65).
-  const projeto = cmd === 'contar' ? null : v.projeto || estado.nomeDoProjeto();
+  // `contar` e `vigiar` somam todos os projetos e rodam a cada 30 s em toda sessão: não pagam o `git` do nome do projeto (ICH-F65).
+  const projeto = cmd === 'contar' || cmd === 'vigiar' ? null : v.projeto || estado.nomeDoProjeto();
   if (cmd === 'papel') { out(marcarPapel(args[0], v['sessao-id'], projeto)); return 0; }
   if (cmd === 'passar-papel') {
     if (!/^[\w-]{8,80}$/.test(v['sessao-id'] ?? '')) throw new Error('uso: perguntas passar-papel --sessao-id ID');
