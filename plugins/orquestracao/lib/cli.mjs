@@ -3,7 +3,7 @@
 // Uso: perguntas ajuda
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as estado from './estado.mjs';
 import { gravarPassagem } from '../hooks/comum.mjs';
@@ -14,9 +14,9 @@ import { lerSessoesDoApp, sessoesDaPagina } from './sessoes.mjs';
 import { limpar } from './limpeza.mjs';
 import { entregarRespostasPendentes } from './respostas.mjs';
 import { consumirRespostasDaCaixa, gravarCartao, limparCartao } from './caixa.mjs';
+import { DESFECHOS, blocoDaEntrega, emNuvem, importarDaNuvem, publicarNoPr } from './nuvem.mjs';
 
 const ETAPAS = new Set(['planejamento', 'execucao', 'revisao', 'pr', 'feito', 'parado', 'descartado']);
-const DESFECHOS = { entregue: 'feito', parcial: 'feito', parado: 'parado' };
 
 /** O que a limpeza apagou, numa linha: `apagados: N perguntas, M itens (mais …)`, ou `nada para limpar`. */
 function resumoDaLimpeza(r) {
@@ -87,6 +87,7 @@ const AJUDA = `perguntas — perguntas ao operador e itens do projeto
   perguntas item entregar F7 --desfecho <entregue|parcial|parado> --resultado R
             [--medido M] [--nao-medido N] [--proximo P ...] [--pr N]
                                             a dona grava ao terminar, logo antes de se arquivar
+                                            na nuvem (CLAUDE_CODE_REMOTE=true): --pr obrigatório, a entrega vai ao corpo do PR
   perguntas item listar [--json]            os itens abertos (os entregues não aparecem)
   perguntas item ver F7 [--json]            um item, entregue ou não: etapa, desfecho da entrega e PR
   perguntas custo [F7] [--json]             o custo medido por item (tokens-equivalentes), do maior ao menor; com id, por modelo
@@ -176,19 +177,40 @@ function comAndamento(atual, v) {
   return { andamento: { feito: v.feito?.trim() || antes.feito || null, falta: v.falta?.trim() || antes.falta || null, em: new Date().toISOString() } };
 }
 
-function entregar(id, v, projeto) {
-  if (!id) throw new Error('uso: perguntas item entregar F7 --desfecho <entregue|parcial|parado> --resultado R');
+function montarEntrega(v) {
   if (!DESFECHOS[v.desfecho]) throw new Error(`--desfecho precisa ser ${Object.keys(DESFECHOS).join(', ')}`);
   if (!v.resultado?.trim()) throw new Error('faltou --resultado: o que mudou para quem usa (ou, se parou, o motivo)');
-  const entrega = {
+  return {
     desfecho: v.desfecho, resultado: v.resultado.trim(), medido: v.medido?.trim() || null,
     naoMedido: v['nao-medido']?.trim() || null, proximos: (v.proximo ?? []).map((p) => p.trim()).filter(Boolean),
     em: new Date().toISOString(),
   };
+}
+
+function entregar(id, v, projeto) {
+  if (!id) throw new Error('uso: perguntas item entregar F7 --desfecho <entregue|parcial|parado> --resultado R');
+  const entrega = montarEntrega(v);
   const atual = estado.ler('itens', projeto, id);
   if (!atual) return null;
   const campos = { etapa: DESFECHOS[v.desfecho], historico: comHistorico(atual, DESFECHOS[v.desfecho]), entrega, ...(v.pr ? { pr: Number(v.pr) } : {}) };
   return estado.atualizar('itens', projeto, id, campos);
+}
+
+/**
+ * Na nuvem o estado do kit é do Mac: a entrega viaja no corpo do PR e a vigia do Mac a importa (ICH-F70). Grava local
+ * se o item existir aqui; o PR é obrigatório, para qualquer desfecho.
+ */
+function entregarNaNuvem(texto, v, projeto, out) {
+  const pr = Number(v.pr);
+  if (!Number.isInteger(pr) || pr <= 0) throw new Error('na nuvem a entrega viaja no PR: passe --pr N (sem código, abra um PR draft com o plano)');
+  const sep = estado.separarId(texto);
+  if (!sep || sep.id[0] !== 'F') throw new Error(`id inválido: ${texto} (use F3 ou ${estado.sigla(projeto)}-F3)`);
+  const it = entregar(sep.id, v, projeto);
+  const entrega = it?.entrega ?? montarEntrega(v);
+  const sigla = sep.sigla ?? estado.sigla(projeto);
+  publicarNoPr(pr, blocoDaEntrega({ item: sep.id, sigla, pr, entrega }), sep.id);
+  out(`${sigla}-${sep.id} — ${entrega.desfecho} · entrega no PR #${pr}: o Mac importa em até 5 min`);
+  return 0;
 }
 
 const linha = (projeto, p) => `${estado.rotulo(projeto, p.id)} · ${p.titulo}${p.item ? ` (${estado.rotulo(projeto, p.item)})` : ''} — ${p.estado}`;
@@ -261,7 +283,9 @@ function cmdPergunta(acao, args, v, projeto, out) {
     const ultima = Date.parse(estado.lerJson(caminho)?.em ?? '');
     if (Number.isFinite(ultima) && agora >= ultima && agora - ultima < JANELA_DA_VIGIA_MS) return 0;
     estado.gravarJson(caminho, { em: new Date(agora).toISOString() });
-    voltaDaVigia();
+    const fichas = voltaDaVigia();
+    // Só no `vigiar` (prazo de 20 s na barra), nunca no `contar` (3 s): a importação chama o `gh` (ICH-F70).
+    try { importarDaNuvem(fichas, { agora }); } catch (e) { process.stderr.write(`nuvem: ${e.message}\n`); }
     return 0;
   }
   return null;
@@ -312,6 +336,7 @@ function cmdItem(args, v, projeto, out) {
   }
   if (acao === 'entregar') {
     if (!resto[0]) throw new Error('uso: perguntas item entregar F7 --desfecho <entregue|parcial|parado> --resultado R');
+    if (emNuvem()) return entregarNaNuvem(resto[0], v, projeto, out);
     const { id, projeto: alvo } = resolver(resto[0], 'F', v, projeto);
     const it = entregar(id, v, alvo);
     if (!it) throw new Error(`${estado.rotulo(alvo, id)} não existe em ${alvo}`);
@@ -399,12 +424,20 @@ function cmdAusente(args, v, projeto, out) {
   return null;
 }
 
+/** O projeto da pasta atual; grava onde mora o repositório dele, para a vigia ler os PRs (ICH-F70). */
+function projetoDaPasta() {
+  const pasta = estado.raizDoRepositorio();
+  if (!pasta) return estado.nomeDoProjeto();
+  try { estado.gravarPasta(basename(pasta), pasta); } catch { /* registro de melhor esforço */ }
+  return basename(pasta);
+}
+
 export async function main(argv, out = (s) => process.stdout.write(`${s}\n`)) {
   const { values: v, positionals } = parseArgs({ args: argv, options: OPCOES, allowPositionals: true, strict: true });
   const [cmd, ...args] = positionals;
   if (!cmd || cmd === 'ajuda' || cmd === 'help') { out(AJUDA); return 0; }
   // `contar` e `vigiar` somam todos os projetos e rodam a cada 30 s em toda sessão: não pagam o `git` do nome do projeto (ICH-F65).
-  const projeto = cmd === 'contar' || cmd === 'vigiar' ? null : v.projeto || estado.nomeDoProjeto();
+  const projeto = cmd === 'contar' || cmd === 'vigiar' ? null : v.projeto || projetoDaPasta();
   if (cmd === 'papel') { out(marcarPapel(args[0], v['sessao-id'], projeto)); return 0; }
   if (cmd === 'passar-papel') {
     if (!/^[\w-]{8,80}$/.test(v['sessao-id'] ?? '')) throw new Error('uso: perguntas passar-papel --sessao-id ID');

@@ -23,6 +23,8 @@ Tudo o que é de máquina (não de projeto) mora em `~/.claude/ichikawa/` (`$ICH
 | `sessoes-procuradas.json` | `orquestracao` (o `perguntas vigiar` e o `contar`, quando a lista muda) | `barra` (pergunta ao app por cada uma) |
 | `arquivado-em.json` | `orquestracao` (o `perguntas vigiar` e o `contar`, uma vez por dia: a hora da última limpeza) | `orquestracao` |
 | `vigia-em.json` | `orquestracao` (o `perguntas vigiar`: `{ "em": "ISO-8601" }`, a hora da última volta) | `orquestracao` (outra volta só passados 25 s, ICH-F65) |
+| `pastas.json` | `orquestracao` (todo `perguntas` rodado num repositório sem `--projeto`, só quando muda: `{ "<projeto>": "<pasta do repositório principal>" }`) | `orquestracao` (a importação da entrega da nuvem roda o `gh` nessa pasta) |
+| `importacao-da-nuvem.json` | `orquestracao` (o `perguntas vigiar`: `{ "<projeto>": "ISO-8601" }`, a última leitura dos PRs do projeto) | `orquestracao` (outra leitura só passados 5 min, ICH-F70) |
 | `numeracao/<colecao>/<projeto>.json` | `orquestracao` (a limpeza, antes de apagar) | `orquestracao` (o próximo número) |
 
 - **`<projeto>`** é o nome da pasta raiz do repositório principal (pai do `git rev-parse --path-format=absolute --git-common-dir`), para todos os worktrees darem o mesmo nome.
@@ -160,6 +162,16 @@ Conta a data mais nova do registro (o item reaberto e fechado de novo não vence
 ```
 
 `desfecho`: `entregue` (PR aberto ou mergeado) · `parcial` (parte entregue, o resto em `proximos`) · `parado` (não deu, com o motivo em `resultado`). Com `entregue` ou `parcial` a etapa vai a `feito`; com `parado`, a `parado`.
+
+**Entrega da nuvem** (ICH-F70, [ADR](adr/2026-12-06-entrega-da-nuvem-pelo-pr.md)). Numa sessão no Claude Code on the web (`CLAUDE_CODE_REMOTE=true` no ambiente) o estado do kit é do Mac, não da máquina da nuvem. Lá, `perguntas item entregar` exige `--pr N` (para qualquer desfecho; `parado` sem código abre PR draft com o plano), grava local se o item existir e põe no fim do corpo do PR o bloco, um por item (entregar de novo troca o do mesmo item):
+
+```
+<!-- entrega-do-kit
+{"versao":1,"item":"F70","sigla":"ICH","pr":104,"entrega":{ …o objeto acima… }}
+-->
+```
+
+O JSON fica numa linha, com `>` escrito `\u003e` (o `-->` nunca aparece dentro). Sem `gh` (ou com ele falhando) o comando sai com erro e imprime o bloco, para a dona colar pelo MCP do GitHub. No Mac, o `perguntas vigiar` lê, de um projeto por volta e de cada um no máximo a cada 5 min (`importacao-da-nuvem.json`), `gh pr list --state all --limit 30 --json number,body` na pasta de `pastas.json`, só de projeto com item aberto sem entrega. Bloco válido (versão 1, `item` aberto e sem entrega no projeto, `sigla` igual à do projeto quando vier, `desfecho` conhecido, `resultado` não vazio; textos cortados em 4 000 caracteres) vira a entrega do item como no `entregar`, com `pr` = o número do PR onde o bloco está e três diferenças em `entrega`: `em` é a hora da importação (as novidades da orquestradora comparam com ela), `naNuvemEm` é a hora gravada na nuvem e `origem` é `"nuvem"`. Item já entregue não é relido: a segunda volta não duplica. O `contar` não importa (o prazo dele na barra é 3 s).
 
 ### `custo/sessoes/<local_…>.json`
 

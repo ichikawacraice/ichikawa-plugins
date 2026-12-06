@@ -133,6 +133,7 @@ perguntas listar | perguntas novidades | perguntas contar                      #
 perguntas vigiar                                                               # the bar's watcher round (one per 25 s across sessions)
 perguntas item nova "title" | item etapa F7 execucao --feito "…" --falta "…" | item andamento F7 --feito "…" --falta "…" | item ver F7 | item listar
 perguntas item entregar F7 --desfecho entregue --resultado "…" --medido "…" --nao-medido "…" --proximo "…" --pr 12
+# in a cloud session (claude.ai/code) --pr is required: the delivery goes into the PR body and the Mac's `perguntas vigiar` imports it within ~5 min
 perguntas item area F7 --arquivos "a.ts,src/b/" | --do-plano docs/planos/x.md   # the item's area (no option: show it)
 perguntas custo [F7] [--json]   # measured cost per item, largest first; with an id, cost per model
 perguntas papel orquestradora --sessao-id ID | passar-papel --sessao-id ID      # take | hand over the role

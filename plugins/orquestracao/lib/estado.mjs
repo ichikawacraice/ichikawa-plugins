@@ -10,16 +10,41 @@ const TENTATIVAS_DE_NUMERO = 50;
 
 export const raiz = () => process.env.ICHIKAWA_HOME || join(homedir(), '.claude', 'ichikawa');
 
-/** O nome do projeto: a pasta do repositório principal, igual em todos os worktrees. */
-export function nomeDoProjeto(cwd = process.cwd()) {
+/** A pasta do repositório principal (a mesma em todos os worktrees), ou `null` fora de um repositório. */
+export function raizDoRepositorio(cwd = process.cwd()) {
   try {
     const comum = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
       cwd, encoding: 'utf8', timeout: PRAZO_DO_GIT_MS, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
-    return basename(dirname(comum));
+    return dirname(comum);
   } catch {
-    return basename(cwd);
+    return null;
   }
+}
+
+/** O nome do projeto: a pasta do repositório principal, igual em todos os worktrees. */
+export function nomeDoProjeto(cwd = process.cwd()) {
+  const pasta = raizDoRepositorio(cwd);
+  return basename(pasta ?? cwd);
+}
+
+// Onde mora o repositório de cada projeto, para a vigia ler os PRs dele (ICH-F70): `{ "<projeto>": "<caminho>" }`.
+const arquivoDasPastas = () => join(raiz(), 'pastas.json');
+
+/** A pasta gravada do repositório do projeto, ou `null`. */
+export function pastaDoRepositorio(projeto) {
+  const p = lerJson(arquivoDasPastas())?.[projeto];
+  return typeof p === 'string' && p ? p : null;
+}
+
+/** Grava a pasta do repositório do projeto só quando muda; devolve se gravou. */
+export function gravarPasta(projeto, pasta) {
+  if (!projeto || !pasta) return false;
+  const todas = lerJson(arquivoDasPastas());
+  const base = todas && typeof todas === 'object' && !Array.isArray(todas) ? todas : {};
+  if (base[projeto] === pasta) return false;
+  gravarJson(arquivoDasPastas(), { ...base, [projeto]: pasta });
+  return true;
 }
 
 export const PREFIXO = { perguntas: 'Q', itens: 'F' };
