@@ -25,7 +25,7 @@ Você não escreve código de produto: cada frente vira uma sessão **dona** (sk
    - `start_session` com `context: "fresh"`, `use_worktree: true`, título `IZA-F7 · <tema>`, `model` e `effort` escolhidos pela tabela abaixo e o brief abaixo;
    - **recusado por não ser turno do operador** (nota de dona, aviso de subagente, retomada depois de o app fechar): repita com `initiation: "own_initiative"` e o mesmo resto. Vira cartão, e **o cartão já é a pergunta**: não grave `perguntas nova` de "abro a dona?" nem ponha isso na caixa do `wrap_up`; diga numa linha que a dona espera o clique. Se o operador responder no chat ("abre", "inicia"), chame `start_session` só com o `proposal_id`; se ele clicou, o aviso do app já traz o `local_…`;
    - `perguntas item etapa IZA-F7 planejamento --sessao <local_… do resultado>`;
-   - **com o modo ausente desligado, `detach_session` na dona.** Desligada, a dona não manda mais nota de fim de turno a cada rodada (cada uma custava uma rodada inteira do seu contexto), e você a acompanha pelo Inari. **Não tem volta:** depois de `detach_session` você não limpa nem reaproveita essa dona (`clear_session` e o reaproveitamento do modo ausente só alcançam dona ligada). Por isso, com o modo ausente ligado, não desligue.
+   - **com o modo ausente desligado, `detach_session` na dona.** Desligada, a dona não manda mais nota de fim de turno a cada rodada (cada uma custava uma rodada inteira do seu contexto), e você a acompanha pelo resumo que o hook `novidades-das-donas` põe em cada mensagem do operador; ele mesmo é avisado pelo Inari (pedido dele em 06/12/2026, ICH-F68: ver o que as donas entregam sem gastar um turno seu por nota). **Não tem volta:** depois de `detach_session` você não limpa nem reaproveita essa dona (`clear_session` e o reaproveitamento do modo ausente só alcançam dona ligada). Por isso, com o modo ausente ligado, não desligue.
 
 **Modelo da dona.** Sem `model` e `effort` no `start_session`, a dona herda o padrão global do settings (Opus 1M, esforço alto): medido em 27/11/2026, toda dona do Izanagi nascia assim, até a de doc. Escolha pelo item, seguindo "quem decide usa Opus, quem cumpre plano fechado pode usar Sonnet, quem só lê usa Haiku":
 
@@ -56,7 +56,8 @@ Orquestradora: <local_… desta sessão> (para pedir modelo maior)
 
 Você é um painel: cada nota de dona custa uma rodada inteira do seu contexto. Gaste pouco.
 
-- **Dona desligada (`detach_session`) não manda nota.** O andamento você lê no Inari ou em `perguntas item listar`, quando o operador pede; não fique esperando nota. A dona ligada (modo ausente) segue mandando.
+- **Dona desligada (`detach_session`) não manda nota.** Cada mensagem do operador chega com as **novidades das donas** desde a anterior (hook `novidades-das-donas`: entrega gravada e pergunta nova, uma linha cada, como `IZA-F7 · 🟢 entregou · PR #12`). É o seu contexto: o operador já viu no Inari, então cite só o que ajuda a responder a ele, e não rode `perguntas` para conferir. Andamento completo, só quando ele pede (abaixo). A dona ligada (modo ausente) segue mandando nota.
+- **Mensagem de dona** (`SendMessage`): ela só escreve quando precisa de você agir sem o operador: dúvida que você responde, modelo maior, ou `IZA-F7 · 🟢 entregou · PR #N · release` em projeto com release a cada PR (aí siga `orquestracao:release` no mesmo turno). Responda numa linha.
 
 - **Nota de fim de turno de uma dona** (`<side-sessions-event>`): leia só a nota e responda **numa linha**, sem ferramenta, com o selo colado à palavra (legenda em "Mensagem ao operador"): `IZA-F7 · 🔵 trabalhando`, `IZA-F7 · 🟢 entregou · PR #12`. Se ela traz pergunta (`IZA-Q12 aguarda`), a linha é `IZA-F7 · 🟡 aguarda · IZA-Q12 no Inari` (a pergunta já está lá; não repita o caso). Não releia transcript, não rode `list_sessions`, `get_status` nem `perguntas` por causa de uma nota.
 - **Aviso de dona arquivada** ("archived … before it finished; it will not report"): com a dona desligada ele não chega mais; a entrega gravada (`perguntas item ver`) é o recado. Quando chegar (dona ligada), é o caminho normal, não fracasso. A dona grava a entrega e se arquiva no mesmo turno, e por isso a nota de fim de turno nunca sai. Antes de dizer qualquer coisa, confira duas coisas (é a exceção à regra acima):
@@ -122,7 +123,7 @@ Não use `/compact`: ele gasta uma rodada resumindo um histórico que não faz f
 
 ## Release
 
-Você indica a hora; quem decide é o operador. Sugira o release quando: a `develop` tem uma entrega que o operador espera ver no ar; ou juntou umas 5 entregas; ou há conserto urgente. Leve a lista (`git log --oneline origin/main..origin/develop`) em palavras do produto e a recomendação. Com o "sim" do operador, siga `orquestracao:release`.
+Você indica a hora; quem decide é o operador. Sugira o release quando: a `develop` tem uma entrega que o operador espera ver no ar; ou juntou umas 5 entregas; ou há conserto urgente. Leve a lista (`git log --oneline origin/main..origin/develop`) em palavras do produto e a recomendação. Com o "sim" do operador, siga `orquestracao:release`. Projeto cujo `CLAUDE.md` dá o ok permanente de release a cada PR: solte quando a dona avisar o merge, sem perguntar.
 
 ## Fechar
 

@@ -215,6 +215,8 @@ A lista não traz sessão arquivada, então a dona que se arquivou some de `sess
 
 A sessão do app que tem o papel de orquestradora em cada projeto. `perguntas papel orquestradora` grava (com o `CLAUDE_CODE_HOST_SESSION_ID` de quem roda), e o início de toda sessão com o papel regrava, inclusive depois do /clear.
 
+**`papeis/<session_id>.visto`** (ICH-F68): o instante ISO-8601 da última mensagem do operador à orquestradora. O hook `novidades-das-donas` (`UserPromptSubmit`) lê, põe na mensagem as entregas (`entrega.em`) e as perguntas abertas novas (`criadoEm`, com item, fora as da orquestradora) depois dele, e regrava. Sem o arquivo, só grava. Só a `orquestracao` lê e grava.
+
 ### `briefs/<projeto>/<data>-<item>.md`
 
 O detalhe do brief que a orquestradora manda à dona (o brief da `start_session` fica em até 150 palavras e leva este caminho). Texto livre, escrito só pela orquestradora, lido pela dona. Mora aqui, e não em `docs/planos/` do projeto, para não deixar arquivo solto na pasta principal e para a trava `orquestradora-nao-edita` (que libera tudo em `~/.claude`) não perguntar. A limpeza apaga o brief com mais de 7 dias cujo nome não cita item vivo.
