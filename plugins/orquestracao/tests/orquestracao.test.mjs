@@ -660,8 +660,9 @@ test('hooks.json registra os hooks novos', () => {
   assert.ok(comandos(doMatcher('PostToolUse', 'Edit|Write|MultiEdit')).some((c) => c.includes('area-de-outro.mjs')));
 });
 
-test('skill da orquestradora manda desligar a dona fora do modo ausente', () => {
+test('skill da orquestradora não desliga a dona e responde à nota numa linha', () => {
   const skill = readFileSync(new URL('../skills/orquestradora/SKILL.md', import.meta.url), 'utf8');
-  assert.match(skill, /detach_session/);
-  assert.match(skill, /modo ausente/);
+  assert.doesNotMatch(skill, /detach_session/);
+  assert.doesNotMatch(skill, /[Dd]ona desligada/);
+  assert.match(skill, /responda \*\*numa linha\*\*, sem ferramenta/);
 });
