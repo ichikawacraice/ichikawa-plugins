@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const MARCA = 'seguranca:pre-push'
-const ALTO = /corrigir antes do merge/i
+const ALTO = /corrigir antes do (merge|deploy)/i
 const DISPARA = /\bgh\s+pr\s+create\b|\bgit\s+(?:-C\s+\S+\s+)?push\b/
 
 function git(raiz, ...args) {
@@ -36,7 +36,7 @@ function rodarClaude(raiz, base) {
   const args = ['-p', '--allowedTools', 'Bash(node:*)', 'Write', 'Read', 'Agent', 'Grep', 'Glob']
   const r = spawnSync(bin, args, {
     cwd: raiz,
-    input: `/seguranca:revisar ${base || ''}`.trim(),
+    input: `/seguranca:revisar leve ${base || ''}`.trim(),
     encoding: 'utf8',
     shell: process.platform === 'win32',
     timeout: 10 * 60 * 1000,

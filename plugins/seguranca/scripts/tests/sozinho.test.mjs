@@ -18,7 +18,7 @@ function claudeFalso(dir) {
 import { appendFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 appendFileSync(process.env.FAKE_CONTADOR, 'x')
-const r = spawnSync('node', [${JSON.stringify(PREPARAR)}, 'HEAD~1'], { encoding: 'utf8' })
+const r = spawnSync('node', [${JSON.stringify(PREPARAR)}, 'leve', 'HEAD~1'], { encoding: 'utf8' })
 if (r.status === 0) {
   const json = JSON.parse(r.stdout)
   if (!json.parar) writeFileSync(json.relatorio, '**Veredito:** ' + process.env.FAKE_VEREDITO + '\\n')
@@ -56,7 +56,7 @@ test('gancho do Claude: git push revisa, avisa o achado alto sem bloquear e não
   const saida = gancho(raiz, env, 'git push -u origin minha-branch')
   assert.equal(chamadas(), 1)
   assert.match(saida.systemMessage, /gravidade alta/)
-  assert.match(saida.systemMessage, /\.seguranca\/2026-12-14-[0-9a-f]{7}\.md/)
+  assert.match(saida.systemMessage, /\.seguranca\/\d{4}-\d{2}-\d{2}-[0-9a-f]{7}-revisao-leve\.md/)
   assert.equal(saida.hookSpecificOutput.hookEventName, 'PreToolUse')
   assert.equal(saida.hookSpecificOutput.permissionDecision, undefined)
 

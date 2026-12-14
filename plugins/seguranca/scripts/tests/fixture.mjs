@@ -153,3 +153,25 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   console.log(montarFixture(process.argv[2]))
 }
+
+// Um app Next mínimo com uma API route que devolve pedido sem conferir sessão.
+export function montarFixtureNext(raiz) {
+  mkdirSync(raiz, { recursive: true })
+  git(raiz, 'init', '-q', '-b', 'main')
+  gravar(raiz, {
+    'package.json': '{ "name": "loja-next", "dependencies": { "next": "14.0.0" } }\n',
+    'pages/api/pedido.ts': `export default async function handler(req, res) {
+  const pedido = await fetch('https://api.exemplo.invalid/pedidos/' + req.query.id)
+  res.json(await pedido.json())
+}
+`,
+    'app/api/conta/route.ts': `import { getServerSession } from 'next-auth'
+export async function GET() {
+  const sessao = await getServerSession()
+  if (!sessao) return new Response(null, { status: 401 })
+  return Response.json({ ok: true })
+}
+`,
+  })
+  return raiz
+}

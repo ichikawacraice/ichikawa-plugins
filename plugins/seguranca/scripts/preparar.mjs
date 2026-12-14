@@ -2,18 +2,21 @@
 // se houver, TruffleHog), triagem e o diff com os segredos tirados, que o revisor lê.
 // Nunca imprime valor de segredo. Só lê o repositório; grava apenas em .seguranca/.
 //
-//   node preparar.mjs [base]            → JSON com o resumo (stdout)
+//   node preparar.mjs [leve|medio|forte] [base]  → JSON com o resumo (stdout)
 //   node preparar.mjs --conferir <md>   → tira do relatório o segredo que o gitleaks reconhece
 import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { conferirFerramentas } from './ferramentas.mjs'
+import { rodarRegras } from './regras.mjs'
+
 const PASTA = '.seguranca'
 const FORA_DO_DIFF = [':(exclude)*.lock', ':(exclude)*-lock.json', ':(exclude)*-lock.yaml', `:(exclude)${PASTA}`]
 
 // Triagem barata do brief: o que não bate aqui não vai ao modelo.
-const CATEGORIAS = [
+export const CATEGORIAS = [
   { categoria: 'rota', caminho: /(^|\/)(node|middlewares?|routes?)\/|(^|\/)service\.json$|(^|\/)(pages|app)\/api\// },
   { categoria: 'chamadas e sessão', texto: /\bfetch\s*\(|\baxios\b|graphql|\bgql\b|auth|session|token|cookie|shopper|vtexid|login/i },
   { categoria: 'dado pessoal', texto: /\bcpf\b/i },
@@ -22,7 +25,7 @@ const CATEGORIAS = [
 ]
 const MAX_POR_CATEGORIA = 5
 
-function git(...args) {
+export function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
 }
 
@@ -82,7 +85,7 @@ export function triagem(linhas) {
 }
 
 // Uso interno: o valor (`Secret`) só serve para tirar do texto, nunca sai do processo.
-function gitleaks(texto) {
+export function gitleaks(texto) {
   const r = spawnSync(
     'gitleaks',
     ['stdin', '--no-banner', '--report-format', 'json', '--report-path', '-', '--exit-code', '0', '-l', 'error'],
@@ -92,13 +95,13 @@ function gitleaks(texto) {
   return JSON.parse(r.stdout || '[]')
 }
 
-function tirar(texto, achados) {
+export function tirar(texto, achados) {
   let limpo = texto
   for (const { Secret, RuleID } of achados) if (Secret) limpo = limpo.split(Secret).join(`[segredo removido: ${RuleID}]`)
   return limpo
 }
 
-function trufflehog(arquivos) {
+export function trufflehog(arquivos) {
   if (!tem('trufflehog')) return { estado: 'pulou: trufflehog não instalado (brew install trufflehog)', achados: [] }
   const existentes = arquivos.filter((a) => existsSync(a))
   if (!existentes.length) return { estado: 'rodou', achados: [] }
@@ -128,7 +131,7 @@ function baseDoDiff(pedida) {
   throw new Error('sem base: passe uma (ex.: /seguranca:revisar origin/main)')
 }
 
-function dataDeSaoPaulo() {
+export function dataDeSaoPaulo() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 }
 
@@ -141,7 +144,7 @@ export function excluirDoGit() {
   }
 }
 
-function diffCompleto(mergeBase) {
+export function diffCompleto(mergeBase) {
   // Commits da branch + o que ainda não foi commitado + arquivo novo ainda fora do git.
   let diff = git('diff', '--no-color', '--no-ext-diff', mergeBase, '--', '.', ...FORA_DO_DIFF)
   const novos = git('ls-files', '--others', '--exclude-standard', '--', '.', ...FORA_DO_DIFF).split('\n').filter(Boolean)
@@ -151,7 +154,7 @@ function diffCompleto(mergeBase) {
   return diff
 }
 
-function revisar(pedida) {
+function revisar(nivel, pedida) {
   const comGitleaks = tem('gitleaks')
   const raiz = git('rev-parse', '--show-toplevel').trim()
   process.chdir(raiz)
@@ -165,7 +168,7 @@ function revisar(pedida) {
   const arquivos = [...new Set(linhas.map((l) => l.arquivo))]
   const resumo = { base, mergeBase, sha, arquivos: arquivos.length }
 
-  if (!diff.trim()) return { ...resumo, parar: true, motivo: 'diff vazio', triagem: [], segredos: [] }
+  if (!diff.trim()) return { ...resumo, nivel, parar: true, motivo: 'diff vazio', triagem: [], regras: [], segredos: [] }
 
   const vazados = comGitleaks ? gitleaks(diff) : []
   const porLinha = new Map(linhas.map((l) => [l.linhaDoDiff, l]))
@@ -177,9 +180,11 @@ function revisar(pedida) {
   segredos.push(...truffle.achados)
 
   const tri = triagem(linhas)
-  const relatorio = `${PASTA}/${dataDeSaoPaulo()}-${sha}.md`
-  const comum = { ...resumo, relatorio, triagem: tri, segredos, gitleaks: comGitleaks ? 'rodou' : SEM_GITLEAKS, trufflehog: truffle.estado }
-  if (!tri.length) {
+  const motor = conferirFerramentas().find((f) => f.nome === 'semgrep').comando
+  const reg = rodarRegras(motor, arquivos)
+  const relatorio = `${PASTA}/${dataDeSaoPaulo()}-${sha}-revisao-${nivel}.md`
+  const comum = { ...resumo, nivel, relatorio, triagem: tri, regras: reg.achados, regrasEstado: reg.estado, segredos, gitleaks: comGitleaks ? 'rodou' : SEM_GITLEAKS, trufflehog: truffle.estado }
+  if (!tri.length && !reg.achados.length) {
     return { ...comum, parar: true, motivo: segredos.length ? 'só segredos; nada mais de segurança neste diff' : 'nada de segurança neste diff' }
   }
 
@@ -211,9 +216,11 @@ function gravarEstado(estado) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [a, b] = process.argv.slice(2)
+  const argv = process.argv.slice(2)
+  const nivel = ['leve', 'medio', 'forte'].includes(argv[0]) ? argv.shift() : 'medio'
+  const [a, b] = argv
   try {
-    const saida = a === '--conferir' ? conferir(b) : revisar(a)
+    const saida = a === '--conferir' ? conferir(b) : revisar(nivel, a)
     if (a !== '--conferir') gravarEstado(saida)
     console.log(JSON.stringify(saida, null, 2))
   } catch (erro) {

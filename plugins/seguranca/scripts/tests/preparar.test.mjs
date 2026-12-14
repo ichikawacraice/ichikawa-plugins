@@ -35,7 +35,7 @@ test('a rota pública nova passa da triagem, e o segredo sai só com tipo e luga
   assert.ok(diff.includes('clubeAutorizar'))
   assert.ok(!saida.includes(SEGREDO_FALSO))
   assert.ok(!diff.includes(SEGREDO_FALSO))
-  assert.match(json.relatorio, /^\.seguranca\/\d{4}-\d{2}-\d{2}-[0-9a-f]{7,}\.md$/)
+  assert.match(json.relatorio, /^\.seguranca\/\d{4}-\d{2}-\d{2}-[0-9a-f]{7,}-revisao-medio\.md$/)
 
   const exclude = execFileSync('git', ['rev-parse', '--git-path', 'info/exclude'], { cwd: raiz, encoding: 'utf8' }).trim()
   assert.match(readFileSync(join(raiz, exclude), 'utf8'), /^\.seguranca\/$/m)
@@ -85,4 +85,12 @@ test('lerDiff dá a linha nova de cada linha somada, e a triagem olha também o 
   assert.deepEqual(triagem(docs), [])
   const semLogin = lerDiff(diff.replaceAll('node/x.ts', 'src/x.ts'))
   assert.deepEqual(triagem(semLogin).map((t) => t.categoria), ['chamadas e sessão'])
+})
+
+test('o nível vem antes da base, e as regras da casa entram no resumo', () => {
+  const raiz = montarFixture(mkdtempSync(join(tmpdir(), 'seguranca-')))
+  const { json } = preparar(raiz, 'leve', 'HEAD~1')
+  assert.equal(json.nivel, 'leve')
+  assert.match(json.relatorio, /-revisao-leve\.md$/)
+  if (json.regrasEstado === 'rodou') assert.ok(json.regras.some((r) => r.regra === 'casa-corpo-sensivel'))
 })
