@@ -9,8 +9,8 @@
 // Só módulos do Node: o --ligar copia este arquivo para dentro do .git, sem o resto do plugin,
 // porque a pasta do plugin muda a cada atualização.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const MARCA = 'seguranca:pre-push'
@@ -26,14 +26,37 @@ function caminhoNoGit(raiz, rel) {
   return p.startsWith('/') || /^[A-Za-z]:/.test(p) ? p : join(raiz, p)
 }
 
+// O que vale para todas as worktrees do repositório (o hooks/ do git é um só).
+function caminhoComum(raiz, rel) {
+  return join(git(raiz, 'rev-parse', '--path-format=absolute', '--git-common-dir'), rel)
+}
+
+// Onde está o plugin: aqui mesmo, ou o que o --ligar gravou (a cópia do pre-push mora no .git).
+// shortcut: se o plugin atualizou depois do --ligar, pega a versão irmã mais nova na pasta do cache; conferir se o Claude Code mudar o layout.
+function raizDoPlugin(raiz) {
+  const aqui = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '')
+  if (existsSync(join(aqui, 'scripts', 'preparar.mjs'))) return aqui
+  const gravada = caminhoComum(raiz, 'seguranca/plugin-root')
+  if (!existsSync(gravada)) return null
+  const raizGravada = readFileSync(gravada, 'utf8').trim()
+  if (existsSync(join(raizGravada, 'scripts', 'preparar.mjs'))) return raizGravada
+  const pai = dirname(raizGravada)
+  const irmas = existsSync(pai) ? readdirSync(pai).map((n) => join(pai, n)).filter((d) => existsSync(join(d, 'scripts', 'preparar.mjs'))) : []
+  return irmas.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0] ?? null
+}
+
 function temGitleaks() {
   return spawnSync('gitleaks', ['version'], { stdio: 'ignore' }).error?.code !== 'ENOENT'
 }
 
-// shortcut: no Windows o `claude` é um .cmd e precisa de shell; os argumentos abaixo não têm espaço. Não testado no Windows.
+// shortcut: no Windows o `claude` é um .cmd e precisa de shell, e a pasta do plugin com espaço quebra o argumento. Não testado no Windows.
 function rodarClaude(raiz, base) {
   const bin = process.env.SEGURANCA_CLAUDE || 'claude'
-  const args = ['-p', '--allowedTools', 'Bash(node:*)', 'Write', 'Read', 'Agent', 'Grep', 'Glob']
+  const plugin = raizDoPlugin(raiz)
+  if (!plugin) return { erro: 'não achei a pasta do plugin; rode /seguranca:ligar-no-repo de novo' }
+  // Só o script do plugin roda sem perguntar: a sessão lê código de terceiro, e `node -e` ficaria liberado com Bash(node:*).
+  const preparar = join(plugin, 'scripts', 'preparar.mjs')
+  const args = ['-p', '--allowedTools', `Bash(node "${preparar}":*)`, `Bash(node ${preparar}:*)`, 'Write', 'Read', 'Agent', 'Grep', 'Glob']
   const r = spawnSync(bin, args, {
     cwd: raiz,
     input: `/seguranca:revisar leve --sem-instalar ${base || ''}`.trim(),
@@ -141,35 +164,40 @@ function prePush() {
 }
 
 // O gancho é sh (o Git for Windows também roda) e só chama o Node com a cópia de dentro do .git.
+// Sem node ou sem a cópia, sai 0: o gancho nunca bloqueia o push por falta dele.
 const GANCHO = `#!/bin/sh
 # ${MARCA}: instalado por /seguranca:ligar-no-repo; tire com /seguranca:desligar-do-repo
-exec node "$(git rev-parse --git-path seguranca/pre-push.mjs)" "$@"
+f="$(git rev-parse --path-format=absolute --git-common-dir)/seguranca/pre-push.mjs"
+if [ ! -f "$f" ] || ! command -v node >/dev/null 2>&1; then exit 0; fi
+exec node "$f" "$@"
 `
 
 function caminhos() {
   const raiz = git(process.cwd(), 'rev-parse', '--show-toplevel')
-  return { gancho: caminhoNoGit(raiz, 'hooks/pre-push'), copia: caminhoNoGit(raiz, 'seguranca/pre-push.mjs') }
+  return { raiz, gancho: caminhoNoGit(raiz, 'hooks/pre-push'), copia: caminhoComum(raiz, 'seguranca/pre-push.mjs'), plugin: caminhoComum(raiz, 'seguranca/plugin-root') }
 }
 
 function ligar() {
-  const { gancho, copia } = caminhos()
+  const { raiz, gancho, copia, plugin } = caminhos()
   if (existsSync(gancho) && !readFileSync(gancho, 'utf8').includes(MARCA)) {
     throw new Error(`já existe um pre-push que não é deste plugin (${gancho}); não mexi nele`)
   }
   mkdirSync(join(gancho, '..'), { recursive: true })
   mkdirSync(join(copia, '..'), { recursive: true })
   copyFileSync(fileURLToPath(import.meta.url), copia)
+  writeFileSync(plugin, raizDoPlugin(raiz))
   writeFileSync(gancho, GANCHO)
   chmodSync(gancho, 0o755)
   return `ligado: ${gancho}. Cada git push revisa o sha uma vez; git push --no-verify pula.`
 }
 
 function desligar() {
-  const { gancho, copia } = caminhos()
+  const { gancho, copia, plugin } = caminhos()
   if (!existsSync(gancho)) return 'já estava desligado'
   if (!readFileSync(gancho, 'utf8').includes(MARCA)) throw new Error(`o pre-push de ${gancho} não é deste plugin; não mexi nele`)
   rmSync(gancho)
   rmSync(copia, { force: true })
+  rmSync(plugin, { force: true })
   return `desligado: ${gancho} removido`
 }
 

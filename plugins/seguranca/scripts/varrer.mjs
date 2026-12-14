@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { CATEGORIAS, SEM_GITLEAKS, dataDeSaoPaulo, diffCompleto, excluirDoGit, git, lerDiff, tem, trufflehog } from './preparar.mjs'
+import { CATEGORIAS, GITLEAKS_CONFIG, SEM_GITLEAKS, dataDeSaoPaulo, diffCompleto, excluirDoGit, git, lerDiff, tem, trufflehog } from './preparar.mjs'
 import { conferirFerramentas } from './ferramentas.mjs'
 import { listarArquivos, mapearSuperficie } from './superficie.mjs'
 import { rodarRegras } from './regras.mjs'
@@ -23,17 +23,18 @@ const NUNCA = /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|.*\.min\.js|
 const MAX_BYTES_ARQUIVO = 300 * 1024
 const BUFFER = 256 * 1024 * 1024
 
-function caminhoDaMarca() {
-  return git('rev-parse', '--git-path', 'seguranca/ultima-varredura.json').trim()
+// No diretório comum do git: a marca vale para todas as worktrees e nunca cai na árvore de trabalho.
+function caminhoDaMarca(raiz) {
+  return join(git('-C', raiz, 'rev-parse', '--path-format=absolute', '--git-common-dir').trim(), 'seguranca', 'ultima-varredura.json')
 }
 
 function lerMarcas(raiz) {
-  const arquivo = join(raiz, caminhoDaMarca())
+  const arquivo = caminhoDaMarca(raiz)
   return existsSync(arquivo) ? JSON.parse(readFileSync(arquivo, 'utf8')) : {}
 }
 
 export function marcar(raiz, nivel, sha, relatorio, escopo) {
-  const arquivo = join(raiz, caminhoDaMarca())
+  const arquivo = caminhoDaMarca(raiz)
   const marcas = lerMarcas(raiz)
   marcas[nivel] = { sha, data: new Date().toISOString(), escopo, relatorio }
   mkdirSync(dirname(arquivo), { recursive: true })
@@ -54,7 +55,7 @@ export function resolverDesde(raiz, valor, nivel) {
     }
     if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
       const sha = git('rev-list', '-1', `--before=${valor}T00:00:00-03:00`, 'HEAD').trim()
-      return { de: sha || null }
+      return sha ? { de: sha } : { de: null, aviso: `nenhum commit antes de ${valor}: varrendo tudo` }
     }
     return { de: git('rev-parse', '--verify', `${valor}^{commit}`).trim() }
   } finally {
@@ -75,7 +76,7 @@ function lerArgs(argv) {
 
 // shortcut: o gitleaks lê o valor para achar; aqui só tipo, arquivo, linha e commit saem do processo.
 function rodarGitleaks(modo, alvo, extra = []) {
-  const r = spawnSync('gitleaks', [modo, alvo, ...extra, '--no-banner', '--report-format', 'json', '--report-path', '-', '--exit-code', '0', '-l', 'error'], { encoding: 'utf8', maxBuffer: BUFFER })
+  const r = spawnSync('gitleaks', [modo, alvo, ...extra, ...GITLEAKS_CONFIG, '--no-banner', '--report-format', 'json', '--report-path', '-', '--exit-code', '0', '-l', 'error'], { encoding: 'utf8', maxBuffer: BUFFER })
   if (r.status !== 0) throw new Error(`gitleaks ${modo} falhou (saída ${r.status})`)
   return JSON.parse(r.stdout || '[]').map((v) => ({ ferramenta: 'gitleaks', tipo: v.RuleID, arquivo: v.File, linha: v.StartLine, commit: v.Commit ? v.Commit.slice(0, 7) : null }))
 }
@@ -188,7 +189,7 @@ function varrer(argv) {
   if (inteiro) {
     alvo = listarArquivos(raiz).filter((a) => TEXTO.test(a) && !NUNCA.test(a) && statSync(a).size <= MAX_BYTES_ARQUIVO)
   } else {
-    alvo = [...new Set(lerDiff(diffCompleto(de)).map((l) => l.arquivo))].filter((a) => existsSync(a) && !NUNCA.test(a))
+    alvo = [...new Set(lerDiff(diffCompleto(de)).map((l) => l.arquivo))].filter((a) => existsSync(a) && TEXTO.test(a) && !NUNCA.test(a) && statSync(a).size <= MAX_BYTES_ARQUIVO)
     // O handler mudou mas a rota que o declara, não: ela entra para a IA ver se é pública.
     for (const e of superficie.entradas) {
       if (e.handler && alvo.includes(e.handler)) {

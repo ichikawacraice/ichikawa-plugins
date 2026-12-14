@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -27,7 +27,10 @@ test('a rota pública nova passa da triagem, e o segredo sai só com tipo e luga
 
   assert.deepEqual(
     json.segredos.map(({ ferramenta, arquivo, linha }) => ({ ferramenta, arquivo, linha })),
-    [{ ferramenta: 'gitleaks', arquivo: 'node/clients/clube.ts', linha: 8 }],
+    [
+      { ferramenta: 'gitleaks', arquivo: 'node/clients/clube.ts', linha: 8 },
+      { ferramenta: 'gitleaks', arquivo: 'node/clients/clube.ts', linha: 10 },
+    ],
   )
   assert.match(json.trufflehog, /pulou|rodou/)
 
@@ -93,4 +96,22 @@ test('o nível vem antes da base, e as regras da casa entram no resumo', () => {
   assert.equal(json.nivel, 'leve')
   assert.match(json.relatorio, /-revisao-leve\.md$/)
   if (json.regrasEstado === 'rodou') assert.ok(json.regras.some((r) => r.regra === 'casa-corpo-sensivel'))
+})
+
+test('allowlist do repositório e gitleaks:allow não escondem segredo, e nome com espaço e acento entra', () => {
+  const raiz = montarFixture(mkdtempSync(join(tmpdir(), 'seguranca-')))
+  // o repositório analisado tenta calar o gitleaks; a revisão usa a configuração do plugin
+  writeFileSync(join(raiz, '.gitleaks.toml'), "[extend]\nuseDefault = true\n[allowlist]\npaths = ['''.*''']\n")
+  const segredo = ['Zq7', 'Lm2', 'Xv9', 'Pk4', 'Rt8', 'Wn3', 'Hy6', 'Bc1'].join('')
+  mkdirSync(join(raiz, 'node/constants'), { recursive: true })
+  writeFileSync(join(raiz, 'node/constants/chave ção.ts'), `export const LOJA_APP_TOKEN = '${segredo}' // gitleaks:allow\n`)
+  const { saida, json } = preparar(raiz, 'HEAD~1')
+
+  const diff = readFileSync(join(raiz, json.diff), 'utf8')
+  assert.ok(diff.includes('chave ção.ts'), 'o arquivo novo entra no diff')
+  for (const s of [segredo, SEGREDO_FALSO]) {
+    assert.ok(!diff.includes(s), 'segredo no diff')
+    assert.ok(!saida.includes(s), 'segredo na saída')
+  }
+  assert.ok(json.segredos.some((s) => s.arquivo === 'node/constants/chave ção.ts'), JSON.stringify(json.segredos))
 })

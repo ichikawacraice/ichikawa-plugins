@@ -18,6 +18,7 @@ function claudeFalso(dir) {
 import { appendFileSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 appendFileSync(process.env.FAKE_CONTADOR, 'x')
+writeFileSync(process.env.FAKE_ARGS, JSON.stringify(process.argv.slice(2)))
 const r = spawnSync('node', [${JSON.stringify(PREPARAR)}, 'leve', 'HEAD~1'], { encoding: 'utf8' })
 if (r.status === 0) {
   const json = JSON.parse(r.stdout)
@@ -33,8 +34,8 @@ function ambiente(veredito = 'corrigir antes do merge') {
   const raiz = montarFixture(join(dir, 'repo'))
   const contador = join(dir, 'contador')
   writeFileSync(contador, '')
-  const env = { ...process.env, SEGURANCA_CLAUDE: claudeFalso(dir), FAKE_CONTADOR: contador, FAKE_VEREDITO: veredito }
-  return { raiz, env, chamadas: () => readFileSync(contador, 'utf8').length }
+  const env = { ...process.env, SEGURANCA_CLAUDE: claudeFalso(dir), FAKE_CONTADOR: contador, FAKE_VEREDITO: veredito, FAKE_ARGS: join(dir, 'args.json') }
+  return { dir, raiz, env, chamadas: () => readFileSync(contador, 'utf8').length, args: () => JSON.parse(readFileSync(env.FAKE_ARGS, 'utf8')) }
 }
 
 function gancho(raiz, env, command) {
@@ -49,12 +50,15 @@ function gancho(raiz, env, command) {
 }
 
 test('gancho do Claude: git push revisa, avisa o achado alto sem bloquear e não repete no mesmo sha', () => {
-  const { raiz, env, chamadas } = ambiente()
+  const { raiz, env, chamadas, args } = ambiente()
   assert.equal(gancho(raiz, env, 'ls -la'), null)
   assert.equal(chamadas(), 0)
 
   const saida = gancho(raiz, env, 'git push -u origin minha-branch')
   assert.equal(chamadas(), 1)
+  // a sessão sem ninguém olhando só roda o script do plugin, nunca qualquer `node`
+  assert.ok(args().includes(`Bash(node "${PREPARAR}":*)`), args().join(' '))
+  assert.ok(!args().includes('Bash(node:*)'))
   assert.match(saida.systemMessage, /gravidade alta/)
   assert.match(saida.systemMessage, /\.seguranca\/\d{4}-\d{2}-\d{2}-[0-9a-f]{7}-revisao-leve\.md/)
   assert.equal(saida.hookSpecificOutput.hookEventName, 'PreToolUse')
@@ -138,4 +142,26 @@ test('preparar sem gitleaks segue com a triagem e diz que pulou', () => {
   assert.equal(json.parar, false)
   assert.match(json.gitleaks, /^pulou/)
   assert.deepEqual(json.segredos, [])
+})
+
+test('pre-push ligado numa worktree vale no clone principal, com o script do plugin gravado', () => {
+  const { dir, raiz, env, chamadas, args } = ambiente()
+  const remoto = mkdtempSync(join(tmpdir(), 'seguranca-remoto-'))
+  execFileSync('git', ['init', '-q', '--bare', remoto])
+  execFileSync('git', ['remote', 'add', 'origin', remoto], { cwd: raiz })
+  const wt = join(dir, 'wt')
+  execFileSync('git', ['worktree', 'add', '-q', wt, '-b', 'outra'], { cwd: raiz })
+
+  const ligar = spawnSync('node', [SCRIPT, '--ligar'], { cwd: wt, env, encoding: 'utf8' })
+  assert.equal(ligar.status, 0, ligar.stderr)
+  const push = spawnSync('git', ['push', '-q', 'origin', 'HEAD:refs/heads/c'], { cwd: raiz, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], detached: true })
+  assert.equal(push.status, 0, push.stderr)
+  assert.equal(chamadas(), 1)
+  assert.ok(args().includes(`Bash(node "${PREPARAR}":*)`), args().join(' '))
+
+  // sem a cópia (apagada à mão), o gancho sai 0 e o push segue
+  execFileSync('git', ['worktree', 'remove', '--force', wt], { cwd: raiz })
+  spawnSync('rm', ['-f', join(raiz, '.git/seguranca/pre-push.mjs')])
+  const semCopia = spawnSync('git', ['push', '-q', 'origin', 'HEAD:refs/heads/d'], { cwd: raiz, env, encoding: 'utf8' })
+  assert.equal(semCopia.status, 0, semCopia.stderr)
 })

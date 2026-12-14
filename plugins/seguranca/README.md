@@ -170,6 +170,8 @@ Tirar do código não basta: quem tem acesso ao repositório lê o histórico. *
 
 - Testes da parte sem modelo (preparo, ferramentas, regras da casa, mapa da superfície, alvo e lotes do varrer, ganchos com um `claude` falso, pre-push num remoto local): `node --test plugins/seguranca/scripts/tests/*.test.mjs`. As regras pulam sem Semgrep.
 - As regras da casa sem modelo estão em [`regras/casa.yaml`](regras/casa.yaml); a rota pública sem sessão sai do mapa (`scripts/superficie.mjs`).
+- O gitleaks roda com a configuração do plugin ([`regras/gitleaks.toml`](regras/gitleaks.toml): as regras padrão mais credencial em constante) e com `--ignore-gitleaks-allow`. O `.gitleaks.toml` e os comentários `gitleaks:allow` do repositório analisado não escondem segredo da revisão.
+- Nos ganchos, o `claude -p` sem ninguém olhando só pode rodar o `preparar.mjs` do plugin, não qualquer `node`. O pre-push e a marca do `varrer` ficam no diretório comum do git: valem para todas as worktrees.
 - **Teste de regressão (com modelo, antes de mudar prompt ou regra):** monte o repositório sintético do caso que originou o plugin e rode a revisão nele. Tem de achar a rota sem sessão (`CASA-1`) e o plano vindo do corpo (`CASA-2`).
 
   ```bash

@@ -25,8 +25,12 @@ export const CATEGORIAS = [
 ]
 const MAX_POR_CATEGORIA = 5
 
+// Configuração do plugin e sem gitleaks:allow: o repositório analisado não decide o que a busca ignora.
+export const GITLEAKS_CONFIG = ['--config', fileURLToPath(new URL('../regras/gitleaks.toml', import.meta.url)), '--ignore-gitleaks-allow']
+
+// quotePath=false: nome com acento sai como é, não entre aspas e escapado.
 export function git(...args) {
-  return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
+  return execFileSync('git', ['-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
 }
 
 // Sem shell, para valer no Windows também.
@@ -47,7 +51,7 @@ export function lerDiff(texto) {
     if (t.startsWith('diff --git ')) {
       arquivo = t.split(' b/').pop()
     } else if (t.startsWith('+++ ')) {
-      if (t !== '+++ /dev/null') arquivo = t.slice(6)
+      if (t !== '+++ /dev/null') arquivo = t.slice(6).replace(/\t$/, '') // o git põe TAB depois de nome com espaço
     } else if (t.startsWith('--- ')) {
       // cabeçalho
     } else if (t.startsWith('@@')) {
@@ -88,7 +92,7 @@ export function triagem(linhas) {
 export function gitleaks(texto) {
   const r = spawnSync(
     'gitleaks',
-    ['stdin', '--no-banner', '--report-format', 'json', '--report-path', '-', '--exit-code', '0', '-l', 'error'],
+    ['stdin', ...GITLEAKS_CONFIG, '--no-banner', '--report-format', 'json', '--report-path', '-', '--exit-code', '0', '-l', 'error'],
     { input: texto, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
   )
   if (r.status !== 0) throw new Error(`gitleaks falhou (saída ${r.status}): ${r.stderr.trim().slice(0, 300)}`)
@@ -149,7 +153,7 @@ export function diffCompleto(mergeBase) {
   let diff = git('diff', '--no-color', '--no-ext-diff', mergeBase, '--', '.', ...FORA_DO_DIFF)
   const novos = git('ls-files', '--others', '--exclude-standard', '--', '.', ...FORA_DO_DIFF).split('\n').filter(Boolean)
   for (const arquivo of novos) {
-    diff += spawnSync('git', ['diff', '--no-color', '--no-index', '/dev/null', arquivo], { encoding: 'utf8' }).stdout
+    diff += spawnSync('git', ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-index', '/dev/null', arquivo], { encoding: 'utf8' }).stdout
   }
   return diff
 }
