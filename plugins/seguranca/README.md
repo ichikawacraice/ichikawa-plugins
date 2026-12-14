@@ -1,6 +1,15 @@
-# Segurança no PR: como usar
+# `seguranca`: revisão e varredura de segurança
 
-Uma revisão de segurança que você roda no seu Mac, antes de abrir o PR, em qualquer repositório: GitHub, Bitbucket ou o git da Wake. Ela não gasta CI e não comenta nada no repositório do cliente.
+Revisão de segurança que roda na sua máquina, em qualquer repositório (GitHub, Bitbucket ou o git da Wake). Não gasta CI, não comenta nada no repositório do cliente e nunca executa o código dele.
+
+**Em um minuto**
+
+- `/seguranca:revisar`: lê o diff da sua branch antes do PR. Também roda sozinho antes de `git push` e `gh pr create`.
+- `/seguranca:varrer`: lê o repositório inteiro, ou só o que mudou desde a última varredura, uma data ou N commits.
+- Três níveis: `leve` (barato), `medio` (o padrão) e `forte` (no detalhe, com Opus).
+- O relatório sai no chat e em `.seguranca/` dentro do repositório, com tabelas de achados por criticidade (🔴🟠🟡⚪), superfície de ataque, segredos e dependências. Nunca mostra o valor de um segredo.
+
+**Nesta página:** [Instalar](#instalar-uma-vez-por-máquina) · [Os dois comandos](#os-dois-comandos) · [Usar no seu PR](#usar-no-seu-pr) · [Varrer o repositório](#varrer-o-repositório) · [Os níveis](#os-níveis) · [Ganchos](#rodar-sozinho-ganchos) · [Ler o resultado](#ler-o-resultado) · [Regras da casa](#as-regras-da-casa-o-que-ele-cobra) · [O que ele não pega](#o-que-ele-não-pega) · [Manter](#manter-o-plugin)
 
 ## Por que existe
 
