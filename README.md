@@ -329,10 +329,12 @@ Configuration and tests: [`plugins/design-wicomm/README.md`](plugins/design-wico
 
 `/seguranca:revisar [base]` reviews the branch's diff before the PR is opened, on the developer's Mac, in any repository (GitHub, Bitbucket, Wake's git), without CI and without commenting on the client's repository.
 
-1. **Secrets** in the diff: gitleaks (required), TruffleHog with `--results=verified` when installed.
+1. **Secrets** in the diff: gitleaks (recommended), TruffleHog with `--results=verified` when installed.
 2. **Cheap triage, no model:** only a diff that touches a route or handler, API calls and session, CPF, settings or a template with an API call goes on; otherwise "nada de segurança neste diff".
 3. **First read (Sonnet agent `revisor`)** with the house rules in [`plugins/seguranca/regras.md`](plugins/seguranca/regras.md), reporting only confidence ≥ 7.
 4. **Second read (Opus agent `verificador`)**, in the role of `fp-check`: confirms or drops each finding, with the exact line and the fix.
+
+**Hooks:** a `PreToolUse` hook runs the review on its own before `gh pr create` and `git push`, once per commit, and never blocks the command; `/seguranca:ligar-no-repo` and `/seguranca:desligar-do-repo` turn an optional git `pre-push` on and off per repository (`--no-verify` skips it). Scripts and hooks are Node, so they run on macOS, Linux and Windows; without gitleaks the review goes on with the reviewer only and warns once.
 
 Both agents only have `Read`, `Grep` and `Glob`: client code is semi-trusted and may carry prompt injection. The report goes to the terminal and to `.seguranca/AAAA-MM-DD-<sha>.md` (kept out of git through `.git/info/exclude`); it never prints a secret's value, only its type and location.
 
@@ -347,7 +349,7 @@ claude plugin marketplace add ichikawacraice/ichikawa-plugins
 claude plugin install orquestracao@ichikawa-plugins
 claude plugin install stack@ichikawa-plugins
 claude plugin install barra@ichikawa-plugins
-claude plugin install seguranca@ichikawa-plugins   # needs: brew install gitleaks
+claude plugin install seguranca@ichikawa-plugins   # and: brew install gitleaks
 ```
 
 `design-wicomm` doesn't go on the account: it is enabled in the internal project's `.claude/settings.json` (see [above](#design-wicomm)).

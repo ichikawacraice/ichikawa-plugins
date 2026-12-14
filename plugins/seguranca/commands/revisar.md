@@ -7,8 +7,9 @@ Revise a segurança do diff desta branch. Siga os passos na ordem. **Não rode n
 
 1. **Preparo, sem modelo.** Rode:
    `node "${CLAUDE_PLUGIN_ROOT}/scripts/preparar.mjs" $ARGUMENTS`
-   - Saída 2: mostre a mensagem de erro ao dev (gitleaks ausente, base que não existe) e pare.
-   - A saída é um JSON com `base`, `sha`, `triagem`, `segredos`, `trufflehog`, `relatorio`, `parar`, `motivo` e `diff`.
+   - Saída 2: mostre a mensagem de erro ao dev (base que não existe, fora de repositório git) e pare.
+   - `gitleaks` começando com "pulou": a revisão segue sem a busca de segredo; diga isso no relatório, com o comando de instalar.
+   - A saída é um JSON com `base`, `sha`, `triagem`, `segredos`, `gitleaks`, `trufflehog`, `relatorio`, `parar`, `motivo` e `diff`.
    - `parar: true` com `motivo` "diff vazio" ou "nada de segurança neste diff": responda essa frase, a base usada e o que o gitleaks e o TruffleHog acharam (ou "pulou"), e pare. Não chame agente.
    - `parar: true` com "só segredos": pule para o passo 4 com os segredos como único conteúdo.
 
@@ -25,7 +26,7 @@ Revise a segurança do diff desta branch. Siga os passos na ordem. **Não rode n
    **Veredito:** corrigir antes do merge | pode seguir
 
    ## Segredos
-   <um por linha: tipo — arquivo:linha — ferramenta. Nada achado: "nenhum". TruffleHog: rodou | pulou e por quê.>
+   <um por linha: tipo — arquivo:linha — ferramenta. Nada achado: "nenhum". gitleaks e TruffleHog: rodou | pulou e por quê.>
    <se houver: "Segredo no diff já está no histórico do git: troque a credencial no sistema de origem; tirar do código não basta.">
 
    ## Achados

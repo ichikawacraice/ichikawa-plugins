@@ -13,9 +13,11 @@ Um revisor automático, sem nenhuma pista, acha esse problema em 20 segundos no 
 ```bash
 /plugin marketplace add ichikawacraice/ichikawa-plugins
 /plugin install seguranca@ichikawa-plugins
-brew install gitleaks          # obrigatório
+brew install gitleaks          # recomendado: sem ele, a revisão segue sem a busca de chave
 brew install trufflehog        # opcional: diz se a chave vazada ainda funciona
 ```
+
+No Windows: `winget install gitleaks` e `winget install trufflesecurity.trufflehog`. Os scripts e os ganchos são Node, que o Claude Code já traz, e valem em macOS, Linux e Windows.
 
 ## Usar no seu PR
 
@@ -29,7 +31,7 @@ Na pasta do repositório, com a sua branch:
 Entra no diff o que a branch tem desde que saiu da base: commits, mudanças ainda não commitadas e arquivos novos fora do git. Arquivos `*.lock` ficam de fora.
 
 O que ele faz:
-1. Procura **chave, token e senha** no que você mudou (gitleaks; TruffleHog se estiver instalado, só com chave que ainda funciona).
+1. Procura **chave, token e senha** no que você mudou (gitleaks; TruffleHog se estiver instalado, só com chave que ainda funciona). Sem gitleaks, avisa e segue só com o revisor.
 2. Confere se o diff **toca algo sensível**: rota, `service.json`, chamada de API, login, sessão, cookie, CPF, settings, template com chamada de API. Se não toca, diz "nada de segurança neste diff" e termina, sem gastar modelo.
 3. Se toca, um revisor (Sonnet) lê o diff com as **regras da casa** e aponta só o que tem confiança alta (≥ 7 de 10).
 4. Cada achado passa por uma segunda leitura (Opus), que confirma ou descarta o alarme e dá a linha exata e a correção.
@@ -37,6 +39,26 @@ O que ele faz:
 Os dois revisores só leem: não rodam teste, build nem script do repositório, e tratam o texto do código como dado, não como instrução.
 
 Leva de 20 segundos a 2 minutos e gasta a sua cota do Claude, não dinheiro.
+
+## Rodar sozinho (ganchos)
+
+Você não precisa lembrar de rodar.
+
+**No Claude Code, já vem ligado.** Quando o Claude vai rodar `gh pr create` ou `git push`, o plugin roda o `/seguranca:revisar` antes, com a base padrão. O comando **segue de qualquer jeito**: o gancho só mostra o resultado e, se houver achado alto ou segredo, avisa você e o Claude. Roda uma vez por commit: o segundo push do mesmo commit não repete. O primeiro push de um commit novo espera a revisão, de 20 segundos a 2 minutos.
+
+**No `git push` do terminal, opcional por repositório:**
+
+```
+/seguranca:ligar-no-repo      # põe o pre-push neste repositório
+/seguranca:desligar-do-repo   # tira
+```
+
+- Cada `git push` revisa o commit uma vez. Achado alto pergunta no terminal se segue; sem terminal (push de um agente ou de um app), só avisa e segue.
+- `git push --no-verify` pula a revisão.
+- Já tem um pre-push seu? O comando não mexe nele e avisa.
+- Depois de atualizar o plugin, rode `/seguranca:ligar-no-repo` de novo para atualizar a cópia do gancho.
+
+Se a revisão não rodar (sem base, `claude` fora do PATH), o gancho avisa e não guarda nada: tenta de novo no próximo push. O que ele guarda fica em `.git/seguranca/`, fora do repositório.
 
 ## Ler o resultado
 
@@ -74,7 +96,7 @@ Tirar do código não basta: quem tem acesso ao repositório lê o histórico. *
 
 ## Manter o plugin
 
-- Testes da parte sem modelo: `node --test plugins/seguranca/scripts/tests/*.test.mjs`.
+- Testes da parte sem modelo (preparo, ganchos com um `claude` falso, pre-push num remoto local): `node --test plugins/seguranca/scripts/tests/*.test.mjs`.
 - **Teste de regressão (com modelo, antes de mudar prompt ou regra):** monte o repositório sintético do caso que originou o plugin e rode a revisão nele. Tem de achar a rota sem sessão (`CASA-1`) e o plano vindo do corpo (`CASA-2`).
 
   ```bash
@@ -87,5 +109,4 @@ Tirar do código não basta: quem tem acesso ao repositório lê o histórico. *
 
 ## Em breve
 
-- `/seguranca:varrer-repo`: o mesmo sobre os commits da semana de vários repositórios, rodando sozinho duas vezes por semana.
 - `/seguranca:varrer-loja`: procura chave e URL de API no JS da loja publicada e confere, só lendo, se elas respondem sem login.

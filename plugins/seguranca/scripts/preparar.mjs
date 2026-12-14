@@ -26,9 +26,12 @@ function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
 }
 
-function tem(cmd) {
-  return spawnSync('sh', ['-c', 'command -v "$1"', 'sh', cmd]).status === 0
+// Sem shell, para valer no Windows também.
+export function tem(cmd) {
+  return spawnSync(cmd, ['--version'], { stdio: 'ignore' }).error?.code !== 'ENOENT'
 }
+
+export const SEM_GITLEAKS = 'pulou: gitleaks não instalado (brew install gitleaks; no Windows, winget install gitleaks); a revisão segue só com o revisor'
 
 // Cada linha do diff com arquivo, tipo (' ', '+', '-') e a linha no arquivo (nova para ' ' e '+', velha para '-').
 export function lerDiff(texto) {
@@ -129,7 +132,7 @@ function dataDeSaoPaulo() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 }
 
-function excluirDoGit() {
+export function excluirDoGit() {
   const exclude = git('rev-parse', '--git-path', 'info/exclude').trim()
   const atual = existsSync(exclude) ? readFileSync(exclude, 'utf8') : ''
   if (!/^\.seguranca\/$/m.test(atual)) {
@@ -149,7 +152,7 @@ function diffCompleto(mergeBase) {
 }
 
 function revisar(pedida) {
-  if (!tem('gitleaks')) throw new Error('gitleaks não instalado: brew install gitleaks')
+  const comGitleaks = tem('gitleaks')
   const raiz = git('rev-parse', '--show-toplevel').trim()
   process.chdir(raiz)
   excluirDoGit()
@@ -164,7 +167,7 @@ function revisar(pedida) {
 
   if (!diff.trim()) return { ...resumo, parar: true, motivo: 'diff vazio', triagem: [], segredos: [] }
 
-  const vazados = gitleaks(diff)
+  const vazados = comGitleaks ? gitleaks(diff) : []
   const porLinha = new Map(linhas.map((l) => [l.linhaDoDiff, l]))
   const segredos = vazados
     .map((v) => ({ v, l: porLinha.get(v.StartLine) }))
@@ -175,7 +178,7 @@ function revisar(pedida) {
 
   const tri = triagem(linhas)
   const relatorio = `${PASTA}/${dataDeSaoPaulo()}-${sha}.md`
-  const comum = { ...resumo, relatorio, triagem: tri, segredos, trufflehog: truffle.estado }
+  const comum = { ...resumo, relatorio, triagem: tri, segredos, gitleaks: comGitleaks ? 'rodou' : SEM_GITLEAKS, trufflehog: truffle.estado }
   if (!tri.length) {
     return { ...comum, parar: true, motivo: segredos.length ? 'só segredos; nada mais de segurança neste diff' : 'nada de segurança neste diff' }
   }
@@ -187,18 +190,34 @@ function revisar(pedida) {
 }
 
 function conferir(arquivo) {
+  if (!tem('gitleaks')) return { arquivo, removidos: 0, gitleaks: SEM_GITLEAKS }
   const texto = readFileSync(arquivo, 'utf8')
   const achados = gitleaks(texto)
   if (achados.length) writeFileSync(arquivo, tirar(texto, achados).replace(/\[segredo removido: [^\]]+\]/g, '[segredo removido]'))
   return { arquivo, removidos: achados.length }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// O resultado da última rodada, para o gancho (sozinho.mjs) saber se a revisão rodou, parou ou falhou.
+function gravarEstado(estado) {
   try {
-    const [a, b] = process.argv.slice(2)
+    const raiz = git('rev-parse', '--show-toplevel').trim()
+    process.chdir(raiz)
+    excluirDoGit()
+    mkdirSync(PASTA, { recursive: true })
+    writeFileSync(join(PASTA, 'estado.json'), JSON.stringify({ ...estado, shaCompleto: git('rev-parse', 'HEAD').trim(), em: Date.now() }))
+  } catch {
+    // fora de repositório git: não há onde gravar
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [a, b] = process.argv.slice(2)
+  try {
     const saida = a === '--conferir' ? conferir(b) : revisar(a)
+    if (a !== '--conferir') gravarEstado(saida)
     console.log(JSON.stringify(saida, null, 2))
   } catch (erro) {
+    if (a !== '--conferir') gravarEstado({ erro: erro.message })
     console.error(`seguranca: ${erro.message}`)
     process.exit(2)
   }
