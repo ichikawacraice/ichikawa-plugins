@@ -17,9 +17,11 @@ beforeEach(() => {
   pasta = mkdtempSync(join(tmpdir(), 'proj-'));
 });
 
+// Ontem, e não uma data fixa: o resumo só é cobrado dentro do prazo, e a data fixa venceu.
 const periodo = () => {
-  ligar({ por: 't', agora: new Date('2026-12-01T12:00:00Z') });
-  desligar({ por: 't', agora: new Date('2026-12-01T20:30:00Z') });
+  const ontem = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  ligar({ por: 't', agora: new Date(`${ontem}T12:00:00Z`) });
+  desligar({ por: 't', agora: new Date(`${ontem}T20:30:00Z`) });
 };
 
 test('lembrarResumo: orquestradora com período pendente recebe o comando; sem papel e depois de entregue, null', async () => {
