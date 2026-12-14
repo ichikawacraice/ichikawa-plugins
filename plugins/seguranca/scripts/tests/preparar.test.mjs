@@ -1,0 +1,88 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { montarFixture, SEGREDO_FALSO } from './fixture.mjs'
+import { lerDiff, triagem } from '../preparar.mjs'
+
+const SCRIPT = fileURLToPath(new URL('../preparar.mjs', import.meta.url))
+
+function preparar(raiz, ...args) {
+  const r = spawnSync('node', [SCRIPT, ...args], { cwd: raiz, encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  return { saida: r.stdout, json: JSON.parse(r.stdout) }
+}
+
+test('a rota pública nova passa da triagem, e o segredo sai só com tipo e lugar', () => {
+  const raiz = montarFixture(mkdtempSync(join(tmpdir(), 'seguranca-')))
+  const { saida, json } = preparar(raiz, 'HEAD~1')
+
+  assert.equal(json.parar, false)
+  const categorias = json.triagem.map((t) => t.categoria)
+  for (const c of ['rota', 'dado pessoal', 'configuração']) assert.ok(categorias.includes(c), c)
+
+  assert.deepEqual(
+    json.segredos.map(({ ferramenta, arquivo, linha }) => ({ ferramenta, arquivo, linha })),
+    [{ ferramenta: 'gitleaks', arquivo: 'node/clients/clube.ts', linha: 8 }],
+  )
+  assert.match(json.trufflehog, /pulou|rodou/)
+
+  const diff = readFileSync(join(raiz, json.diff), 'utf8')
+  assert.ok(diff.includes('clubeAutorizar'))
+  assert.ok(!saida.includes(SEGREDO_FALSO))
+  assert.ok(!diff.includes(SEGREDO_FALSO))
+  assert.match(json.relatorio, /^\.seguranca\/\d{4}-\d{2}-\d{2}-[0-9a-f]{7,}\.md$/)
+
+  const exclude = execFileSync('git', ['rev-parse', '--git-path', 'info/exclude'], { cwd: raiz, encoding: 'utf8' }).trim()
+  assert.match(readFileSync(join(raiz, exclude), 'utf8'), /^\.seguranca\/$/m)
+  assert.equal(execFileSync('git', ['status', '--porcelain'], { cwd: raiz, encoding: 'utf8' }), '')
+})
+
+test('diff sem nada sensível para antes de gastar modelo', () => {
+  const raiz = montarFixture(mkdtempSync(join(tmpdir(), 'seguranca-')))
+  writeFileSync(join(raiz, 'README.md'), '# Loja\n\nComo rodar o projeto.\n')
+  const { json } = preparar(raiz, 'HEAD')
+  assert.equal(json.parar, true)
+  assert.equal(json.motivo, 'nada de segurança neste diff')
+})
+
+test('--conferir tira do relatório o segredo que o revisor copiou', () => {
+  const raiz = montarFixture(mkdtempSync(join(tmpdir(), 'seguranca-')))
+  const relatorio = join(raiz, 'relatorio.md')
+  writeFileSync(relatorio, `# Achados\n\n- clientSecret: "${SEGREDO_FALSO}" em node/clients/clube.ts:8\n`)
+  const r = spawnSync('node', [SCRIPT, '--conferir', relatorio], { cwd: raiz, encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  assert.ok(!r.stdout.includes(SEGREDO_FALSO))
+  const texto = readFileSync(relatorio, 'utf8')
+  assert.ok(!texto.includes(SEGREDO_FALSO))
+  assert.match(texto, /\[segredo removido\]/)
+})
+
+test('lerDiff dá a linha nova de cada linha somada, e a triagem olha também o que saiu', () => {
+  const diff = [
+    'diff --git a/node/x.ts b/node/x.ts',
+    '--- a/node/x.ts',
+    '+++ b/node/x.ts',
+    '@@ -10,3 +10,3 @@',
+    ' const a = 1',
+    '-  const shopper = await getShopperIdentity(ctx)',
+    '+  const b = 2',
+    ' fim',
+  ].join('\n')
+  const linhas = lerDiff(diff)
+  assert.deepEqual(
+    linhas.filter((l) => l.tipo !== ' ').map(({ arquivo, tipo, linha }) => ({ arquivo, tipo, linha })),
+    [
+      { arquivo: 'node/x.ts', tipo: '-', linha: 11 },
+      { arquivo: 'node/x.ts', tipo: '+', linha: 11 },
+    ],
+  )
+  const docs = lerDiff(['diff --git a/docs/a.md b/docs/a.md', '+++ b/docs/a.md', '@@ -1 +1 @@', '-x', '+y'].join('\n'))
+  assert.deepEqual(triagem(docs), [])
+  const semLogin = lerDiff(diff.replaceAll('node/x.ts', 'src/x.ts'))
+  assert.deepEqual(triagem(semLogin).map((t) => t.categoria), ['chamadas e sessão'])
+})

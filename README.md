@@ -22,6 +22,7 @@ It also ships the stack standards (React, TypeScript, Next, Postgres, Google Clo
 - [`stack`: the stack standards and reviewers](#stack)
 - [`barra`: the bar above the prompt](#barra)
 - [`design-wicomm`: Wicomm's internal design system](#design-wicomm)
+- [`seguranca`: security review on your own PR](#seguranca)
 - [Install and update](#install-and-update)
 - [Recommended third-party plugins](#recommended-third-party-plugins)
 - [Developing the kit](#developing-the-kit)
@@ -67,6 +68,7 @@ The plugins don't import code from one another. They only meet through files in 
 | [`stack`](#stack) | Reference skills and reviewer agents for React/TS, Next, Vite, Tailwind, API, Postgres, deploy, Google Cloud, security, performance and SEO, with Context7 | account |
 | [`barra`](#barra) | The bar above the prompt: 1 h cache, theme, away mode and the other plugins' buttons | account |
 | [`design-wicomm`](#design-wicomm) | Design system for **Wicomm-internal** React apps: base, theme, designer, critic and audit | only in the internal project |
+| [`seguranca`](#seguranca) | `/seguranca:revisar`: security review of your PR's diff, on your Mac, in any repository, without CI | account |
 
 ---
 
@@ -322,6 +324,22 @@ Configuration and tests: [`plugins/design-wicomm/README.md`](plugins/design-wico
 
 ---
 
+<a id="seguranca"></a>
+## `seguranca`: security review on your own PR
+
+`/seguranca:revisar [base]` reviews the branch's diff before the PR is opened, on the developer's Mac, in any repository (GitHub, Bitbucket, Wake's git), without CI and without commenting on the client's repository.
+
+1. **Secrets** in the diff: gitleaks (required), TruffleHog with `--results=verified` when installed.
+2. **Cheap triage, no model:** only a diff that touches a route or handler, API calls and session, CPF, settings or a template with an API call goes on; otherwise "nada de segurança neste diff".
+3. **First read (Sonnet agent `revisor`)** with the house rules in [`plugins/seguranca/regras.md`](plugins/seguranca/regras.md), reporting only confidence ≥ 7.
+4. **Second read (Opus agent `verificador`)**, in the role of `fp-check`: confirms or drops each finding, with the exact line and the fix.
+
+Both agents only have `Read`, `Grep` and `Glob`: client code is semi-trusted and may carry prompt injection. The report goes to the terminal and to `.seguranca/AAAA-MM-DD-<sha>.md` (kept out of git through `.git/info/exclude`); it never prints a secret's value, only its type and location.
+
+Usage, house rules and the regression test: [`plugins/seguranca/README.md`](plugins/seguranca/README.md).
+
+---
+
 ## Install and update
 
 ```bash
@@ -329,6 +347,7 @@ claude plugin marketplace add ichikawacraice/ichikawa-plugins
 claude plugin install orquestracao@ichikawa-plugins
 claude plugin install stack@ichikawa-plugins
 claude plugin install barra@ichikawa-plugins
+claude plugin install seguranca@ichikawa-plugins   # needs: brew install gitleaks
 ```
 
 `design-wicomm` doesn't go on the account: it is enabled in the internal project's `.claude/settings.json` (see [above](#design-wicomm)).
@@ -377,6 +396,7 @@ done
 ```bash
 node --test plugins/orquestracao/tests/*.test.mjs
 node --test plugins/design-wicomm/hooks/tests/*.test.mjs plugins/design-wicomm/scripts/tests/*.test.mjs
+node --test plugins/seguranca/scripts/tests/*.test.mjs
 claude plugin test plugins/barra
 ```
 
