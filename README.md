@@ -22,7 +22,7 @@ It also ships the stack standards (React, TypeScript, Next, Postgres, Google Clo
 - [`stack`: the stack standards and reviewers](#stack)
 - [`barra`: the bar above the prompt](#barra)
 - [`design-wicomm`: Wicomm's internal design system](#design-wicomm)
-- [`seguranca`: security review on your own PR](#seguranca)
+- [`seguranca`: security review and repository scan](#seguranca)
 - [Install and update](#install-and-update)
 - [Recommended third-party plugins](#recommended-third-party-plugins)
 - [Developing the kit](#developing-the-kit)
@@ -325,21 +325,29 @@ Configuration and tests: [`plugins/design-wicomm/README.md`](plugins/design-wico
 ---
 
 <a id="seguranca"></a>
-## `seguranca`: security review on your own PR
+## `seguranca`: security review and repository scan
 
-`/seguranca:revisar [level] [base]` reviews the branch's diff before the PR is opened, and `/seguranca:varrer [level] [scope]` scans the whole repository or what changed (`--desde ultima|<date>|<sha>`, `--commits N`), on the developer's machine, in any repository (GitHub, Bitbucket, Wake's git), without CI and without commenting on the client's repository. Levels: `leve` (rules and a Sonnet read of what they flag), `medio` (default: Sonnet per batch, Opus confirms), `forte` (context map, Opus per batch, Opus confirms and hunts variants). The report ([`formato.md`](plugins/seguranca/formato.md)) has tables for findings by criticality (🔴🟠🟡⚪), attack surface, secrets and dependencies. The first run offers to install gitleaks, TruffleHog, Semgrep and osv-scanner.
+Runs on the developer's machine, in any repository (GitHub, Bitbucket, Wake's git), without CI, without commenting on the client's repository and without ever running the client's code.
 
-1. **No model:** secrets (gitleaks; on `medio`/`forte` also the git history and TruffleHog to tell whether a key still works), the house rules as Semgrep rules ([`regras/casa.yaml`](plugins/seguranca/regras/casa.yaml)), the attack-surface map (each route, public or not, checking a session or not: VTEX IO, Next, Express, Supabase, Cloud Functions) and, in `varrer`, dependencies with osv-scanner.
-2. **Reading (agent `revisor`)** of what that step flagged, or of every entry point in batches, with the house rules in [`plugins/seguranca/regras.md`](plugins/seguranca/regras.md).
-3. **Confirmation (Opus agent `verificador`)**, in the role of `fp-check`, from `medio` up; on `forte`, a context map before (`mapeador`) and a variant hunt after (`variantes`).
+| Command | What it reads | When |
+|---|---|---|
+| `/seguranca:revisar [level] [base]` | your branch's diff | before the PR; also on its own before `git push` and `gh pr create` |
+| `/seguranca:varrer [level] [scope]` | the whole repository, or what changed (`--desde ultima\|<date>\|<sha>`, `--commits N`) | joining a project, before an important deploy, from time to time |
 
-`varrer` keeps a local mark per level in `.git/seguranca/ultima-varredura.json`, so `--desde ultima` reads only what changed since the last scan.
+- **Levels:**
+  - `leve`: rules plus a Sonnet read of what they flag;
+  - `medio`, the default: Sonnet per batch, and Opus confirms;
+  - `forte`: Opus throughout, plus a context map and a variant hunt.
+- **Before any model:**
+  - gitleaks, plus TruffleHog to tell whether a key still works;
+  - the house rules in Semgrep;
+  - an attack-surface map: public route × session check;
+  - osv-scanner for dependencies.
 
-**Hooks:** a `PreToolUse` hook runs the review on its own before `gh pr create` and `git push`, once per commit, and never blocks the command; `/seguranca:ligar-no-repo` and `/seguranca:desligar-do-repo` turn an optional git `pre-push` on and off per repository (`--no-verify` skips it). Scripts and hooks are Node, so they run on macOS, Linux and Windows; without gitleaks the review goes on with the reviewer only and warns once.
+  The first run offers to install these tools.
+- **The report** goes to the chat and to `.seguranca/` inside the repository. It has tables of findings by criticality (🔴🟠🟡⚪), attack surface, secrets and dependencies, and it never prints a secret's value.
 
-The agents only have `Read`, `Grep` and `Glob`, and nothing runs the client's code: it is semi-trusted and may carry prompt injection. The report goes to the terminal and to `.seguranca/AAAA-MM-DD-<sha>-<revisao|varredura>-<level>.md` (kept out of git through `.git/info/exclude`); it never prints a secret's value, only its type and location.
-
-Usage, house rules and the regression test: [`plugins/seguranca/README.md`](plugins/seguranca/README.md).
+**Full guide (PT-BR): [`plugins/seguranca/README.md`](plugins/seguranca/README.md)**. It covers install, each level, the scopes, the hooks, how to read the report, the house rules and what the plugin does not catch.
 
 ---
 
