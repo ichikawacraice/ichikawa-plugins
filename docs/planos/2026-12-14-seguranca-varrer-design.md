@@ -59,7 +59,7 @@ Com escopo de intervalo, o `varrer` usa o mesmo preparo do `revisar` (diff do po
 | Regras estáticas da casa (Opengrep/Semgrep, sem modelo) | sim | sim | sim |
 | Mapa da superfície (sem modelo) | sim | sim | sim |
 | Dependências (osv-scanner nos lockfiles) | sim, alta e crítica | todas as gravidades | igual ao médio |
-| Leitura por IA | Sonnet só nos arquivos marcados pela triagem ou pelas regras | Sonnet em toda entrada da superfície, em lotes por área; Opus confirma o que tiver confiança ≥ 7 | mapa de contexto do código primeiro; Opus em cada área, em paralelo; Opus confirma; caça de variantes de cada achado confirmado |
+| Leitura por IA | Sonnet só nos arquivos marcados pelas regras, pelo mapa (handler público sem sessão) ou pelos segredos; a triagem por palavra-chave fica no `revisar` | Sonnet em toda entrada da superfície, em lotes por área; Opus confirma o que tiver confiança ≥ 7 | mapa de contexto do código primeiro; Opus em cada área, em paralelo; Opus confirma; caça de variantes de cada achado confirmado |
 | Configuração (CORS, cookies, cabeçalhos, `policies`/`outbound-access` do manifest, settings que expõem segredo) | só pelas regras estáticas | lida pela IA | + o que falha aberto (default inseguro, erro engolido, fallback de homologação) |
 | Lógica de negócio | — | dono do recurso (IDOR), elegibilidade | + uso duplo de cupom/benefício, idempotência de webhook, preço/desconto manipulável, corrida entre requisições |
 

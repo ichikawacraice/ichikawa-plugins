@@ -216,7 +216,7 @@ function gravarEstado(estado) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const argv = process.argv.slice(2)
+  const argv = process.argv.slice(2).filter((x) => x !== '--sem-instalar')
   const nivel = ['leve', 'medio', 'forte'].includes(argv[0]) ? argv.shift() : 'medio'
   const [a, b] = argv
   try {

@@ -13,19 +13,40 @@ Um revisor automático, sem nenhuma pista, acha esse problema em 20 segundos no 
 ```bash
 /plugin marketplace add ichikawacraice/ichikawa-plugins
 /plugin install seguranca@ichikawa-plugins
-brew install gitleaks          # recomendado: sem ele, a revisão segue sem a busca de chave
-brew install trufflehog        # opcional: diz se a chave vazada ainda funciona
+```
+
+Na primeira rodada, o comando confere as ferramentas abaixo e pergunta uma vez se pode instalar as que faltam. Para instalar à mão:
+
+```bash
+brew install gitleaks trufflehog semgrep osv-scanner
 ```
 
 No Windows: `winget install gitleaks` e `winget install trufflesecurity.trufflehog`. Os scripts e os ganchos são Node, que o Claude Code já traz, e valem em macOS, Linux e Windows.
+
+| Ferramenta | Para quê | Sem ela |
+|---|---|---|
+| gitleaks | chave, token e senha no código e no histórico | a busca de segredo pula; a IA ainda lê |
+| TruffleHog | diz se a chave vazada ainda funciona | pula a verificação |
+| Semgrep (ou Opengrep) | as regras da casa sem gastar modelo | pula as regras |
+| osv-scanner | dependência com falha conhecida | pula a seção de dependências |
+
+## Os dois comandos
+
+| Comando | O que olha | Quando |
+|---|---|---|
+| `/seguranca:revisar [nível] [base]` | o diff da sua branch | antes de abrir o PR (e sozinho, nos ganchos) |
+| `/seguranca:varrer [nível] [escopo]` | o repositório inteiro, ou o que mudou num intervalo | ao entrar num projeto, antes de um deploy importante, de tempos em tempos |
+
+O nível padrão é `medio`.
 
 ## Usar no seu PR
 
 Na pasta do repositório, com a sua branch:
 
 ```
-/seguranca:revisar                 # base: origin/develop, senão origin/main, senão origin/master
-/seguranca:revisar origin/main     # base diferente (a branch para onde vai o PR)
+/seguranca:revisar                       # médio; base: origin/develop, senão origin/main, senão origin/master
+/seguranca:revisar leve                  # rápido e barato
+/seguranca:revisar forte origin/main     # tudo com Opus, contra outra base
 ```
 
 Entra no diff o que a branch tem desde que saiu da base: commits, mudanças ainda não commitadas e arquivos novos fora do git. Arquivos `*.lock` ficam de fora.
@@ -40,11 +61,49 @@ Os dois revisores só leem: não rodam teste, build nem script do repositório, 
 
 Leva de 20 segundos a 2 minutos e gasta a sua cota do Claude, não dinheiro.
 
+## Varrer o repositório
+
+```
+/seguranca:varrer                        # médio, repositório inteiro
+/seguranca:varrer forte                  # tudo, no detalhe (pede confirmação antes)
+/seguranca:varrer leve --desde ultima    # só o que mudou desde a última varredura
+/seguranca:varrer medio --desde 2026-12-01
+/seguranca:varrer medio --commits 20
+```
+
+| Escopo | De onde parte |
+|---|---|
+| (nenhum) | o repositório inteiro |
+| `--desde ultima` | o commit da última varredura de nível igual ou maior; sem nenhuma, varre tudo |
+| `--desde AAAA-MM-DD` | o último commit antes dessa data |
+| `--desde <sha ou branch>` | esse ponto |
+| `--commits N` | os últimos N commits |
+
+A marca de cada varredura fica na sua cópia, em `.git/seguranca/ultima-varredura.json` (uma por nível), e o relatório traz o commit: quem pegar o seu relatório usa `--desde <sha>`. Um leve não avança a marca do médio nem a do forte.
+
+Com escopo, o mapa da superfície e as dependências continuam do repositório inteiro (são baratos), e a IA lê os arquivos que mudaram mais a declaração da rota de um handler que mudou.
+
+## Os níveis
+
+| | Leve | Médio | Forte |
+|---|---|---|---|
+| Para quê | dia a dia, ganchos | o padrão | projeto novo, antes de algo importante |
+| Segredos | gitleaks no alvo | + histórico inteiro do git + TruffleHog (a chave ainda funciona?) | igual ao médio |
+| Regras da casa sem modelo | sim | sim | sim |
+| Mapa da superfície | sim | sim | sim |
+| Dependências | só falha alta e crítica | todas | todas |
+| IA | Sonnet só no que as regras, o mapa ou a triagem marcaram | Sonnet em toda entrada e no que é sensível, um agente por lote em paralelo; Opus confirma | mapa de contexto (Opus), Opus por lote, Opus confirma e caça as variantes de cada achado |
+| Configuração | só pelas regras | CORS, cookies, cabeçalhos, policies, settings | + o que falha aberto |
+| Lógica de negócio | — | dono do recurso, elegibilidade | + cupom e benefício duplos, webhook, preço e desconto, corrida |
+| Custo | segundos a 1 min, pouco token | minutos | o maior; pede confirmação antes |
+
+O médio também pede confirmação quando passa de 10 lotes (cerca de 250 arquivos). No `revisar`, o leve não tem a segunda leitura: o achado sai marcado "(não confirmado)".
+
 ## Rodar sozinho (ganchos)
 
 Você não precisa lembrar de rodar.
 
-**No Claude Code, já vem ligado.** Quando o Claude vai rodar `gh pr create` ou `git push`, o plugin roda o `/seguranca:revisar` antes, com a base padrão. O comando **segue de qualquer jeito**: o gancho só mostra o resultado e, se houver achado alto ou segredo, avisa você e o Claude. Roda uma vez por commit: o segundo push do mesmo commit não repete. O primeiro push de um commit novo espera a revisão, de 20 segundos a 2 minutos.
+**No Claude Code, já vem ligado.** Quando o Claude vai rodar `gh pr create` ou `git push`, o plugin roda o `/seguranca:revisar leve` antes, com a base padrão. O comando **segue de qualquer jeito**: o gancho só mostra o resultado e, se houver achado alto ou segredo, avisa você e o Claude. Roda uma vez por commit: o segundo push do mesmo commit não repete. O primeiro push de um commit novo espera a revisão, de 20 segundos a 2 minutos.
 
 **No `git push` do terminal, opcional por repositório:**
 
@@ -62,13 +121,26 @@ Se a revisão não rodar (sem base, `claude` fora do PATH), o gancho avisa e nã
 
 ## Ler o resultado
 
-Cada achado traz:
-- **Gravidade:** alta (corrija antes do merge), média ou baixa.
-- **Onde:** arquivo e linha.
-- **Como alguém exploraria:** quem chama o quê e o que ganha.
-- **Como corrigir.**
+O relatório sai inteiro no chat e fica em `.seguranca/AAAA-MM-DD-<sha>-<revisao|varredura>-<nível>.md`. O modelo completo está em [`formato.md`](formato.md):
 
-O relatório também fica em `.seguranca/AAAA-MM-DD-<sha>.md` na pasta do repositório. A pasta entra no `.git/info/exclude` da sua cópia: fica fora do git sem mudar o `.gitignore` do projeto. Valor de segredo nunca aparece: só o tipo e onde está.
+- **Cabeçalho:** alvo, veredito e a contagem por criticidade.
+- **Achados:** tabela com criticidade, onde, o quê, regra e confiança.
+- **Superfície de ataque:** cada rota, se é pública, se confere login e se toca dado pessoal.
+- **Segredos:** tipo, onde, se está só no histórico, se ainda funciona. Nunca o valor.
+- **Dependências** (só na varredura): pacote, falha, gravidade, versão que corrige.
+- **Detalhe de cada achado:** como alguém explora e como corrigir, com o padrão do próprio repositório; no forte, as variantes.
+- **Derrubados**, e **Cobertura:** o que foi lido, o que rodou, o que ficou fora, o tempo e de onde parte a próxima varredura.
+
+| Criticidade | Quando |
+|---|---|
+| 🔴 Crítica | explorável hoje, sem login, com ganho real |
+| 🟠 Alta | explorável com login comum, ou segredo exposto |
+| 🟡 Média | precisa de uma condição a mais |
+| ⚪ Baixa | endurecimento |
+
+A confiança (0 a 10) é outra coluna: gravidade não é certeza. Com 🔴 ou 🟠, o veredito é "corrigir antes do merge" (revisão) ou "corrigir antes do próximo deploy" (varredura).
+
+A pasta `.seguranca/` entra no `.git/info/exclude` da sua cópia: fica fora do git sem mudar o `.gitignore` do projeto. A pasta entra no `.git/info/exclude` da sua cópia: fica fora do git sem mudar o `.gitignore` do projeto. Valor de segredo nunca aparece: só o tipo e onde está.
 
 **Achado alto que você discorda:** escreva o porquê na descrição do PR. Não apague o relatório.
 
@@ -96,7 +168,8 @@ Tirar do código não basta: quem tem acesso ao repositório lê o histórico. *
 
 ## Manter o plugin
 
-- Testes da parte sem modelo (preparo, ganchos com um `claude` falso, pre-push num remoto local): `node --test plugins/seguranca/scripts/tests/*.test.mjs`.
+- Testes da parte sem modelo (preparo, ferramentas, regras da casa, mapa da superfície, alvo e lotes do varrer, ganchos com um `claude` falso, pre-push num remoto local): `node --test plugins/seguranca/scripts/tests/*.test.mjs`. As regras pulam sem Semgrep.
+- As regras da casa sem modelo estão em [`regras/casa.yaml`](regras/casa.yaml); a rota pública sem sessão sai do mapa (`scripts/superficie.mjs`).
 - **Teste de regressão (com modelo, antes de mudar prompt ou regra):** monte o repositório sintético do caso que originou o plugin e rode a revisão nele. Tem de achar a rota sem sessão (`CASA-1`) e o plano vindo do corpo (`CASA-2`).
 
   ```bash

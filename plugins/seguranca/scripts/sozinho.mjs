@@ -36,7 +36,7 @@ function rodarClaude(raiz, base) {
   const args = ['-p', '--allowedTools', 'Bash(node:*)', 'Write', 'Read', 'Agent', 'Grep', 'Glob']
   const r = spawnSync(bin, args, {
     cwd: raiz,
-    input: `/seguranca:revisar leve ${base || ''}`.trim(),
+    input: `/seguranca:revisar leve --sem-instalar ${base || ''}`.trim(),
     encoding: 'utf8',
     shell: process.platform === 'win32',
     timeout: 10 * 60 * 1000,
