@@ -68,7 +68,7 @@ The plugins don't import code from one another. They only meet through files in 
 | [`stack`](#stack) | Reference skills and reviewer agents for React/TS, Next, Vite, Tailwind, API, Postgres, deploy, Google Cloud, security, performance and SEO, with Context7 | account |
 | [`barra`](#barra) | The bar above the prompt: 1 h cache, theme, away mode and the other plugins' buttons | account |
 | [`design-wicomm`](#design-wicomm) | Design system for **Wicomm-internal** React apps: base, theme, designer, critic and audit | only in the internal project |
-| [`seguranca`](#seguranca) | `/seguranca:revisar` and `/seguranca:varrer`: security review of your PR's diff or the whole repository, light/medium/strong, without CI | account |
+| [`seguranca`](#seguranca) | `/seguranca:revisar`, `/seguranca:varrer` and `/seguranca:varrer-loja`: security review of your PR's diff, the whole repository or the published store, without CI | account |
 
 ---
 
@@ -333,6 +333,7 @@ Runs on the developer's machine, in any repository (GitHub, Bitbucket, Wake's gi
 |---|---|---|
 | `/seguranca:revisar [level] [base]` | your branch's diff | before the PR; also on its own before `git push` and `gh pr create` |
 | `/seguranca:varrer [level] [scope]` | the whole repository, or what changed (`--desde ultima\|<date>\|<sha>`, `--commits N`) | joining a project, before an important deploy, from time to time |
+| `/seguranca:varrer-loja <url>` | the published store: the HTML and JS sent to the browser, plus a read-only GET/OPTIONS check of every API it cites | after a deploy, when taking over a store |
 
 - **Levels:**
   - `leve`: rules plus a Sonnet read of what they flag;

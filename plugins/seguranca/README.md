@@ -6,10 +6,11 @@ Revisão de segurança que roda na sua máquina, em qualquer repositório (GitHu
 
 - `/seguranca:revisar`: lê o diff da sua branch antes do PR. Também roda sozinho antes de `git push` e `gh pr create`.
 - `/seguranca:varrer`: lê o repositório inteiro, ou só o que mudou desde a última varredura, uma data ou N commits.
+- `/seguranca:varrer-loja <url>`: olha a loja publicada, o JS que vai para o navegador, e confere só lendo se as APIs citadas respondem sem login.
 - Três níveis: `leve` (barato), `medio` (o padrão) e `forte` (no detalhe, com Opus).
 - O relatório sai no chat e em `.seguranca/` dentro do repositório, com tabelas de achados por criticidade (🔴🟠🟡⚪), superfície de ataque, segredos e dependências. Nunca mostra o valor de um segredo.
 
-**Nesta página:** [Instalar](#instalar-uma-vez-por-máquina) · [Os dois comandos](#os-dois-comandos) · [Usar no seu PR](#usar-no-seu-pr) · [Varrer o repositório](#varrer-o-repositório) · [Os níveis](#os-níveis) · [Ganchos](#rodar-sozinho-ganchos) · [Ler o resultado](#ler-o-resultado) · [Regras da casa](#as-regras-da-casa-o-que-ele-cobra) · [O que ele não pega](#o-que-ele-não-pega) · [Manter](#manter-o-plugin)
+**Nesta página:** [Instalar](#instalar-uma-vez-por-máquina) · [Os comandos](#os-comandos) · [Usar no seu PR](#usar-no-seu-pr) · [Varrer o repositório](#varrer-o-repositório) · [Varrer a loja publicada](#varrer-a-loja-publicada) · [Os níveis](#os-níveis) · [Ganchos](#rodar-sozinho-ganchos) · [Ler o resultado](#ler-o-resultado) · [Regras da casa](#as-regras-da-casa-o-que-ele-cobra) · [O que ele não pega](#o-que-ele-não-pega) · [Manter](#manter-o-plugin)
 
 ## Por que existe
 
@@ -39,14 +40,15 @@ No Windows: `winget install gitleaks` e `winget install trufflesecurity.truffleh
 | Semgrep (ou Opengrep) | as regras da casa sem gastar modelo | pula as regras |
 | osv-scanner | dependência com falha conhecida | pula a seção de dependências |
 
-## Os dois comandos
+## Os comandos
 
 | Comando | O que olha | Quando |
 |---|---|---|
 | `/seguranca:revisar [nível] [base]` | o diff da sua branch | antes de abrir o PR (e sozinho, nos ganchos) |
 | `/seguranca:varrer [nível] [escopo]` | o repositório inteiro, ou o que mudou num intervalo | ao entrar num projeto, antes de um deploy importante, de tempos em tempos |
+| `/seguranca:varrer-loja <url>` | a loja publicada: o HTML e o JS que vão para o navegador | depois de um deploy, ao assumir uma loja |
 
-O nível padrão é `medio`.
+O nível padrão de `revisar` e `varrer` é `medio`. O `varrer-loja` não tem nível: não usa modelo.
 
 ## Usar no seu PR
 
@@ -91,6 +93,29 @@ Leva de 20 segundos a 2 minutos e gasta a sua cota do Claude, não dinheiro.
 A marca de cada varredura fica na sua cópia, em `.git/seguranca/ultima-varredura.json` (uma por nível), e o relatório traz o commit: quem pegar o seu relatório usa `--desde <sha>`. Um leve não avança a marca do médio nem a do forte.
 
 Com escopo, o mapa da superfície e as dependências continuam do repositório inteiro (são baratos), e a IA lê os arquivos que mudaram mais a declaração da rota de um handler que mudou.
+
+## Varrer a loja publicada
+
+```
+/seguranca:varrer-loja https://www.minhaloja.com.br
+```
+
+O `revisar` e o `varrer` leem o repositório. O que vaza de verdade é o que vai para o navegador: uma chave que entra no bundle por variável de ambiente no build não aparece no repositório, mas qualquer visitante a lê no JS publicado.
+
+O que ele faz, sem modelo:
+1. Baixa a home, uma PDP e uma PLP achadas pelos links, e o JS que elas carregam: scripts, chunks do Next.js (FastStore) e os source maps públicos. JS de terceiros (GTM, pixels) fica fora; o da CDN da plataforma (VTEX, Wake) entra.
+2. Procura segredo nos arquivos com o gitleaks e o TruffleHog (que diz se a chave ainda funciona) e as regras da casa do front: `appKey`/`appToken` e `X-VTEX-API-AppKey` (FRONT-1), `Authorization` fixo (FRONT-2), token `tcs_` da Wake (FRONT-3), chave secreta de gateway de pagamento (FRONT-4) e URL de API interna ou de homologação (FRONT-URL).
+   No JS publicado, constante de código (`FORGOT_PASSWORD:"forgotPassword"`), hash de build e JSON em base64 (o `segmentToken` da VTEX) não contam como segredo; a Cobertura diz quantos candidatos saíram assim.
+3. Para cada URL de API achada no JS, confere **só lendo**: um GET e um OPTIONS sem cookie nem credencial, e anota o status, o CORS e se o corpo traz CPF, e-mail, telefone ou pedido (FRONT-API). Firebase com regra aberta também sai aqui (FRONT-FIREBASE). A query string da URL achada não vai junto, e endereço interno (localhost, rede privada) não é chamado.
+4. Grava o laudo em `.seguranca/AAAA-MM-DD-<host>-loja.md`, no mesmo formato do `varrer`, com a tabela das APIs conferidas no lugar da superfície.
+
+Regras que ele não quebra:
+- Só GET e OPTIONS na loja. Nada de POST, formulário, login ou carrinho.
+- Uma requisição por vez, com pausa; teto de 80 arquivos, 40 MB e 25 APIs por varredura; User-Agent genérico.
+- O valor do segredo e o dado pessoal que uma API devolver nunca aparecem: o laudo diz "devolve CPF sem login" e o campo, não o valor.
+- Os arquivos baixados ficam numa pasta temporária própria, nunca são executados e saem no fim.
+
+Rode só em loja sua, da Wicomm, ou com autorização do cliente.
 
 ## Os níveis
 
@@ -177,7 +202,7 @@ Tirar do código não basta: quem tem acesso ao repositório lê o histórico. *
 
 ## Manter o plugin
 
-- Testes da parte sem modelo (preparo, ferramentas, regras da casa, mapa da superfície, alvo e lotes do varrer, ganchos com um `claude` falso, pre-push num remoto local): `node --test plugins/seguranca/scripts/tests/*.test.mjs`. As regras pulam sem Semgrep.
+- Testes da parte sem modelo (preparo, ferramentas, regras da casa, mapa da superfície, alvo e lotes do varrer, ganchos com um `claude` falso, pre-push num remoto local, e o `varrer-loja` contra uma loja falsa num servidor local que registra os métodos recebidos): `node --test plugins/seguranca/scripts/tests/*.test.mjs`. As regras pulam sem Semgrep.
 - As regras da casa sem modelo estão em [`regras/casa.yaml`](regras/casa.yaml); a rota pública sem sessão sai do mapa (`scripts/superficie.mjs`).
 - O gitleaks roda com a configuração do plugin ([`regras/gitleaks.toml`](regras/gitleaks.toml): as regras padrão mais credencial em constante) e com `--ignore-gitleaks-allow`. O `.gitleaks.toml` e os comentários `gitleaks:allow` do repositório analisado não escondem segredo da revisão.
 - Nos ganchos, o `claude -p` sem ninguém olhando só pode rodar o `preparar.mjs` do plugin, não qualquer `node`. O pre-push e a marca do `varrer` ficam no diretório comum do git: valem para todas as worktrees.
@@ -190,7 +215,3 @@ Tirar do código não basta: quem tem acesso ao repositório lê o histórico. *
     --allowedTools "Bash(node:*)" Write Read Agent Grep Glob
   ```
   Quem tem acesso ao repositório do caso real roda o mesmo sobre o commit que criou a rota, com a base no pai dele.
-
-## Em breve
-
-- `/seguranca:varrer-loja`: procura chave e URL de API no JS da loja publicada e confere, só lendo, se elas respondem sem login.
