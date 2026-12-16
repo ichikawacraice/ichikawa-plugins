@@ -244,7 +244,7 @@ Most warn or ask first. These block: the wait loop with no deadline, the message
 | `stack:seo` | Sonnet | Audit the storefront (PLP/PDP), meta tags and JSON-LD |
 | `stack:docs` | Haiku | "How do you use X in the current version?" |
 
-Reviewers only read and return Critical/Important/Minor findings; none of them edits.
+The reviewers only read and return Critical/Important/Minor findings; `stack:performance` proposes changes and edits only when asked.
 
 ### When to use it and when not to
 

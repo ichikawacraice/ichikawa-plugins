@@ -68,7 +68,7 @@ Causes, from most to least common:
 
 ## Metadata, SEO and images
 
-- `export const metadata` / `generateMetadata` (async, with `await params`); data shared with the page: `React.cache`. Canonical in `alternates.canonical`; `app/sitemap.ts`, `app/robots.ts`; JSON-LD in a `<script type="application/ld+json">` (escape `<` as `<`).
+- `export const metadata` / `generateMetadata` (async, with `await params`); data shared with the page: `React.cache`. Canonical in `alternates.canonical`; `app/sitemap.ts`, `app/robots.ts`; JSON-LD in a `<script type="application/ld+json">` (serialize with `JSON.stringify(data).replace(/</g, "\\u003c")` so product data can't close the `</script>` tag).
 - `next/image` with `width`/`height` (or `fill` + `sizes`), `priority` on the LCP image; `remotePatterns` in the config for an external domain (VTEX CDN, Supabase Storage).
 - `next/font` self-hosts and avoids CLS.
 - `useSearchParams` in a static route needs a `<Suspense>` above it, or the build complains.
