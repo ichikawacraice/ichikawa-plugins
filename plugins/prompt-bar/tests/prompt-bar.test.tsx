@@ -22,6 +22,7 @@ type Options = {
   tool?: (tool: string, e: Record<string, unknown>) => { text?: string; isError?: boolean; deny?: string }
   mvFails?: boolean
   env?: Record<string, string>
+  mtimes?: Record<string, number>
 }
 
 const BAR_JSON_ORC = JSON.stringify({
@@ -66,6 +67,10 @@ function engine(on: On, opt: Options = {}) {
     const t = files.get(e.path)
     if (t === undefined) throw new Error(`ENOENT ${e.path}`)
     return { value: t }
+  })
+  on('fs.stat', (_, e) => {
+    if (!files.has(e.path)) throw new Error(`ENOENT ${e.path}`)
+    return { value: { kind: 'file' as const, size: files.get(e.path)?.length ?? 0, mtimeMs: opt.mtimes?.[e.path] ?? 0, isLink: false } } as never
   })
   on('fs.write', (_, e) => {
     files.set(e.path, e.text)
@@ -358,6 +363,37 @@ test('away: the legacy ausente.json still reads; the click writes away.json and 
   await m.clock.advance(30_000)
   ui = await mount($, 'desktop')
   expect(await texts(ui), 'away.json wins over the old ausente.json').toMatch(/Go away/)
+  await ui.unmount()
+})
+
+test('away: an ausente.json newer than away.json (the old perguntas ausente on) wins, and the other way round', async ($, on) => {
+  const m = await start($, on, {
+    files: {
+      [`${ICH}/away.json`]: '{"on": false, "since": "2026-11-13T19:00:00-03:00", "until": "2026-11-13T20:00:00-03:00", "by": "prompt-bar"}',
+      [`${ICH}/ausente.json`]: '{"ligado": true, "desde": "2026-11-13T21:00:00-03:00", "por": "orquestracao"}',
+    },
+  })
+  let ui = await mount($, 'desktop')
+  expect(await texts(ui), 'the old CLI turned it on after the bar turned it off').toMatch(/I'm back/)
+  await ui.unmount()
+  m.files.set(`${ICH}/ausente.json`, '{"ligado": false, "desde": "2026-11-13T21:00:00-03:00", "ate": "2026-11-13T21:10:00-03:00", "por": "orquestracao"}')
+  m.files.set(`${ICH}/away.json`, '{"on": true, "since": "2026-11-13T21:12:00-03:00", "by": "prompt-bar"}')
+  await m.clock.advance(30_000)
+  ui = await mount($, 'desktop')
+  expect(await texts(ui), 'the bar turned it on after the old CLI turned it off').toMatch(/I'm back/)
+  await ui.unmount()
+})
+
+test("away: a file with no time (turned off with no period) is dated by its mtime", async ($, on) => {
+  await start($, on, {
+    files: {
+      [`${ICH}/away.json`]: '{"on": false, "by": "prompt-bar"}',
+      [`${ICH}/ausente.json`]: '{"ligado": true, "desde": "2026-11-13T20:00:00-03:00", "por": "orquestracao"}',
+    },
+    mtimes: { [`${ICH}/away.json`]: Date.parse('2026-11-13T20:30:00-03:00') },
+  })
+  const ui = await mount($, 'desktop')
+  expect(await texts(ui)).toMatch(/Go away/)
   await ui.unmount()
 })
 

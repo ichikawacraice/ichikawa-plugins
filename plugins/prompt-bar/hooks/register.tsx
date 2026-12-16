@@ -4,6 +4,7 @@ import type { ElementConstructor, EngineInterface, Register, SvgProps, ThemeSetA
 import type { Away, Button, Cache, Effects, ThemeChoice, Watcher } from '../types'
 import {
   watcherWarning,
+  newestAway,
   BAR_JSON,
   CACHE_TTL_MS,
   URL_COMMAND_TIMEOUT_MS,
@@ -38,7 +39,7 @@ import {
   appThemeText,
   effectsText,
 } from './logic'
-import type { WatcherFailures } from './logic'
+import type { AwayFile, WatcherFailures } from './logic'
 import {
   TWINKLE_CYCLE,
   ICONS,
@@ -168,6 +169,19 @@ async function readState($: EngineInterface, file: keyof typeof STATE_FILES): Pr
   return readFirst($, STATE_FILES[file].map(name => `${base}/${name}`))
 }
 
+/** Both away files, the newest wins: the old orchestration CLI still writes `ausente.json`. */
+async function readNewestAway($: EngineInterface): Promise<string | null> {
+  const base = await ichikawaFolder($)
+  const files: AwayFile[] = []
+  for (const name of STATE_FILES.away) {
+    const path = `${base}/${name}`
+    const text = await readIfExists($, path)
+    if (text !== null) files.push({ text, mtimeMs: (await $.fs.stat(path).catch(() => null))?.mtimeMs ?? 0 })
+  }
+
+  return newestAway(files)
+}
+
 async function writeState($: EngineInterface, file: keyof typeof STATE_FILES, text: string): Promise<void> {
   await $.fs.write(`${await ichikawaFolder($)}/${STATE_FILES[file][0]}`, text)
 }
@@ -178,7 +192,7 @@ async function readMode($: EngineInterface): Promise<void> {
   const generation = awayGeneration
   let value: Away | null = null
   try {
-    value = readAway(await readState($, 'away'))
+    value = readAway(await readNewestAway($))
   } catch (err) {
     log($, `away.json: ${message(err)}`)
   }

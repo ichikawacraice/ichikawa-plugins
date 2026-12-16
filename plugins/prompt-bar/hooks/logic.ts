@@ -49,6 +49,32 @@ export function readAway(text: string | null): Away {
   return { on, ...(since !== undefined ? { since } : {}) }
 }
 
+/** A candidate away file: its text and its modification time. */
+export type AwayFile = { text: string; mtimeMs: number }
+
+/** When the file last changed: `until`/`since` (or the legacy `ate`/`desde`) when readable, else its mtime. */
+function awayStamp(f: AwayFile): number {
+  try {
+    const o = JSON.parse(f.text) as Record<string, unknown>
+    const at = Date.parse(String(o.until ?? o.ate ?? o.since ?? o.desde))
+    if (Number.isFinite(at)) return at
+  } catch {
+    /* unreadable: the mtime decides, and readAway reports it */
+  }
+  return f.mtimeMs
+}
+
+/**
+ * The newest of the away files (the bar writes `away.json`, the old `perguntas ausente` writes `ausente.json`), so a
+ * toggle on either side shows up. A tie keeps the first (the English one).
+ */
+// shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — only needed while ausente.json has a writer.
+export function newestAway(files: readonly AwayFile[]): string | null {
+  let best: AwayFile | null = null
+  for (const f of files) if (best === null || awayStamp(f) > awayStamp(best)) best = f
+  return best?.text ?? null
+}
+
 /**
  * What the bar writes when switching the mode. On: `since` is the click time. Off: keeps the `since` of turning on
  * (from `previous`) and sets `until` to the click time; with no `previous` on with `since`, there is no period to keep.

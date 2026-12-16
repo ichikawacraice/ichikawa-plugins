@@ -7,6 +7,7 @@ import {
   saoPauloIso,
   validIcon,
   readAway,
+  newestAway,
   readBarJson,
   readCounter,
   readEffects,
@@ -349,4 +350,15 @@ test('appThemeText and effectsText: the format the page wrote, read back by the 
   const e = effectsText('full', t)
   expect(e).toBe(`${JSON.stringify({ effects: 'full', at: '2026-11-13T21:15:00-03:00', by: 'prompt-bar' }, null, 2)}\n`)
   expect(readEffects(e)).toBe('full')
+})
+
+test('newestAway: the newest by until/since (or ate/desde), else by mtime; a tie keeps the first', () => {
+  const bar = { text: '{"on": false, "since": "2026-11-13T19:00:00-03:00", "until": "2026-11-13T20:00:00-03:00"}', mtimeMs: 0 }
+  const old = { text: '{"ligado": true, "desde": "2026-11-13T21:00:00-03:00"}', mtimeMs: 0 }
+  expect(newestAway([bar, old])).toBe(old.text)
+  expect(newestAway([old, bar])).toBe(old.text)
+  const noTime = { text: '{"on": false}', mtimeMs: Date.parse('2026-11-13T22:00:00-03:00') }
+  expect(newestAway([noTime, old])).toBe(noTime.text)
+  expect(newestAway([{ text: 'x', mtimeMs: 5 }, { text: 'y', mtimeMs: 5 }])).toBe('x')
+  expect(newestAway([])).toBeNull()
 })
