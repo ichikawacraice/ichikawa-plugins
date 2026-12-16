@@ -1,5 +1,0 @@
-{
-  "watchers": [
-    { "id": "answers", "command": ["node", "${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs", "watch"] }
-  ]
-}

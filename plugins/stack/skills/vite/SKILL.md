@@ -1,15 +1,13 @@
 ---
 name: vite
-description: Vite for React/TypeScript apps — vite.config, environment variables (VITE_ is not a secret), dev proxy, chunks, a build that doesn't type-check, library mode, pre-bundling, SPA deploy and common errors (stale chunk after deploy, Docker, monorepo, allowedHosts). Use when touching vite.config.ts, .env, a slow or broken build, HMR trouble, or when upgrading Vite.
+description: Vite para apps React/TypeScript — vite.config, variáveis de ambiente (VITE_ não é segredo), proxy de dev, chunks, build que não checa tipo, modo biblioteca, pré-bundle, deploy de SPA e erros comuns (chunk velho após deploy, Docker, monorepo, allowedHosts). Use ao mexer em vite.config.ts, .env, build lento ou quebrado, HMR com problema, ou ao subir a versão do Vite.
 ---
-
-**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
 # Vite
 
-Text adapted from affaan-m/ECC (MIT). Check the version: **Vite 7** uses Rollup/esbuild; **Vite 8** switches to Rolldown and Oxc (options become `build.rolldownOptions`, `minify: "oxc"`; if something in the config doesn't exist, look up your version's migration guide with the `docs` agent). Node 20.19+ or 22.12+.
+Texto adaptado de affaan-m/ECC (MIT). Confira a versão: **Vite 7** usa Rollup/esbuild; **Vite 8** passa a usar Rolldown e Oxc (as opções viram `build.rolldownOptions`, `minify: "oxc"`; se algo da config não existir, veja o guia de migração da sua versão com o agente `docs`). Node 20.19+ ou 22.12+.
 
-## Minimal config
+## Config mínima
 
 ```ts
 // vite.config.ts
@@ -19,7 +17,7 @@ import tailwindcss from "@tailwindcss/vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig(({ command, mode }) => {
-  const env = loadEnv(mode, process.cwd(), ["VITE_"]); // explicit prefix
+  const env = loadEnv(mode, process.cwd(), ["VITE_"]); // prefixo explícito
   return {
     plugins: [react(), tailwindcss(), tsconfigPaths()],
     server: command === "serve" ? { port: 3000, proxy: { "/api": { target: env.VITE_API_URL, changeOrigin: true } } } : undefined,
@@ -28,60 +26,60 @@ export default defineConfig(({ command, mode }) => {
 });
 ```
 
-- Always `defineConfig` (type inference). An alias already in `tsconfig.json` comes in through `vite-tsconfig-paths`, not 30 lines of `resolve.alias`.
+- `defineConfig` sempre (inferência de tipo). Alias que já está no `tsconfig.json` entra por `vite-tsconfig-paths`, não por 30 linhas de `resolve.alias`.
 - React Compiler: `react({ babel: { plugins: ["babel-plugin-react-compiler"] } })`.
-- Tailwind v4: the `@tailwindcss/vite` plugin, no PostCSS and no `tailwind.config`.
+- Tailwind v4: plugin `@tailwindcss/vite`, sem PostCSS nem `tailwind.config`.
 
-## Environment variables
+## Variáveis de ambiente
 
-- Only what starts with `VITE_` reaches browser code, via `import.meta.env.VITE_X`. Types in `vite-env.d.ts` (`/// <reference types="vite/client" />`; declare yours in `ImportMetaEnv`).
-- **`VITE_` is not a security boundary.** The value is written as plain text into the bundle; minifying doesn't hide it. Only a public URL, a flag, a public key. An API token, a database URL, Supabase's `service_role` live on a server (function, Edge Function) that the app calls.
-- **Pitfalls:** `loadEnv(mode, root, "")` loads **everything**, secrets included, and a `define` inlines them into the client; use a prefix list. `envPrefix: ""` exposes everything.
-- Files: `.env`, `.env.local`, `.env.[mode]`, `.env.[mode].local` (the `.local` ones in `.gitignore`). `import.meta.env.MODE/DEV/PROD/BASE_URL`.
-- Changed `.env` with the server running? Restart it.
+- Só o que começa com `VITE_` chega ao código do navegador, via `import.meta.env.VITE_X`. Tipos em `vite-env.d.ts` (`/// <reference types="vite/client" />`; declare as suas em `ImportMetaEnv`).
+- **`VITE_` não é fronteira de segurança.** O valor é gravado em texto no bundle; minificar não esconde. Só URL pública, flag, chave pública. Token de API, URL de banco, `service_role` do Supabase ficam num servidor (função, Edge Function) que o app chama.
+- **Armadilhas:** `loadEnv(mode, root, "")` carrega **tudo**, incluindo segredos, e um `define` as inlina no cliente; use lista de prefixos. `envPrefix: ""` expõe tudo.
+- Arquivos: `.env`, `.env.local`, `.env.[mode]`, `.env.[mode].local` (os `.local` no `.gitignore`). `import.meta.env.MODE/DEV/PROD/BASE_URL`.
+- Mudou `.env` com o servidor ligado? Reinicie.
 
-## `vite build` doesn't type-check
+## `vite build` não checa tipo
 
-It only transpiles: a TypeScript error reaches production. Run `tsc --noEmit` (or `tsc -b`) in CI and in the gate, or use `vite-plugin-checker` in dev. In a Tailwind/React app this is the cheapest mistake to avoid.
+Ele só transpila: erro de TypeScript chega à produção. Rode `tsc --noEmit` (ou `tsc -b`) no CI e no gate, ou use `vite-plugin-checker` em dev. Em app com Tailwind/React isso é o erro mais barato de evitar.
 
 ## Dev server
 
-- **Proxy** to the back end: `server.proxy` (`changeOrigin: true` for a virtual host; `rewrite` to strip the prefix; `ws: true` for websockets). Avoids CORS in dev; in production CORS/rewrites belong to the server or the hosting.
-- **Docker/container/tunnel:** `server.host: true` (0.0.0.0). Access through a tunnel domain (ngrok, Cloudflare) gives "Blocked request": add it to `server.allowedHosts`. Behind a reverse proxy: `server.hmr.clientPort`.
-- **Monorepo:** a package outside the root is blocked; `server.fs.allow: [".."]` (or the workspace root).
-- Slow dev: avoid a barrel `index.ts` (it loads everything it re-exports), write the extension in imports when the project allows, `server.warmup.clientFiles` for the hot routes, `vite --profile` + Speedscope to find the slow plugin.
-- The pre-bundle cache lives in `node_modules/.vite`; a phantom error after switching branches or patching a dependency: delete the folder (or `vite --force`).
-- CJS that gives an interop error in dev: `optimizeDeps.include: ["package"]`.
+- **Proxy** para o back-end: `server.proxy` (`changeOrigin: true` para host virtual; `rewrite` para tirar o prefixo; `ws: true` para websocket). Evita CORS em dev; em produção o CORS/rewrite é do servidor ou da hospedagem.
+- **Docker/container/túnel:** `server.host: true` (0.0.0.0). Acesso por domínio de túnel (ngrok, Cloudflare) dá "Blocked request": acrescente em `server.allowedHosts`. Atrás de proxy reverso: `server.hmr.clientPort`.
+- **Monorepo:** pacote fora da raiz é bloqueado; `server.fs.allow: [".."]` (ou a raiz do workspace).
+- Dev lento: evite barrel `index.ts` (carrega tudo que reexporta), escreva extensão no import quando o projeto permitir, `server.warmup.clientFiles` para as rotas quentes, `vite --profile` + Speedscope para achar o plugin lento.
+- Cache do pré-bundle fica em `node_modules/.vite`; erro fantasma depois de trocar de branch ou remendar dependência: apague a pasta (ou `vite --force`).
+- CJS que dá erro de interop em dev: `optimizeDeps.include: ["pacote"]`.
 
-## Build and chunks
+## Build e chunks
 
-- Split by **route** with `React.lazy` + `import()`, which is what shrinks the entry the most. `manualChunks` only to split out a large, stable vendor (`react`, `react-dom`); never one chunk per package (hundreds of files).
-- Analyze before cutting: `rollup-plugin-visualizer` (with `enforce: "post"`).
-- `@vitejs/plugin-legacy` only with real data on old browsers: it bloats the bundle.
-- A source map in production exposes the source code. Only upload it to Sentry and delete it from the deploy.
-- `vite preview` tests the build; it is **not a production server**. Publish `dist/` to static hosting (Vercel, Cloudflare Pages, Nginx).
+- Divida por **rota** com `React.lazy` + `import()`, que é o que mais reduz a entrada. `manualChunks` só para separar vendor grande e estável (`react`, `react-dom`); nunca um chunk por pacote (centenas de arquivos).
+- Analise antes de cortar: `rollup-plugin-visualizer` (com `enforce: "post"`).
+- `@vitejs/plugin-legacy` só com dado real de navegador antigo: incha o bundle.
+- Source map em produção expõe o código-fonte. Só envie ao Sentry e apague do deploy.
+- `vite preview` é teste do build, **não servidor de produção**. Publique `dist/` em hospedagem estática (Vercel, Cloudflare Pages, Nginx).
 
-## SPA deploy
+## Deploy de SPA
 
-- A client route (`/product/123`) gives a 404 if the hosting doesn't rewrite everything to `index.html`: configure the rewrite (Vercel `rewrites`, Cloudflare `_redirects`, Nginx `try_files`).
-- `base` when the app isn't at the domain root.
-- **Stale chunk after deploy:** a user with the tab open requests `Page-abc123.js`, which no longer exists. Listen for the event and reload: `window.addEventListener("vite:preloadError", () => window.location.reload())`. Keep the old `assets/` online for a while, if you can.
-- Headers: `assets/*` with `Cache-Control: public, max-age=31536000, immutable`; `index.html` with `no-cache`.
+- Rota do cliente (`/produto/123`) dá 404 se a hospedagem não reescrever tudo para `index.html`: configure o rewrite (Vercel `rewrites`, Cloudflare `_redirects`, Nginx `try_files`).
+- `base` quando o app não está na raiz do domínio.
+- **Chunk velho depois do deploy:** o usuário com a aba aberta pede `Page-abc123.js` que não existe mais. Escute o evento e recarregue: `window.addEventListener("vite:preloadError", () => window.location.reload())`. Mantenha os `assets/` antigos no ar por um tempo, se der.
+- Cabeçalhos: `assets/*` com `Cache-Control: public, max-age=31536000, immutable`; `index.html` com `no-cache`.
 
-## Library mode
+## Modo biblioteca
 
-`build.lib` with `entry` and `formats`. Two cautions: (1) Vite **doesn't emit types**: use `vite-plugin-dts` or `tsc --emitDeclarationOnly`; (2) **externalize** peer dependencies (`react`, `react-dom`, `react/jsx-runtime`) in `rollupOptions.external` (`rolldownOptions` in 8), otherwise the consumer ends up with two Reacts.
+`build.lib` com `entry` e `formats`. Dois cuidados: (1) o Vite **não emite tipos**: use `vite-plugin-dts` ou `tsc --emitDeclarationOnly`; (2) **externalize** peer dependencies (`react`, `react-dom`, `react/jsx-runtime`) em `rollupOptions.external` (`rolldownOptions` no 8), senão o consumidor fica com dois Reacts.
 
 ## SSR
 
-Building an SSR server by hand is framework-author work. In an app, use Next, React Router, TanStack Start or Astro. What you do touch: `ssr.noExternal` (forces an ESM-only package that breaks into the bundle) and `ssr.external`.
+Montar servidor SSR à mão é trabalho de autor de framework. Em app, use Next, React Router, TanStack Start ou Astro. O que se mexe: `ssr.noExternal` (força incluir no bundle pacote só-ESM que quebra) e `ssr.external`.
 
-## Useful plugins
+## Plugins úteis
 
-`@vitejs/plugin-react` (Babel; accepts the React Compiler), `@tailwindcss/vite`, `vite-tsconfig-paths`, `vite-plugin-checker`, `vite-plugin-svgr`, `vite-plugin-pwa`, `vite-plugin-dts`. Your own plugin is rare: start inline in the config (`name`, `enforce`, `apply`, `transform`/`resolveId`/`load` hooks; a virtual module with the `\0` prefix).
+`@vitejs/plugin-react` (Babel; aceita React Compiler), `@tailwindcss/vite`, `vite-tsconfig-paths`, `vite-plugin-checker`, `vite-plugin-svgr`, `vite-plugin-pwa`, `vite-plugin-dts`. Plugin próprio é raro: comece inline na config (`name`, `enforce`, `apply`, hooks `transform`/`resolveId`/`load`; módulo virtual com prefixo `\0`).
 
-## Anti-patterns
+## Antipadrões
 
-`require()` in app code (Vite is ESM); `envPrefix: ""`; one chunk per package; expecting the build to type-check; treating `preview` as production; deleting `node_modules/.vite` only when "it errors" without knowing why; reassigning `import.meta.hot.data` (mutate its properties).
+`require()` em código de app (Vite é ESM); `envPrefix: ""`; um chunk por pacote; esperar que o build cheque tipo; tratar `preview` como produção; apagar `node_modules/.vite` só quando "dá erro" sem saber por quê; reatribuir `import.meta.hot.data` (mute as propriedades).
 
-Source: adapted from affaan-m/ECC (MIT)
+Fonte: adaptado de affaan-m/ECC (MIT)

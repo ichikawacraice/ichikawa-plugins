@@ -1,41 +1,40 @@
 # ichikawa-plugins
 
-The plugin kit (orchestration, stack, prompt-bar, design-wicomm, security). `develop` is the trunk; `main` is what machines install.
+O kit de plugins (orquestracao, stack, barra, design-wicomm). A `develop` é o tronco; a `main` é o que as máquinas instalam.
 
-## Release after every PR
+## Release a cada PR
 
-In this repository the release goes out **right after each PR merged into `develop`** (the operator's request on 13/11/2026: a fix can't sit on `develop` while sessions run the old version). That request is the operator's standing ok for the push to `main` here; in other projects, the release still asks for the ok every time.
+Neste repositório o release sai **logo depois de cada PR mergeado na `develop`** (pedido do operador em 13/11/2026: o conserto não pode ficar parado na `develop` enquanto as sessões rodam a versão antiga). Esse pedido é o ok permanente do operador para o push na `main` daqui; nos outros projetos, o release segue pedindo o ok a cada vez.
 
-Follow the `orchestration:release` skill. The full gate (there is no CI in this repository), with the output shown:
+Siga a skill `orquestracao:release`. O gate completo (não há CI neste repositório), com a saída à vista:
 
 ```bash
-node --test plugins/orchestration/tests/*.test.mjs
+node --test plugins/orquestracao/tests/*.test.mjs
 node --test plugins/design-wicomm/hooks/tests/*.test.mjs plugins/design-wicomm/scripts/tests/*.test.mjs
-node --test plugins/security/scripts/tests/*.test.mjs
-claude plugin test plugins/prompt-bar
+node --test plugins/seguranca/scripts/tests/*.test.mjs
+claude plugin test plugins/barra
 ```
 
-Green: `git push origin <develop sha>:refs/heads/main`, then `claude plugin marketplace update ichikawa-plugins` and `claude plugin update <plugin>@ichikawa-plugins` for each plugin that changed. A session opened before the release only picks up the new version when restarted.
+Verde: `git push origin <sha da develop>:refs/heads/main`, depois `claude plugin marketplace update ichikawa-plugins` e `claude plugin update <plugin>@ichikawa-plugins` de cada plugin que mudou. Sessão aberta antes do release só pega a versão nova ao reiniciar.
 
-## Tests (step 0 of `orchestration:lean-tests`)
+## Testes (degrau 0 de `orquestracao:testes-enxutos`)
 
-The whole gate takes ~6 s (measured on 05/12/2026, one run, the four commands in sequence, after `contas` left). Below ~1 min a selector isn't worth it: **affected tests = the whole gate**. Move up to step 1 (selection per plugin) when it goes past ~2 min.
+O gate inteiro leva ~6 s (medido em 05/12/2026, uma rodada, os três comandos em sequência, depois que o contas saiu). Abaixo de ~1 min não vale seletor: **testes afetados = o gate inteiro**. Suba ao degrau 1 (seleção por plugin) quando passar de ~2 min.
 
-- One file: `node --test <file>`; prompt-bar only runs whole: `claude plugin test plugins/prompt-bar`.
-- Affected tests: the gate commands above.
-- Typecheck: none; prompt-bar is TS and `claude plugin test` doesn't check types.
-- Release gate: the same commands, before the push to `main`.
-- Blind spot: none while "affected" is the whole gate. Tests read docs and skills by path (`readFileSync`), so whoever builds step 1 treats a change in `docs/` and `skills/` as affecting the owning plugin.
-- A test server asks for port 0 and reads the one the system gave; drawing a port collides between sessions and lands on 5060, which `fetch` refuses (the guard is in `plugins/orchestration/tests/test-guards.test.mjs`).
-- Language: every skill, agent and command that produces files carries the Language rule, and `PT-BR` appears only where it names the product locale (the guard is in `plugins/orchestration/tests/language-rule.test.mjs`).
+- Um arquivo: `node --test <arquivo>`; o barra só roda inteiro: `claude plugin test plugins/barra`.
+- Testes afetados: os três comandos do gate acima.
+- Typecheck: não há; o barra é TS e o `claude plugin test` não checa tipo.
+- Gate do release: os mesmos três comandos, antes do push na `main`.
+- Ponto cego: nenhum enquanto o afetado for o gate inteiro. Teste lê doc e skill por caminho (`readFileSync`), então quem montar o degrau 1 trata mudança em `docs/` e `skills/` como afetando o plugin dono.
+- Servidor de teste pede a porta 0 e lê a que o sistema deu; sorteio de porta colide entre sessões e cai na 5060, que o `fetch` recusa (a guarda está em `plugins/orquestracao/tests/guardas-de-teste.test.mjs`).
 
-## Docs ship with the code
+## Documentação junto com o código
 
-A change the operator sees (button, screen, route, state file, command, color with meaning) updates the docs **in the same PR**, not later (the operator's request on 15/11/2026: the README fell two PRs behind the Panel):
+Mudança que o operador vê (botão, tela, rota, arquivo de estado, comando, cor com sentido) atualiza a documentação **no mesmo PR**, não depois (pedido do operador em 15/11/2026: o README ficou dois PRs atrás do Painel):
 
-- The root `README.md`: each plugin's section and the image captions.
-- `plugins/<plugin>/README.md` of the plugin that changed.
-- `docs/contracts.md` when a file in `~/.claude/ichikawa`, a command, the `bar.json` contract or the question and prefix format changes.
-- `docs/images/` goes stale with the screen: if the change is visible in them, say in the PR that the images are stale.
+- `README.md` da raiz: a seção de cada plugin e as legendas das imagens.
+- `plugins/<plugin>/README.md` do plugin que mudou.
+- `docs/contratos.md` quando muda arquivo em `~/.claude/ichikawa`, comando, o contrato do `barra.json` ou o formato de pergunta e sigla.
+- `docs/imagens/` envelhece com a tela: se a mudança é visível nelas, diga no PR que as imagens ficaram velhas.
 
-Before committing, `grep` the READMEs and `docs/contracts.md` for the name of what changed (button label, route, class) and fix what was left behind. The PR body lists the docs touched, or says "docs: nothing to change" with the reason.
+Antes do commit, `grep` nos READMEs e em `docs/contratos.md` pelo nome do que mudou (rótulo de botão, rota, classe) e conserte o que ficou para trás. O corpo do PR lista os docs tocados, ou diz "docs: nada a mudar" com o motivo.

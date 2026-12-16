@@ -1,95 +1,93 @@
 ---
 name: postgres
-description: Quick Postgres and Supabase reference — which index for each query, column order in a composite index, partial and covering indexes, fast and safe RLS, the right types (timestamptz, numeric, text, bigint), UPSERT, cursor pagination, queue with SKIP LOCKED, finding FKs without an index and slow queries. Use when writing SQL, designing a table, creating an index or RLS policy, or when a query is slow.
+description: Consulta rápida de Postgres e Supabase — qual índice para cada consulta, ordem de coluna em índice composto, índice parcial e de cobertura, RLS rápida e segura, tipos corretos (timestamptz, numeric, text, bigint), UPSERT, paginação por cursor, fila com SKIP LOCKED, achar FK sem índice e consulta lenta. Use ao escrever SQL, desenhar tabela, criar índice ou política de RLS, ou quando uma consulta está lenta.
 ---
 
-**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
+# Postgres (e Supabase)
 
-# Postgres (and Supabase)
+- **Migration** (adicionar/remover coluna, índice em tabela com dado, backfill): `orquestracao:migrations-seguras`. Esta skill é para desenhar e consultar.
+- **Supabase** (Auth, Storage, Edge Functions, `@supabase/ssr`, CLI, MCP, advisors): o plugin oficial `supabase@claude-plugins-official` e a skill `supabase` dele. Aqui só o que é Postgres puro.
+- Para revisão de uma mudança de banco, o agente `stack:revisor-banco`.
 
-- **Migrations** (adding/removing a column, an index on a table with data, a backfill): `orchestration:safe-migrations`. This skill is for designing and querying.
-- **Supabase** (Auth, Storage, Edge Functions, `@supabase/ssr`, CLI, MCP, advisors): the official `supabase@claude-plugins-official` plugin and its `supabase` skill. Here, only what is plain Postgres.
-- To review a database change, the `stack:db-reviewer` agent.
+## Qual índice
 
-## Which index
-
-| The query does | Index |
+| A consulta faz | Índice |
 |---|---|
-| `col = x`, `col > x` | B-tree (the default) |
-| `a = x AND b > y` | composite `(a, b)`: equality first, range after |
+| `col = x`, `col > x` | B-tree (o padrão) |
+| `a = x AND b > y` | composto `(a, b)`: igualdade primeiro, faixa depois |
 | `jsonb @> '{…}'`, array `@>` | GIN |
-| text search `tsv @@ query` | GIN on `tsvector` |
-| time range on a huge table ordered by insertion | BRIN |
-| only "live" rows (`deleted_at is null`) | partial |
-| query that reads only 2–3 columns | covering (`INCLUDE`) |
+| busca de texto `tsv @@ query` | GIN em `tsvector` |
+| faixa de tempo em tabela enorme e ordenada por inserção | BRIN |
+| só linhas "vivas" (`deleted_at is null`) | parcial |
+| consulta que só lê 2–3 colunas | cobertura (`INCLUDE`) |
 
 ```sql
-create index on orders (status, created_at);                    -- WHERE status = 'paid' AND created_at > …
-create index on users (email) where deleted_at is null;         -- partial: smaller and faster
-create index on users (email) include (name, created_at);       -- covering: no trip back to the table
+create index on pedidos (status, criado_em);                       -- WHERE status = 'pago' AND criado_em > …
+create index on usuarios (email) where deleted_at is null;         -- parcial: menor e mais rápido
+create index on usuarios (email) include (nome, criado_em);        -- cobertura: sem voltar à tabela
 ```
 
-- **Every FK needs an index** on the child column (Postgres doesn't create it). Without it, a `DELETE` on the parent and a `JOIN` scan the table. Query to find the missing ones: `references/diagnostics.md`.
-- An extra index costs writes. Don't create one "just in case": create it when `EXPLAIN` shows a `Seq Scan` on a table that matters.
-- On a table with traffic, `create index concurrently`, in its own file (see `orchestration:safe-migrations`).
+- **Toda FK precisa de índice** na coluna filha (o Postgres não cria). Sem ele, `DELETE` no pai e `JOIN` varrem a tabela. Consulta para achar as que faltam: `referencias/diagnostico.md`.
+- Índice a mais custa escrita. Não crie "por garantia": crie quando `EXPLAIN` mostrar `Seq Scan` numa tabela que importa.
+- Em tabela com tráfego, `create index concurrently` e em arquivo próprio (ver `orquestracao:migrations-seguras`).
 
-## Measure before touching
+## Medir antes de mexer
 
 ```sql
 explain (analyze, buffers) select … ;
 ```
-Look for a `Seq Scan` on a large table, estimated `rows` far from the actual (run `analyze table`), a `Sort` on disk. A truly slow query in production: `pg_stat_statements` (`references/diagnostics.md`). One change at a time, and measure again (`stack:performance`).
+Procure `Seq Scan` em tabela grande, `rows` estimado muito diferente do real (rode `analyze tabela`), `Sort` em disco. Consulta lenta de verdade em produção: `pg_stat_statements` (`referencias/diagnostico.md`). Uma mudança por vez e meça de novo (`stack:desempenho`).
 
-## Types
+## Tipos
 
-| For | Use | Avoid |
+| Para | Use | Evite |
 |---|---|---|
-| ID | `bigint generated always as identity`, or `uuid` (v7 if you can: sorts by time) | `int`; random v4 `uuid` as the key of a huge table (fragments the index) |
-| Text | `text` (+ `check` if it needs a limit) | `varchar(255)` out of habit |
-| Date/time | `timestamptz` | `timestamp` (loses the time zone) |
-| Money | `numeric(12,2)` or an integer in cents | `float`, `real` |
+| ID | `bigint generated always as identity`, ou `uuid` (v7 se puder: ordena por tempo) | `int`; `uuid` v4 aleatório como chave de tabela enorme (fragmenta o índice) |
+| Texto | `text` (+ `check` se precisa limitar) | `varchar(255)` por hábito |
+| Data/hora | `timestamptz` | `timestamp` (perde o fuso) |
+| Dinheiro | `numeric(12,2)` ou inteiro em centavos | `float`, `real` |
 | Flag | `boolean` | `int`, `varchar` |
-| Closed set of states | `text` + `check`, or an enum if it is truly fixed | magic number |
+| Estado fechado | `text` + `check`, ou enum se for realmente fixo | número mágico |
 
 ## RLS (Supabase)
 
 ```sql
-alter table orders enable row level security;
+alter table pedidos enable row level security;
 
-create policy "owner reads" on orders for select
-  using ((select auth.uid()) = user_id);        -- (select …) makes Postgres evaluate it once, not per row
-create policy "owner updates" on orders for update
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+create policy "dono lê" on pedidos for select
+  using ((select auth.uid()) = usuario_id);        -- (select …) faz o Postgres avaliar uma vez, não por linha
+create policy "dono altera" on pedidos for update
+  using ((select auth.uid()) = usuario_id)
+  with check ((select auth.uid()) = usuario_id);
 ```
 
-- **Every table exposed through the API has RLS on.** RLS on without a policy = nobody reads (safe); a table without RLS in the exposed schema = anyone with the `anon` key reads.
-- Wrap `auth.uid()` in `(select …)`; index the column the policy uses (`user_id`).
-- Role-based policies via `auth.jwt()` claims, never via data the user edits (`user_metadata`).
-- `service_role` bypasses RLS: server only, never in the browser. A `security definer` function runs as its owner: pin `set search_path = ''` and validate who calls it.
-- Test the policy with two users: the owner sees it, the other doesn't.
+- **Toda tabela exposta pela API tem RLS ligada.** RLS ligada sem política = ninguém lê (seguro); tabela sem RLS no schema exposto = qualquer um com a chave `anon` lê.
+- Embrulhe `auth.uid()` em `(select …)`; indexe a coluna que a política usa (`usuario_id`).
+- Política por papel via `auth.jwt()` claims, nunca por dado que o usuário edita (`user_metadata`).
+- `service_role` ignora RLS: só no servidor, nunca no navegador. Função `security definer` roda com o dono dela: fixe `set search_path = ''` e valide quem chama.
+- Teste a política com dois usuários: o dono vê, o outro não.
 
-## Recipes
+## Receitas
 
 ```sql
 -- UPSERT
-insert into settings (user_id, key, value) values ($1, $2, $3)
-on conflict (user_id, key) do update set value = excluded.value;
+insert into configuracoes (usuario_id, chave, valor) values ($1, $2, $3)
+on conflict (usuario_id, chave) do update set valor = excluded.valor;
 
--- Cursor pagination (O(1); OFFSET is O(n))
-select * from products where id > $last_id order by id limit 20;
+-- Paginação por cursor (O(1); OFFSET é O(n))
+select * from produtos where id > $ultimo_id order by id limit 20;
 
--- Queue: each worker takes a different item, without waiting
-update jobs set status = 'processing'
-where id = (select id from jobs where status = 'pending' order by created_at limit 1 for update skip locked)
+-- Fila: cada worker pega um item diferente, sem esperar
+update jobs set status = 'processando'
+where id = (select id from jobs where status = 'pendente' order by criado_em limit 1 for update skip locked)
 returning *;
 ```
 
-## Operations
+## Operação
 
-- Short `statement_timeout` and `idle_in_transaction_session_timeout` for the application role (a transaction left open holds back vacuum and locks).
-- In serverless (Vercel, Cloud Run, Functions), connect through the pooler (Supabase's/pgbouncer's transaction port), not directly: every instance opens a connection and the limit runs out.
-- Don't run `ALTER SYSTEM` on a managed database; use the provider's settings.
-- Data you read together, in rows that change together, stays in the same table; don't normalize beyond what the query asks for, nor denormalize before measuring.
+- `statement_timeout` e `idle_in_transaction_session_timeout` curtos para a role da aplicação (transação esquecida aberta segura vacuum e trava).
+- Em serverless (Vercel, Cloud Run, Functions), conecte pelo pooler (porta transacional do Supabase/pgbouncer), não direto: cada instância abre conexão e o limite acaba.
+- Não dê `ALTER SYSTEM` em banco gerenciado; use as configurações do provedor.
+- Dado que você vai ler junto, em linhas que mudam juntas, fica na mesma tabela; não normalize além do que a consulta pede, nem desnormalize antes de medir.
 
-Source: adapted from affaan-m/ECC (MIT) — `postgres-patterns`, which in turn cites the Supabase Agent Skills (Supabase, MIT).
+Fonte: adaptado de affaan-m/ECC (MIT) — `postgres-patterns`, que por sua vez cita as Supabase Agent Skills (Supabase, MIT).

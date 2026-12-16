@@ -1,80 +1,78 @@
 ---
 name: google-cloud
-description: Google Cloud for Node/TS apps — a dedicated service account and least privilege, local ADC and Workload Identity Federation in GitHub Actions (no JSON key), Secret Manager on Cloud Run (--set-secrets vs --update-secrets, pinned version), Artifact Registry, Cloud Run jobs and functions, who can invoke (allUsers vs run.invoker, organization policy), Cloud Scheduler and Pub/Sub with OIDC, structured logs, Cloud SQL and cost (min-instances, a budget that only alerts). Use when setting up a project, permission, secret, authentication, scheduled trigger or queue on GCP, when investigating a 403/permission denied, a log that doesn't show up, or a high bill. For the deploy itself (revision, traffic, rollback), use the deploy skill.
+description: Google Cloud para apps Node/TS — service account dedicada e menor privilégio, ADC local e Workload Identity Federation no GitHub Actions (sem chave JSON), Secret Manager no Cloud Run (--set-secrets x --update-secrets, versão fixa), Artifact Registry, Cloud Run jobs e functions, quem pode invocar (allUsers x run.invoker, política da organização), Cloud Scheduler e Pub/Sub com OIDC, logs estruturados, Cloud SQL e custo (min-instances, orçamento que só avisa). Use ao configurar projeto, permissão, segredo, autenticação, gatilho agendado ou fila no GCP, ao investigar 403/permissão negada, log que não aparece ou conta alta. Para o deploy em si (revisão, tráfego, rollback) use a skill deploy.
 ---
-
-**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
 # Google Cloud
 
-Complements the `deploy` skill (which covers `gcloud run deploy`, traffic by tag/revision and rollback): this one holds **identity, secrets, triggers, logs and cost**. Flags change; before pinning a command, check `gcloud <command> --help` or the docs at `docs.cloud.google.com`. Nothing here runs on its own: a command that creates something, changes a permission or spends money goes through the operator's ok.
+Complementa a skill `deploy` (que cobre `gcloud run deploy`, tráfego por tag/revisão e rollback): aqui ficam **identidade, segredo, gatilhos, logs e custo**. Flags mudam; antes de fixar um comando, confira `gcloud <comando> --help` ou a doc em `docs.cloud.google.com`. Nada aqui roda sozinho: comando que cria, muda permissão ou gasta passa pelo ok do operador.
 
-## Project and region
+## Projeto e região
 
-- `gcloud config set project ID` and a default region; for a store in Brazil, `southamerica-east1` (São Paulo, Tier 2 price band on Cloud Run). Check that the product you'll use exists in the region before choosing.
-- One project per environment (`-dev`, `-prod`) separates permissions, quota and billing.
+- `gcloud config set project ID` e uma região padrão; para loja no Brasil, `southamerica-east1` (São Paulo, faixa de preço Tier 2 no Cloud Run). Confira se o produto que você vai usar existe na região antes de escolher.
+- Um projeto por ambiente (`-dev`, `-prod`) separa permissão, cota e conta.
 
-## Identity: who the service is
+## Identidade: quem o serviço é
 
-- Without `--service-account`, Cloud Run runs as the default Compute account (`NUMBER-compute@developer.gserviceaccount.com`). Depending on the organization policy, it may have **Editor** on the whole project.
-- Make **one service account per service**, with only the roles it needs, and pass `--service-account` at deploy:
+- Sem `--service-account`, o Cloud Run roda como a conta padrão do Compute (`NÚMERO-compute@developer.gserviceaccount.com`). Dependendo da política da organização, ela pode ter **Editor** no projeto inteiro.
+- Faça **uma service account por serviço**, com só os papéis de que ele precisa, e passe `--service-account` no deploy:
 
 ```bash
-gcloud iam service-accounts create store-api --display-name="Store API"
-gcloud projects add-iam-policy-binding PROJECT \
-  --member="serviceAccount:store-api@PROJECT.iam.gserviceaccount.com" \
+gcloud iam service-accounts create api-loja --display-name="API da loja"
+gcloud projects add-iam-policy-binding PROJETO \
+  --member="serviceAccount:api-loja@PROJETO.iam.gserviceaccount.com" \
   --role="roles/cloudsql.client"
 ```
 
-- A role on the **resource** (a secret, a bucket) is better than on the project when the command allows it.
-- 403 / `PERMISSION_DENIED`: find out **which identity** made the call (the service's, the Scheduler's, yours) before granting a role; don't solve it with Editor/Owner.
+- Papel no **recurso** (um segredo, um bucket) é melhor que no projeto quando o comando permite.
+- 403 / `PERMISSION_DENIED`: descubra **qual identidade** fez a chamada (a do serviço, a do Scheduler, a sua) antes de dar papel; não resolva com Editor/Owner.
 
-## Keyless authentication
+## Autenticação sem chave
 
-- **Local:** `gcloud auth application-default login` creates the *Application Default Credentials*; the `@google-cloud/*` libraries find them on their own. On Cloud Run, the same libraries use the service's service account, with no extra code.
-- **Service account JSON key: avoid it.** It leaks into repositories, logs and old machines, and it doesn't expire.
-- **GitHub Actions:** Workload Identity Federation with `google-github-actions/auth` (`workload_identity_provider` + `service_account`) and `permissions: id-token: write` on the job. No long-lived secret in GitHub.
+- **Local:** `gcloud auth application-default login` cria as *Application Default Credentials*; as bibliotecas `@google-cloud/*` as acham sozinhas. No Cloud Run, as mesmas bibliotecas usam a service account do serviço, sem código a mais.
+- **Chave JSON de service account: evite.** Vaza em repositório, log e máquina antiga, e não expira.
+- **GitHub Actions:** Workload Identity Federation com `google-github-actions/auth` (`workload_identity_provider` + `service_account`) e `permissions: id-token: write` no job. Sem segredo de longa duração no GitHub.
 
-## Secrets (Secret Manager)
+## Segredos (Secret Manager)
 
-- The runtime service account needs `roles/secretmanager.secretAccessor` (on the secret); without it, the deploy fails.
-- As a variable: `--set-secrets=DATABASE_URL=db-url:3`. **`--set-secrets` replaces all secrets already configured**; to add one without removing the others, `--update-secrets`.
-- A variable is read **when the instance starts**: the docs recommend a **pinned version** (`:3`) instead of `:latest`, so you know what is running and change it with a new deploy. As a file (volume), always the newest version: `--update-secrets=/secrets/key=secret-name:latest`.
-- Never a secret in `--set-env-vars`, the Dockerfile, `cloudbuild.yaml` or a log.
+- A service account de runtime precisa de `roles/secretmanager.secretAccessor` (no segredo); sem ele, o deploy falha.
+- Como variável: `--set-secrets=DATABASE_URL=db-url:3`. **`--set-secrets` substitui todos os segredos já configurados**; para acrescentar um sem apagar os outros, `--update-secrets`.
+- Variável é lida **na subida da instância**: a doc recomenda **versão fixa** (`:3`) em vez de `:latest`, para saber o que está rodando e trocar com novo deploy. Como arquivo (volume), sempre a versão mais nova: `--update-secrets=/segredos/chave=nome-do-segredo:latest`.
+- Segredo nunca em `--set-env-vars`, Dockerfile, `cloudbuild.yaml` ou log.
 
-## Images
+## Imagens
 
-- **Artifact Registry**: `REGION-docker.pkg.dev/PROJECT/REPOSITORY/IMAGE:TAG`. Container Registry (`gcr.io`) hasn't accepted writes since 2025-03-18; old `gcr.io` addresses are served by Artifact Registry. A new pipeline starts out on `pkg.dev`.
-- Tag with the commit SHA, not only `latest` (a rollback needs to know which image to go back to).
+- **Artifact Registry**: `REGIAO-docker.pkg.dev/PROJETO/REPOSITORIO/IMAGEM:TAG`. O Container Registry (`gcr.io`) não aceita escrita desde 18/03/2025; endereços `gcr.io` antigos são servidos pelo Artifact Registry. Pipeline novo já nasce no `pkg.dev`.
+- Tag com o SHA do commit, não só `latest` (rollback precisa saber qual imagem voltar).
 
-## Who can call the service
+## Quem pode chamar o serviço
 
-- Public (storefront, webhook): `--allow-unauthenticated`, which grants `roles/run.invoker` to `allUsers`. An organization with *Domain Restricted Sharing* (`iam.allowedPolicyMemberDomains`) **blocks `allUsers`**: the deploy succeeds but public access fails. The way out: `--no-invoker-iam-check`, if the `run.managed.requireInvokerIam` policy allows it — a security decision; confirm with the operator.
-- Internal (a job, a backend called by another service): no public access, and `roles/run.invoker` only for the calling service account.
-- A public service still authenticates the **user** in the application; Cloud Run IAM doesn't replace login nor the webhook signature check.
+- Público (vitrine, webhook): `--allow-unauthenticated`, que dá `roles/run.invoker` a `allUsers`. Organização com *Domain Restricted Sharing* (`iam.allowedPolicyMemberDomains`) **bloqueia `allUsers`**: o deploy passa mas o acesso público falha. Saída: `--no-invoker-iam-check`, se a política `run.managed.requireInvokerIam` permitir — decisão de segurança, confirme com o operador.
+- Interno (job, backend chamado por outro serviço): sem acesso público, e `roles/run.invoker` só para a service account que chama.
+- Serviço público ainda autentica o **usuário** na aplicação; IAM do Cloud Run não substitui login nem a conferência de assinatura do webhook.
 
-## Scheduled tasks and queues
+## Tarefa agendada e fila
 
-- **Cloud Run jobs** for work that runs and finishes (import, reconciliation): `gcloud run jobs deploy JOB --image …`. An HTTP service with a long timeout isn't the place (default 300 s, maximum 3600 s per request).
-- **Cloud Scheduler → Cloud Run**: HTTP target with an **OIDC** token (`--oidc-service-account-email`, `--oidc-token-audience` = the service URL) from a service account with `roles/run.invoker`.
-- **Pub/Sub push → Cloud Run**: subscription with `--push-auth-service-account` (with `run.invoker`). Delivery is *at least once*: the handler is idempotent and returns 2xx only after processing.
-- **Cloud Run functions** is the current name of Cloud Functions 2nd gen; for new code, a regular Cloud Run service is usually enough.
+- **Cloud Run jobs** para trabalho que roda e termina (importação, conciliação): `gcloud run jobs deploy JOB --image …`. Serviço HTTP com timeout longo não é o lugar (padrão 300 s, máximo 3600 s por requisição).
+- **Cloud Scheduler → Cloud Run**: alvo HTTP com token **OIDC** (`--oidc-service-account-email`, `--oidc-token-audience` = URL do serviço) de uma service account com `roles/run.invoker`.
+- **Pub/Sub push → Cloud Run**: assinatura com `--push-auth-service-account` (com `run.invoker`). Entrega é *pelo menos uma vez*: o handler é idempotente e responde 2xx só depois de processar.
+- **Cloud Run functions** é o nome atual do Cloud Functions 2ª geração; para código novo, serviço Cloud Run normal costuma bastar.
 
 ## Logs
 
-- One **JSON line per event on stdout** becomes a structured log: `severity` (`INFO`, `WARNING`, `ERROR`), `message` and, to link it to the request trace, `logging.googleapis.com/trace` = `projects/PROJECT/traces/TRACE_ID` (the ID comes from the request's trace header; check the name on Cloud Run's logging page).
-- Loose text in `console.log` becomes `DEFAULT` with no fields: search and alerts suffer. No personal data, token or payment body in the log.
+- Uma linha de **JSON por evento em stdout** vira log estruturado: `severity` (`INFO`, `WARNING`, `ERROR`), `message` e, para ligar ao trace da requisição, `logging.googleapis.com/trace` = `projects/PROJETO/traces/TRACE_ID` (o ID vem do cabeçalho de trace da requisição; confira o nome na página de logging do Cloud Run).
+- Texto solto em `console.log` vira `DEFAULT` sem campos: busca e alerta ficam ruins. Nada de dado pessoal, token ou corpo de pagamento no log.
 
-## Cloud SQL from Cloud Run
+## Cloud SQL a partir do Cloud Run
 
-- `--add-cloudsql-instances=PROJECT:REGION:INSTANCE` and `roles/cloudsql.client` on the service account; in Node, the `@google-cloud/cloud-sql-connector` connector.
-- A small pool per instance (`max` × number of instances ≤ the database's connections). `--max-instances` is also a connection limit.
+- `--add-cloudsql-instances=PROJETO:REGIAO:INSTANCIA` e `roles/cloudsql.client` na service account; em Node, o conector `@google-cloud/cloud-sql-connector`.
+- Pool pequeno por instância (`max` × número de instâncias ≤ conexões do banco). `--max-instances` é também limite de conexão.
 
-## Cost
+## Custo
 
-- `--min-instances` > 0 **bills while the service is idle** (removes cold starts, but costs 24 h/day). Use it only where there is traffic and latency matters.
-- `--no-cpu-throttling` (CPU always allocated) changes the billing model; only for work done outside the request.
-- **A budget only alerts; it doesn't cut spending**: `gcloud billing budgets create --billing-account=… --display-name=… --budget-amount=… --threshold-rule=percent=0.5` (and 0.9, 1.0). Create it on the project's first day.
-- Before raising `--max-instances`, `--concurrency` or a database instance, estimate the cost and ask: it is spending.
+- `--min-instances` > 0 **cobra com o serviço parado** (tira o cold start, mas custa 24 h/dia). Use só no que tem tráfego e pede latência.
+- `--no-cpu-throttling` (CPU sempre alocada) muda o modelo de cobrança; só para quem processa fora da requisição.
+- **Orçamento só avisa, não corta gasto**: `gcloud billing budgets create --billing-account=… --display-name=… --budget-amount=… --threshold-rule=percent=0.5` (e 0.9, 1.0). Crie no primeiro dia do projeto.
+- Antes de subir `--max-instances`, `--concurrency` ou instância de banco, estime o custo e pergunte: é gasto.
 
-Source: original text, facts checked at docs.cloud.google.com (Cloud Run, IAM, Secret Manager, Artifact Registry, Billing) on 2026-11-13.
+Fonte: texto próprio, fatos conferidos em docs.cloud.google.com (Cloud Run, IAM, Secret Manager, Artifact Registry, Billing) em 13/11/2026.
