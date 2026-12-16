@@ -73,7 +73,7 @@ SOFTWARE.
 | `plugins/orquestracao/hooks/{sem-no-verify,segredo-em-arquivo,aviso-console-log,formatar-editado}.mjs` | ideias dos hooks do ECC (`block-no-verify`, `governance-capture`, `check-console-log`, `stop-format-typecheck`), reescritas | MIT, affaan-m/ECC |
 | trechos em `revisor`, `conserta-build`, `spec`, `release`, `testes-de-tela`, `planejar`, `entregar-branch`, `regras.md` e `design-wicomm/ui-critique` | ECC: `silent-failure-hunter`, `react-build-resolver`, `spec-miner`, `contract-first`, `canary-watch`, `e2e-runner`, `code-architect`, `commit-reviewer`, `rules/`, `make-interfaces-feel-better` | MIT, affaan-m/ECC |
 | `plugins/orquestracao/skills/{conhecer-projeto,revisar-chamado}` | ECC: `codebase-onboarding`, `issue-review` | MIT, affaan-m/ECC |
-| `plugins/orquestracao/skills/entrevistar` | [mattpocock/skills](https://github.com/mattpocock/skills) — `grilling` | MIT © 2026 Matt Pocock (`plugins/orquestracao/licencas/`) |
+| `plugins/orquestracao/skills/entrevistar` | [mattpocock/skills](https://github.com/mattpocock/skills) — `grilling` | MIT © 2026 Matt Pocock (`plugins/orchestration/licenses/`) |
 | `plugins/stack/agents/*` | ECC: `react-reviewer`, `typescript-reviewer`, `database-reviewer`, `security-reviewer`, `performance-optimizer`, `seo-specialist`, `docs-lookup` | MIT, affaan-m/ECC |
 | `plugins/stack/skills/*` | ECC: skills de React, TS, Next, Vite, motion, API, backend, Postgres, deploy, docker, segurança, benchmark, SEO, refactor-clean, documentation-lookup | MIT, affaan-m/ECC |
 | `plugins/stack/skills/react` (composição) | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) — `composition-patterns` | MIT (declarada no frontmatter da skill de origem) © Vercel |

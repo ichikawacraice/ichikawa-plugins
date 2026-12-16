@@ -321,6 +321,10 @@ test('with the clear pending, only the message that asks for it clears: the rest
   for (const prompt of ['clear', 'Clear.', 'yes, clear', 'limpa', 'Limpa.', 'sim, limpa', 'pode limpar', 'limpe', '/clear']) {
     assert.match(clearReminder({ ...asks, prompt }) ?? '', /clear_session/, prompt);
   }
+  // In English a bare "clear" mid-sentence means "understood", not a clear request.
+  for (const prompt of ['Clear, go ahead with D3', 'all clear on F7, ship it', 'the error is clear now']) {
+    assert.equal(clearReminder({ ...asks, prompt }), null, prompt);
+  }
   const ctx = clearReminder(asks);
   assert.match(ctx, /questions new/);
   assert.match(ctx, /questions hand-off-role --session-id session-clear-3/);
@@ -548,6 +552,11 @@ test('a Dn block only counts when it asks for a decision; a recap and an assumed
   assert.deepEqual(decisionBlocks(text), [{ d: 'D34' }, { d: 'D35' }, { prefix: 'IZA', id: 'Q9' }]);
 });
 
+test('English words that only look like a recap do not hide a real question', () => {
+  const text = '**D2 · Should the closed-loop test stay?**\n- **D3 · Recorded deliveries: keep?**\n- **D4 · Merged PRs get a tag.** I recommend yes.\n- **D5, already decided:** keep it. I recommend nothing.';
+  assert.deepEqual(decisionBlocks(text), [{ d: 'D2' }, { d: 'D3' }, { d: 'D4' }]);
+});
+
 test('Dn blocks in Portuguese count too', () => {
   const text = '**D34 · Há job rodando?**\n- **D35 · Subir a migration.** Recomendo subir.\n- **D19, aceito pelo operador:** arquivar. Recomendo nada.';
   assert.deepEqual(decisionBlocks(text), [{ d: 'D34' }, { d: 'D35' }]);
@@ -638,6 +647,8 @@ test('without an open recorded orchestrator, the open project session with orche
   assert.equal(answerTarget(q, 'p', app([byTitle])).session, OTHER_SESSION);
   assert.equal(answerTarget(q, 'p', app([{ ...byTitle, title: '🎛 orquestradora — P' }])).session, OTHER_SESSION, 'a Portuguese title counts too');
   assert.equal(answerTarget(q, 'p', app([{ ...byTitle, project: 'other' }])), null);
+  assert.equal(answerTarget(q, 'p', app([{ ...byTitle, title: 'fix orchestrator-clear hook' }])), null, 'part of a hyphenated name does not count');
+  assert.equal(answerTarget(q, 'p', app([{ ...byTitle, title: 'orchestrators overview' }])), null, 'part of a longer word does not count');
   assert.equal(deliverAnswer(q, 'p', 'go ahead', app([])), null);
 });
 

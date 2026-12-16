@@ -12,7 +12,8 @@ export const MARKS_FOLDER = 'delivered-answers';
 const MARK_VALID_MS = 24 * 60 * 60_000;
 
 /** A session title that marks the orchestrator; the operator names sessions in either language. */
-export const ORCHESTRATOR_TITLE = /orchestrator|orquestradora/i;
+// Whole word, not part of a hyphenated name: "fix orchestrator-clear hook" is not the orchestrator.
+export const ORCHESTRATOR_TITLE = /(?<![\p{L}\d_-])(?:orchestrator|orquestradora)(?![\p{L}\d_-])/iu;
 
 const isAppSession = (v) => typeof v === 'string' && state.APP_SESSION.test(v);
 

@@ -15,10 +15,10 @@ const RECORDS_QUESTION = /\bquestions\s+new\b/;
 // A `Dn` block only counts when it asks for a decision: a recommendation in its excerpt (up to the next block) or `?` on the
 // title line, and the title line doesn't say it was already decided. Without this, the recap (`**D19, accepted by the operator:**`,
 // `**D6 (assumed, to confirm)**`) would be flagged; an assumed decision doesn't wait on the operator and doesn't go to Inari.
-// The operator reads and writes in Portuguese or English: each regex carries both. The English words start at a word
-// boundary, so "If undecided" (the question format) doesn't read as "decided".
+// The operator reads and writes in Portuguese or English: each regex carries both. In English only the recap phrases count,
+// word-bounded: a bare word ("If undecided", "the closed-loop test", "Recorded deliveries") is part of a real question.
 const RECOMMENDS = /recomend|recommend/i;
-const ALREADY_DECIDED = /aprovad|aceit|respondid|assumid|decidid|resolvid|mergead|gravad|descartad|fechad|na página|no inari|\b(?:approved|accepted|answered|assumed|decided|resolved|merged|recorded|dismissed|closed|in inari)/i;
+const ALREADY_DECIDED = /aprovad|aceit|respondid|assumid|decidid|resolvid|mergead|gravad|descartad|fechad|na página|no inari|\b(?:(?:accepted|approved|answered|decided|dismissed|resolved) by|already (?:accepted|approved|answered|decided|recorded|resolved|merged|closed)|assumed, to confirm|recorded in inari|in inari)\b|\(\*?assumed\b/i;
 const asksDecision = (excerpt) => {
   const title = excerpt.split('\n', 1)[0];
   return !ALREADY_DECIDED.test(title) && (title.includes('?') || RECOMMENDS.test(excerpt));
