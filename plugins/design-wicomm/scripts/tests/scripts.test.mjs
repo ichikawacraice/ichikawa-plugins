@@ -314,19 +314,19 @@ describe('status', () => {
 });
 
 describe('trigger evals', async () => {
-  const { SKILLS, conferir } = await import('../../evals/casos.mjs');
+  const { SKILLS, check } = await import('../../evals/cases.mjs');
   const { readdirSync } = await import('node:fs');
   it('every plugin skill has cases, and every case is of a skill that exists', () => {
     assert.deepEqual(Object.keys(SKILLS).sort(), readdirSync(join(HERE, '..', '..', 'skills')).sort());
   });
   it('each skill has at least 10 positives and 10 negatives, with no repeated request', () => {
-    for (const [skill, { sim, nao }] of Object.entries(SKILLS)) {
-      assert.ok(sim.length >= 10, `${skill}: ${sim.length} positives`);
-      assert.ok(nao.length >= 10, `${skill}: ${nao.length} negatives`);
-      assert.equal(new Set([...sim, ...nao]).size, sim.length + nao.length, `${skill}: repeated request`);
+    for (const [skill, { yes, no }] of Object.entries(SKILLS)) {
+      assert.ok(yes.length >= 10, `${skill}: ${yes.length} positives`);
+      assert.ok(no.length >= 10, `${skill}: ${no.length} negatives`);
+      assert.equal(new Set([...yes, ...no]).size, yes.length + no.length, `${skill}: repeated request`);
     }
   });
-  it('the case folders match the list (node evals/casos.mjs regenerates)', () => {
-    assert.deepEqual(conferir(), []);
+  it('the case folders match the list (node evals/cases.mjs regenerates)', () => {
+    assert.deepEqual(check(), []);
   });
 });

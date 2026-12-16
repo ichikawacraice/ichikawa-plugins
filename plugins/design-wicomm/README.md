@@ -37,7 +37,7 @@ Projects stamped before the English base keep `design/ANATOMIA.md`, `design/CONV
 
 ```bash
 node --test 'hooks/tests/*.test.mjs' 'scripts/tests/*.test.mjs'
-node evals/casos.mjs --conferir   # eval folders match the list
+node evals/cases.mjs --check   # eval folders match the list
 ```
 
 The `@wicomm/tokens` and `@wicomm/guardas` packages and the registry live in the atelier repository (`ichikawacraice/wicomm-atelie`); the copies the scripts load (`scripts/lib/`, `scripts/data/tokens-wicomm.json`) have no automatic check here: when the package changes, copy them again by hand.
