@@ -1,0 +1,6 @@
+{
+  "name": "security",
+  "description": "A security review the developer runs on their own PR, on their machine, in any repository and without CI: secrets (gitleaks, TruffleHog), model-free triage, a Sonnet reviewer with the house rules and an Opus second read that confirms or dismisses each finding.",
+  "author": { "name": "ichikawacraice" },
+  "keywords": ["security", "review", "vtex-io", "secrets"]
+}

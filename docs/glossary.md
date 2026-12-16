@@ -91,6 +91,18 @@ Files: `ceu.ts` → `sky.ts` · `fundo-dia.ts` → `day-background.ts` · `fundo
 
 **Files:** `regras/` → `rules/` · `regras/casa.yaml` → `rules/house.yaml` · `regras.md` → `rules.md` · `formato.md` → `format.md` · scripts: `ferramentas` → `tools` · `preparar` → `prepare` · `regras` → `rules` · `sozinho` → `standalone` · `superficie` → `surface` · `varrer` → `scan` · `varrer-loja` → `scan-store`
 
+**Levels:** `leve` → `light` · `medio` → `medium` · `forte` → `deep`
+
+**Flags:** `--desde ultima` → `--since last` · `--commits` (same) · `--conferir` → `--check` · `--marcar` → `--mark` · `--sem-instalar` → `--no-install` · `--gancho-claude` → `--claude-hook` · `--ligar` / `--desligar` → `--enable` / `--disable`
+
+**State in the analyzed repository:** `.seguranca/` → `.security/` (reports, `estado.json` → `state.json`) · `.git/seguranca/` → `.git/security/` (`ultima-varredura.json` → `last-scan.json`, `revisado-<sha>.json` → `reviewed-<sha>.json`, `avisou-gitleaks` → `warned-gitleaks`, `pre-push.mjs`, `plugin-root`) · pre-push marker `seguranca:pre-push` → `security:pre-push` (the old one is still recognized) · report names `-revisao-`/`-varredura-`/`-loja` → `-review-`/`-scan-`/`-store`
+
+**Env vars:** `SEGURANCA_CLAUDE` → `SECURITY_CLAUDE` · `SEGURANCA_SEM_DEPENDENCIAS` → `SECURITY_SKIP_DEPENDENCIES` · `SEGURANCA_LOJA_PAUSA_MS` → `SECURITY_STORE_PAUSE_MS`
+
+**Rule IDs (unchanged, so existing `nosemgrep:` and `.gitleaksignore` suppressions keep working):** `CASA-1`…`CASA-6`, `FRONT-*`, the Semgrep ids `casa-corpo-sensivel`, `casa-erro-cru`, `casa-credencial-literal`, `casa-appkey-front`, `casa-html-nao-literal` and the gitleaks id `credencial-em-constante`; only their messages are translated
+
+**Report words:** `achado` → finding (`A<n>` → `F<n>`) · `criticidade` → severity (`crítica/alta/média/baixa` → `critical/high/medium/low`) · `confirmado/derrubado` → `confirmed/dismissed` · `lote` → batch · `laudo` → report · verdicts `corrigir antes do merge` → `fix before merge`, `corrigir antes do próximo deploy` → `fix before the next deploy`, `pode seguir` → `good to go`, `sem urgência` → `no urgency`
+
 ## State folder `~/.claude/ichikawa`
 
 The folder keeps its name. Files: `ausente.json` → `away.json` · `ausencias/` → `absences/` · `tema.json` → `theme.json` · `tema-do-app.json` → `app-theme.json` · `efeitos.json` → `effects.json` · `perguntas/` → `questions/` · `itens/` → `items/` · `siglas.json` → `prefixes.json` · `pedidos/` → `requests/` · `respostas-entregues/` → `delivered-answers/` · `orquestradoras.json` → `orchestrators.json` · `sessoes-do-app.json` → `app-sessions.json` · `sessoes-procuradas.json` → `sought-sessions.json` · `arquivado-em.json` → `archived-at.json` · `vigia-em.json` → `watched-at.json` · `pastas.json` → `folders.json` · `importacao-da-nuvem.json` → `cloud-import.json` · `numeracao/` → `numbering/` · `custo/` → `cost/` · `avisos-de-area/` → `area-warnings/` · `briefs/` stays.

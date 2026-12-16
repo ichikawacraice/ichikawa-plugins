@@ -22,7 +22,7 @@ It also ships the stack standards (React, TypeScript, Next, Postgres, Google Clo
 - [`stack`: the stack standards and reviewers](#stack)
 - [`barra`: the bar above the prompt](#barra)
 - [`design-wicomm`: Wicomm's internal design system](#design-wicomm)
-- [`seguranca`: security review and repository scan](#seguranca)
+- [`security`: security review and repository scan](#security)
 - [Install and update](#install-and-update)
 - [Recommended third-party plugins](#recommended-third-party-plugins)
 - [Developing the kit](#developing-the-kit)
@@ -68,7 +68,7 @@ The plugins don't import code from one another. They only meet through files in 
 | [`stack`](#stack) | Reference skills and reviewer agents for React/TS, Next, Vite, Tailwind, API, Postgres, deploy, Google Cloud, security, performance and SEO, with Context7 | account |
 | [`barra`](#barra) | The bar above the prompt: 1 h cache, theme, away mode and the other plugins' buttons | account |
 | [`design-wicomm`](#design-wicomm) | Design system for **Wicomm-internal** React apps: base, theme, designer, critic and audit | only in the internal project |
-| [`seguranca`](#seguranca) | `/seguranca:revisar`, `/seguranca:varrer` and `/seguranca:varrer-loja`: security review of your PR's diff, the whole repository or the published store, without CI | account |
+| [`security`](#security) | `/security:review`, `/security:scan` and `/security:scan-store`: security review of your PR's diff, the whole repository or the published store, without CI | account |
 
 ---
 
@@ -325,21 +325,21 @@ Configuration and tests: [`plugins/design-wicomm/README.md`](plugins/design-wico
 
 ---
 
-<a id="seguranca"></a>
-## `seguranca`: security review and repository scan
+<a id="security"></a>
+## `security`: security review and repository scan
 
 Runs on the developer's machine, in any repository (GitHub, Bitbucket, Wake's git), without CI, without commenting on the client's repository and without ever running the client's code.
 
 | Command | What it reads | When |
 |---|---|---|
-| `/seguranca:revisar [level] [base]` | your branch's diff | before the PR; also on its own before `git push` and `gh pr create` |
-| `/seguranca:varrer [level] [scope]` | the whole repository, or what changed (`--desde ultima\|<date>\|<sha>`, `--commits N`) | joining a project, before an important deploy, from time to time |
-| `/seguranca:varrer-loja <url>` | the published store: the HTML and JS sent to the browser, plus a read-only GET/OPTIONS check of every API it cites | after a deploy, when taking over a store |
+| `/security:review [level] [base]` | your branch's diff | before the PR; also on its own before `git push` and `gh pr create` |
+| `/security:scan [level] [scope]` | the whole repository, or what changed (`--since last\|<date>\|<sha>`, `--commits N`) | joining a project, before an important deploy, from time to time |
+| `/security:scan-store <url>` | the published store: the HTML and JS sent to the browser, plus a read-only GET/OPTIONS check of every API it cites | after a deploy, when taking over a store |
 
 - **Levels:**
-  - `leve`: rules plus a Sonnet read of what they flag;
-  - `medio`, the default: Sonnet per batch, and Opus confirms;
-  - `forte`: Opus throughout, plus a context map and a variant hunt.
+  - `light`: rules plus a Sonnet read of what they flag;
+  - `medium`, the default: Sonnet per batch, and Opus confirms;
+  - `deep`: Opus throughout, plus a context map and a variant hunt.
 - **Before any model:**
   - gitleaks, plus TruffleHog to tell whether a key still works;
   - the house rules in Semgrep;
@@ -347,9 +347,10 @@ Runs on the developer's machine, in any repository (GitHub, Bitbucket, Wake's gi
   - osv-scanner for dependencies.
 
   The first run offers to install these tools.
-- **The report** goes to the chat and to `.seguranca/` inside the repository. It has tables of findings by criticality (🔴🟠🟡⚪), attack surface, secrets and dependencies, and it never prints a secret's value.
+- **The report** goes to the chat and to `.security/` inside the repository. It has tables of findings by severity (🔴🟠🟡⚪), attack surface, secrets and dependencies, and it never prints a secret's value.
+- **Renamed from `seguranca`:** uninstall `seguranca@ichikawa-plugins` and install `security@ichikawa-plugins`; a pre-push from the old name is replaced by `/security:enable-in-repo`.
 
-**Full guide (PT-BR): [`plugins/seguranca/README.md`](plugins/seguranca/README.md)**. It covers install, each level, the scopes, the hooks, how to read the report, the house rules and what the plugin does not catch.
+**Full guide: [`plugins/security/README.md`](plugins/security/README.md)**. It covers install, each level, the scopes, the hooks, how to read the report, the house rules and what the plugin does not catch.
 
 ---
 
@@ -360,7 +361,7 @@ claude plugin marketplace add ichikawacraice/ichikawa-plugins
 claude plugin install orquestracao@ichikawa-plugins
 claude plugin install stack@ichikawa-plugins
 claude plugin install barra@ichikawa-plugins
-claude plugin install seguranca@ichikawa-plugins   # the first run offers to install gitleaks, trufflehog, semgrep, osv-scanner
+claude plugin install security@ichikawa-plugins    # the first run offers to install gitleaks, trufflehog, semgrep, osv-scanner
 ```
 
 `design-wicomm` doesn't go on the account: it is enabled in the internal project's `.claude/settings.json` (see [above](#design-wicomm)).
@@ -409,7 +410,7 @@ done
 ```bash
 node --test plugins/orquestracao/tests/*.test.mjs
 node --test plugins/design-wicomm/hooks/tests/*.test.mjs plugins/design-wicomm/scripts/tests/*.test.mjs
-node --test plugins/seguranca/scripts/tests/*.test.mjs
+node --test plugins/security/scripts/tests/*.test.mjs
 claude plugin test plugins/barra
 ```
 
