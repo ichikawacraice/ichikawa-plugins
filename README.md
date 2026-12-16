@@ -4,13 +4,11 @@
 
 **A team of Claude Code sessions working for you, with a proper engineering process and a question queue where all you do is decide.**
 
-Works best with **[Inari](https://github.com/ichikawacraice/inari)**: a macOS app that shows Claude Code (and Codex) alerts, questions and permission requests in an island at the top of the screen. Inari is also where the kit's questions are answered (the **Perguntas** tab), where the sessions panel lives and where the app accounts are managed. Without it, the kit still records every question (`perguntas listar`) and you can answer in the chat.
+Works best with **[Inari](https://github.com/ichikawacraice/inari)**: a macOS app that shows Claude Code (and Codex) alerts, questions and permission requests in an island at the top of the screen. Inari is also where the kit's questions are answered (the **Questions** tab), where the sessions panel lives and where the app accounts are managed. Without it, the kit still records every question (`questions list`) and you can answer in the chat.
 
 You ask once. The **orchestrator** splits the request into items and opens an **owner session** for each one. Each owner plans, executes in waves with up to 4 executors at the same time, checks against the real test output, opens the PR and merges it. A reviewer only steps in where there is risk. Whatever needs you becomes a complete question in **Inari**: the case, what happens if you don't decide, and the recommendation. You answer with one click. At the end, the release takes `develop` to `main`.
 
 It also ships the stack standards (React, TypeScript, Next, Postgres, Google Cloud), and a bar above the prompt with the cache clock and the kit's buttons.
-
-> The skills and messages of the kit are written in Brazilian Portuguese. UI labels and phrases quoted below appear as they are on screen, with the English meaning next to them.
 
 ---
 
@@ -24,6 +22,7 @@ It also ships the stack standards (React, TypeScript, Next, Postgres, Google Clo
 - [`design-wicomm`: Wicomm's internal design system](#design-wicomm)
 - [`security`: security review and repository scan](#security)
 - [Install and update](#install-and-update)
+- [Upgrading from the Portuguese names](#upgrading-from-the-portuguese-names)
 - [Recommended third-party plugins](#recommended-third-party-plugins)
 - [Developing the kit](#developing-the-kit)
 - [Support the project](#support-the-project)
@@ -38,7 +37,7 @@ It also ships the stack standards (React, TypeScript, Next, Postgres, Google Clo
                      │     └── relays what is yours to decide    ├─ plans      docs/plans/YYYY-MM-DD-slug.md
                      │                                           ├─ executes   in waves, up to 4 executors together
    INARI     ◀── question (case · if undecided · recommendation) ├─ checks     affected tests + typecheck, real output
-  (Perguntas tab)                                                ├─ reviews    reviewer only on risky items
+  (Questions tab)                                                ├─ reviews    reviewer only on risky items
      │                                                           ├─ PR to develop, squash merge
      └── you answer in one click; the answer reaches the owner   └─ records the delivery and archives itself
                                                                           │
@@ -53,14 +52,14 @@ This flow is for work that splits into several deliveries. A layout tweak, a one
 4. **Executes in waves** (`orchestration:execute-plan`). Each wave goes out at once: up to 4 executors (`orchestration:executor`, on Sonnet), one per task, in the same folder. Two tasks in the same wave never share a file. The owner (on Opus) checks the whole wave, runs the affected tests and the typecheck, and commits task by task.
 5. **Checks and reviews.** Nothing is "done" without the command output (`orchestration:verify-before-done`). The reviewer (`orchestration:reviewer`, Opus, in a separate context) only steps in on risky items: authentication, permission or secrets; money; migrations or data that can't be recovered; diffs over ~400 lines. The rest goes through the self-review of the `orchestration:review` skill.
 6. **PR and merge.** The owner opens the PR to `develop` (`orchestration:finish-branch`) and squash merges when CI passes. There is no queue: each owner takes care of its own PR. Then it records the delivery (result, what was measured, what wasn't, next steps) and archives itself.
-7. **Questions go to Inari.** What is yours to decide (irreversible, destructive, production, spending, anything published outside) becomes `questions new`, with the case, what happens if nobody decides and the recommendation. A low-risk decision is assumed by the session, which marks it *assumed, to confirm* and moves on. Two hooks make sure no question stays only in the chat. With the Inari app installed, the question shows up on its island and in its **Perguntas** tab, and the answer given there comes back to the session that asked (the bar delivers it within ~30 s).
+7. **Questions go to Inari.** What is yours to decide (irreversible, destructive, production, spending, anything published outside) becomes `questions new`, with the case, what happens if nobody decides and the recommendation. A low-risk decision is assumed by the session, which marks it *assumed, to confirm* and moves on. Two hooks make sure no question stays only in the chat. With the Inari app installed, the question shows up on its island and in its **Questions** tab, and the answer given there comes back to the session that asked (the bar delivers it within ~30 s).
 8. **Release.** The orchestrator suggests the moment. With your yes, `orchestration:release` runs the full gate and fast-forwards `main` to `develop`. The push to `main` triggers the deploy.
 
 ---
 
 ## The plugins
 
-The plugins don't import code from one another. They only meet through files in `~/.claude/ichikawa/` and through commands, described in [`docs/contratos.md`](docs/contratos.md). Each works on its own; together, the bar also runs the `orchestration` watcher that delivers the answers given in Inari.
+The plugins don't import code from one another. They only meet through files in `~/.claude/ichikawa/` and through commands, described in [`docs/contracts.md`](docs/contracts.md). Each works on its own; together, the bar also runs the `orchestration` watcher that delivers the answers given in Inari.
 
 | Plugin | In one sentence | Where to enable |
 |---|---|---|
@@ -124,7 +123,7 @@ The orchestrator is for **splitting big work across several sessions**, not for 
 
 - **Orchestrate:** in a session on the project folder, say *"you are the orchestrator"* or *"orchestrate this"*. It marks the role (`questions role orchestrator`), sets the title `🎛 orchestrator — <project>` and shows what is alive.
 - **Single-session work:** without an orchestrator, the skills work the same way. Ask *"plan it"*, *"execute the plan"*, *"open the PR"*, *"do the release"*.
-- **Answering:** open questions appear in **Inari** (**Perguntas** tab, and the island). With an empty field, the button **accepts the recommendation**; with text, it **sends the answer**. The answer reaches the session that asked, with no sender, through the bar's watcher; if that session was archived or deleted, it reaches the project's orchestrator. Without Inari: `questions list` and `questions answer` in the terminal.
+- **Answering:** open questions appear in **Inari** (**Questions** tab, and the island). With an empty field, the button **accepts the recommendation**; with text, it **sends the answer**. The answer reaches the session that asked, with no sender, through the bar's watcher; if that session was archived or deleted, it reaches the project's orchestrator. Without Inari: `questions list` and `questions answer` in the terminal.
 
 ### The `questions` CLI
 
@@ -272,7 +271,7 @@ Details and sources: [`plugins/stack/README.md`](plugins/stack/README.md).
 - **Other plugins' buttons and watchers:** it reads the `bar.json` of each enabled plugin, shows its buttons (with a counter badge, if declared) and runs its watchers. `orchestration` declares only a watcher, `answers` (`questions watch`, every 30 s, one round per 25 s across all sessions), which delivers the answers given in Inari to the sessions that asked and, once a day, deletes answered questions and finished items older than 7 days (with their cost, old briefs and requests), without spending tokens; ids never repeat after a deletion.
 - **Behind the scenes:** every 60 s it writes the status of the app sessions (`app-sessions.json`) and, every 5 s, carries out what the kit asked in `requests/` (answer a session, open a session). None of this enters the model's context.
 
-Any plugin gets a button with a `bar.json` at its root: `id`, `label`, `command` (argv, no shell), `order`; optionally `icon`, `counter` and `url` (local page, opened in the app's browser). It can also declare `watchers`: `{ id, command }` commands the bar runs every 30 s with a 20 s deadline, output ignored. Full contract in [`docs/contratos.md`](docs/contratos.md#botões-e-vigias-da-barra-barrajson).
+Any plugin gets a button with a `bar.json` at its root: `id`, `label`, `command` (argv, no shell), `order`; optionally `icon`, `counter` and `url` (local page, opened in the app's browser). It can also declare `watchers`: `{ id, command }` commands the bar runs every 30 s with a 20 s deadline, output ignored. Full contract in [`docs/contracts.md`](docs/contracts.md#bar-buttons-and-watchers-barjson).
 
 - **Renamed from `barra`:** uninstall `barra@ichikawa-plugins` and install `prompt-bar@ichikawa-plugins`. It reads and writes only the English names (`bar.json`, `away.json`, `theme.json`, `requests/`…); a plugin that still ships `barra.json` gets no button.
 
@@ -386,6 +385,22 @@ A session that was already open only picks up the new version when restarted.
 
 ---
 
+## Upgrading from the Portuguese names
+
+Every plugin now has English names: skills, agents, commands, hooks, files, the `questions` CLI and the state in `~/.claude/ichikawa`. The full old → new map is in [`docs/glossary.md`](docs/glossary.md).
+
+| Plugin | What to do |
+|---|---|
+| `orquestracao` → `orchestration` | `claude plugin uninstall orquestracao@ichikawa-plugins`, then `claude plugin install orchestration@ichikawa-plugins`. Skills are `orchestration:<english-name>` (`orchestration:plan`, `orchestration:debug`…), the CLI is `questions` (`questions list`, `questions new`, `questions answer`…) and plans go to `docs/plans/` in your projects. |
+| `seguranca` → `security` | Uninstall `seguranca@ichikawa-plugins`, install `security@ichikawa-plugins`. Commands are `/security:review`, `/security:scan`, `/security:scan-store`; reports go to `.security/`. Run `/security:enable-in-repo` again to replace an old pre-push hook. |
+| `barra` → `prompt-bar` | Uninstall `barra@ichikawa-plugins`, install `prompt-bar@ichikawa-plugins`. A plugin manifest is now `bar.json` (`barra.json` is ignored). |
+| `stack` | Same plugin name; update it. Skills and agents are renamed (`stack:seguranca` → `stack:security`, `stack:desempenho` → `stack:performance`, `stack:revisor-banco` → `stack:db-reviewer`…). |
+| `design-wicomm` | Same plugin name; update it. Skills, agents and commands are renamed (`/design-wicomm:novo` → `/design-wicomm:new`, `auditar` → `audit`…). A project's `ANATOMIA.md`/`CONVENCOES.md` are still read as a fallback for `ANATOMY.md`/`CONVENTIONS.md`. |
+
+**Old state is not migrated.** The state files in `~/.claude/ichikawa` changed to version 2 with English names and keys ([`docs/contracts.md`](docs/contracts.md)). Questions, items, prefixes, the orchestrator record, away mode, theme and effects saved under the old names are no longer read: answer or finish what is open before upgrading, and set the prefix again with `questions prefix` if you had a custom one.
+
+---
+
 ## Recommended third-party plugins
 
 They are not copied here; install them from their original marketplace.
@@ -421,7 +436,7 @@ claude plugin test plugins/prompt-bar
 
 - Validate a plugin: `claude plugin validate plugins/<name>`.
 - Release: with the gate green, `git push origin <develop sha>:refs/heads/main` (skill `orchestration:release`).
-- Changing a contract between plugins ([`docs/contratos.md`](docs/contratos.md)) means changing every side in the same PR.
+- Changing a contract between plugins ([`docs/contracts.md`](docs/contracts.md)) means changing every side in the same PR.
 
 ## Support the project
 
@@ -430,7 +445,7 @@ If this project helps you, you can support the work:
 - **GitHub Sponsors:** [github.com/sponsors/ichikawacraice](https://github.com/sponsors/ichikawacraice) (card, from any country; one-time or monthly).
 - **Pix (Brazil):** random key `958e7deb-7a3b-4ebe-a67d-814492f398b7`.
 
-  <img src="docs/imagens/pix-qr.png" alt="Pix QR code for the key 958e7deb-7a3b-4ebe-a67d-814492f398b7, open amount" width="180">
+  <img src="docs/images/pix-qr.png" alt="Pix QR code for the key 958e7deb-7a3b-4ebe-a67d-814492f398b7, open amount" width="180">
 
   Pix copy and paste: `00020126580014br.gov.bcb.pix0136958e7deb-7a3b-4ebe-a67d-814492f398b75204000053039865802BR5905INARI6009SAO PAULO62070503***6304B6AD`
 
@@ -438,4 +453,4 @@ Any amount helps. Thank you! 🧡
 
 ## License
 
-MIT ([LICENSE](LICENSE)). Third-party material is listed in [`docs/terceiros.md`](docs/terceiros.md) and in [`plugins/design-wicomm/THIRD-PARTY.md`](plugins/design-wicomm/THIRD-PARTY.md). The Wicomm brand is not licensed.
+MIT ([LICENSE](LICENSE)). Third-party material is listed in [`docs/third-party.md`](docs/third-party.md) and in [`plugins/design-wicomm/THIRD-PARTY.md`](plugins/design-wicomm/THIRD-PARTY.md). The Wicomm brand is not licensed.

@@ -1,5 +1,5 @@
 // The kit's machine state: questions, items and away mode, one file per record
-// (contract in docs/contratos.md). Nothing here writes inside the project's repository.
+// (contract in docs/contracts.md). Nothing here writes inside the project's repository.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, renameSync } from 'node:fs';
 import { homedir } from 'node:os';

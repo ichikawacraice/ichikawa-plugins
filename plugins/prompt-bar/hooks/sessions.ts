@@ -96,6 +96,6 @@ export function mergeSessions(own: readonly AppSession[], list: readonly AppSess
   return [...own, ...list].filter(s => !seen.has(s.sessionId) && seen.add(s.sessionId))
 }
 
-/** The content of `app-sessions.json` (contract in docs/contratos.md). */
+/** The content of `app-sessions.json` (contract in docs/contracts.md). */
 export const fileText = (sessions: readonly AppSession[], now: number, by: string | null): string =>
   `${JSON.stringify({ readAt: new Date(now).toISOString(), by, sessions }, null, 2)}\n`

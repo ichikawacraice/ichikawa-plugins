@@ -127,4 +127,4 @@ JSON keys inside these files are translated too (`titulo` → `title`, `seNaoDec
 
 ## Repo root
 
-`docs/contratos.md` → `docs/contracts.md` · `docs/imagens/` → `docs/images/` · `docs/terceiros.md` → `docs/third-party.md` · `docs/planos/` → deleted.
+`docs/contratos.md` → `docs/contracts.md` · `docs/imagens/` → `docs/images/` · `docs/terceiros.md` → `docs/third-party.md` · `docs/planos/` → deleted. ADRs: `2026-12-04-vigia-das-respostas-no-contar.md` → `2026-12-04-answer-watcher-in-count.md` · `2026-12-06-entrega-da-nuvem-pelo-pr.md` → `2026-12-06-cloud-delivery-through-the-pr.md`.

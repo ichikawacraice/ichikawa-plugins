@@ -1,10 +1,10 @@
-/** Away mode as `away.json` says it (contract in docs/contratos.md). */
+/** Away mode as `away.json` says it (contract in docs/contracts.md). */
 export type Away = { on: boolean; since?: string; until?: string }
 
-/** The theme button's choice, as `theme.json` says it (contract in docs/contratos.md). */
+/** The theme button's choice, as `theme.json` says it (contract in docs/contracts.md). */
 export type ThemeChoice = 'light' | 'dark'
 
-/** How much the sky moves, as `effects.json` says it (contract in docs/contratos.md). */
+/** How much the sky moves, as `effects.json` says it (contract in docs/contracts.md). */
 export type Effects = 'none' | 'some' | 'full'
 
 /** A button from the `bar.json` of an installed and enabled plugin, with `${CLAUDE_PLUGIN_ROOT}` already replaced. */

@@ -1,4 +1,4 @@
-// The Inari card box (contract in docs/contratos.md of the inari repo): files only.
+// The Inari card box (contract in the inari repository's docs): files only.
 // `entrada/` is ours, `saida/` is Inari's; the kit deletes both. Best effort: never brings the caller down.
 // The folder names, the env var and the card fields are Inari's contract, so they stay as Inari reads them.
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';

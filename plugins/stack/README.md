@@ -58,4 +58,4 @@ Rewritten and trimmed for this stack. Each file says where it came from on its l
 | Supabase Agent Skills (via ECC `postgres-patterns`) | MIT | `stack:postgres` |
 | [Context7](https://github.com/upstash/context7) (Upstash) | MIT | MCP server used by `.mcp.json`; not redistributed here |
 
-The rest is MIT, like the rest of the marketplace (see [`docs/terceiros.md`](../../docs/terceiros.md)).
+The rest is MIT, like the rest of the marketplace (see [`docs/third-party.md`](../../docs/third-party.md)).

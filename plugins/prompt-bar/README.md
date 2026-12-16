@@ -39,7 +39,7 @@ The plugin was called `barra`. Uninstall `barra@ichikawa-plugins` and install `p
 5. `counter` prints an integer, shown as a badge, run at most every 30 s with a 3 s deadline.
 6. Each watcher: `{ "id", "command" }`, run every 30 s with a 20 s deadline (it runs in the background and nothing waits on it; under heavy load the round took over 4 s), output ignored. A failure reaches the bar's log only after 3 rounds in a row (~90 s), once per text; a single overrun while the app starts up stays quiet. For periodic work with no button (`orchestration` declares one that delivers the answers given in Inari).
 
-The full contract is in [`docs/contratos.md`](../../docs/contratos.md).
+The full contract is in [`docs/contracts.md`](../../docs/contracts.md).
 
 ## Install
 
