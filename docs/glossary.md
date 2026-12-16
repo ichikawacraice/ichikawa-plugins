@@ -99,7 +99,7 @@ Files: `ceu.ts` → `sky.ts` · `fundo-dia.ts` → `day-background.ts` · `fundo
 
 **Env vars:** `SEGURANCA_CLAUDE` → `SECURITY_CLAUDE` · `SEGURANCA_SEM_DEPENDENCIAS` → `SECURITY_SKIP_DEPENDENCIES` · `SEGURANCA_LOJA_PAUSA_MS` → `SECURITY_STORE_PAUSE_MS`
 
-**Rule IDs:** `CASA-1`…`CASA-6` and `FRONT-*` stay (reports cite them) · Semgrep ids `casa-corpo-sensivel` → `house-sensitive-body` · `casa-erro-cru` → `house-raw-error` · `casa-credencial-literal` → `house-literal-credential` · `casa-appkey-front` → `house-appkey-front` · `casa-html-nao-literal` → `house-non-literal-html` · gitleaks `credencial-em-constante` → `credential-in-constant`
+**Rule IDs (unchanged, so existing `nosemgrep:` and `.gitleaksignore` suppressions keep working):** `CASA-1`…`CASA-6`, `FRONT-*`, the Semgrep ids `casa-corpo-sensivel`, `casa-erro-cru`, `casa-credencial-literal`, `casa-appkey-front`, `casa-html-nao-literal` and the gitleaks id `credencial-em-constante`; only their messages are translated
 
 **Report words:** `achado` → finding (`A<n>` → `F<n>`) · `criticidade` → severity (`crítica/alta/média/baixa` → `critical/high/medium/low`) · `confirmado/derrubado` → `confirmed/dismissed` · `lote` → batch · `laudo` → report · verdicts `corrigir antes do merge` → `fix before merge`, `corrigir antes do próximo deploy` → `fix before the next deploy`, `pode seguir` → `good to go`, `sem urgência` → `no urgency`
 

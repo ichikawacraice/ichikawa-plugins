@@ -95,7 +95,7 @@ test('the level comes before the base, and the house rules go into the summary',
   const { json } = prepare(root, 'light', 'HEAD~1')
   assert.equal(json.level, 'light')
   assert.match(json.report, /-review-light\.md$/)
-  if (json.rulesStatus === 'ran') assert.ok(json.rules.some((r) => r.rule === 'house-sensitive-body'))
+  if (json.rulesStatus === 'ran') assert.ok(json.rules.some((r) => r.rule === 'casa-corpo-sensivel'))
 })
 
 test("the repository's allowlist and gitleaks:allow don't hide a secret, and a name with a space and accents gets in", () => {

@@ -10,7 +10,7 @@ A security review that runs on your machine, in any repository (GitHub, Bitbucke
 - Three levels: `light` (cheap), `medium` (the default) and `deep` (in detail, with Opus).
 - The report goes to the chat and to `.security/` inside the repository, with tables of findings by severity (🔴🟠🟡⚪), attack surface, secrets and dependencies. It never shows a secret's value.
 
-**On this page:** [Install](#install-once-per-machine) · [The commands](#the-commands) · [Use it on your PR](#use-it-on-your-pr) · [Scan the repository](#scan-the-repository) · [Scan the published store](#scan-the-published-store) · [The levels](#the-levels) · [Hooks](#running-on-its-own-hooks) · [Read the result](#read-the-result) · [House rules](#the-house-rules-what-it-enforces) · [What it doesn't catch](#what-it-doesnt-catch) · [Maintain](#maintaining-the-plugin)
+**On this page:** [Install](#install-once-per-machine) · [The commands](#the-commands) · [Use it on your PR](#use-it-on-your-pr) · [Scan the repository](#scan-the-repository) · [Scan the published store](#scan-the-published-store) · [The levels](#the-levels) · [Hooks](#running-on-its-own-hooks) · [Read the result](#read-the-result) · [House rules](#the-house-rules-what-it-enforces) · [What it doesn't catch](#what-it-doesnt-catch) · [Upgrading](#upgrading-from-seguranca) · [Maintain](#maintaining-the-plugin)
 
 ## Why it exists
 
@@ -25,7 +25,7 @@ An automated reviewer, without any hint, finds this problem in 20 seconds in the
 /plugin install security@ichikawa-plugins
 ```
 
-Coming from the old name: `/plugin uninstall seguranca@ichikawa-plugins` first, so the two don't run side by side.
+Coming from `seguranca`? See [Upgrading from `seguranca`](#upgrading-from-seguranca).
 
 On the first run, the command checks the tools below and asks once whether to install the missing ones. To install them by hand:
 
@@ -152,7 +152,7 @@ You don't need to remember to run it.
 - `git push --no-verify` skips the review.
 - Already have a pre-push of your own? The command doesn't touch it and warns you.
 - After updating the plugin, run `/security:enable-in-repo` again to update the hook's copy.
-- A pre-push installed under the old name (`seguranca`) counts as this plugin's: `enable-in-repo` replaces it and `disable-in-repo` removes it, along with the old copy in `.git/seguranca/`.
+- A pre-push installed under the old name (`seguranca`) counts as this plugin's: `enable-in-repo` replaces it and `disable-in-repo` removes it, along with the old copy in `.git/seguranca/` (see [Upgrading from `seguranca`](#upgrading-from-seguranca)).
 
 If the review doesn't run (no base, `claude` not in the PATH), the hook warns and keeps nothing: it tries again on the next push. What it keeps lives in `.git/security/`, outside the repository.
 
@@ -198,6 +198,15 @@ The text the reviewer reads is in [`rules.md`](rules.md).
 - Platform configuration (admin permissions, CORS, firewall).
 - A vulnerable dependency: for that, use Dependabot or `osv-scanner`.
 - A guarantee: it reduces the risk, it doesn't replace a review by someone who knows the business rule.
+
+## Upgrading from `seguranca`
+
+The plugin used to be called `seguranca`, with Portuguese commands. To move over:
+
+1. `/plugin uninstall seguranca@ichikawa-plugins`, then `/plugin install security@ichikawa-plugins`.
+2. In each repository where you had enabled the old pre-push, run `/security:enable-in-repo` (or `/security:disable-in-repo` if you no longer want it). Otherwise the old hook keeps running on every push and prints a stale Portuguese message; it never blocks the push.
+
+Old reports in `.seguranca/` and the old scan marks in `.git/seguranca/` aren't migrated: the first `--since last` after the upgrade scans everything once. The rule IDs didn't change, so your `nosemgrep:` and `.gitleaksignore` suppressions keep working.
 
 ## Found a key in the history?
 
