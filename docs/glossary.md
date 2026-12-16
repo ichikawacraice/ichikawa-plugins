@@ -1,0 +1,102 @@
+# Glossary — Portuguese → English names
+
+Every translation PR follows this table. A name not listed here is translated literally, in plain English, and added here in the same PR.
+
+## Concepts
+
+| Portuguese | English |
+|---|---|
+| operador | operator |
+| orquestradora | orchestrator |
+| dona (de um item) | owner |
+| item (`F<n>`) | item |
+| pergunta (`Q<n>`) | question |
+| sigla (`IZA`, `ICH`) | prefix |
+| modo ausente | away mode |
+| barra | bar |
+| vigia | watcher |
+| brief | brief |
+| entrega | delivery |
+| área (de outro) | area |
+| casa (regras da casa) | house (house rules) |
+| varrer / varredura | scan |
+| tema | theme |
+| peça (do kit) | component |
+| base (do design system) | base |
+| casco | shell |
+
+## Plugins
+
+| Today | English |
+|---|---|
+| `orquestracao` | `orchestration` |
+| `seguranca` | `security` |
+| `barra` | `prompt-bar` |
+| `stack` | `stack` |
+| `design-wicomm` | `design-wicomm` |
+
+## `orchestration` (ex-`orquestracao`)
+
+**Skills:** `adr` → `adr` · `auditoria-de-clique` → `click-audit` · `ausente` → `away` · `brainstorming` → `brainstorming` · `conhecer-projeto` → `explore-project` · `depurar` → `debug` · `dona` → `owner` · `entregar-branch` → `finish-branch` · `entrevistar` → `interview` · `executar-plano` → `execute-plan` · `migrations-seguras` → `safe-migrations` · `orquestradora` → `orchestrator` · `paralelizar-agentes` → `parallel-agents` · `planejar` → `plan` · `receber-revisao` → `receive-review` · `release` → `release` · `revisar` → `review` · `revisar-chamado` → `triage-issue` · `spec` → `spec` · `tdd` → `tdd` · `testes-de-tela` → `ui-tests` · `testes-enxutos` → `lean-tests` · `verificar-antes-de-concluir` → `verify-before-done`
+
+**Agents:** `conserta-build` → `build-fixer` · `executor` → `executor` · `explorador` → `explorer` · `revisor` → `reviewer`
+
+**CLI `perguntas` → `questions`.** Commands: `nova` → `new` · `responder` → `answer` · `descartar` → `dismiss` · `listar` → `list` · `novidades` → `updates` · `contar` → `count` · `vigiar` → `watch` · `etapa` → `stage` · `andamento` → `progress` · `area` → `area` · `entregar` → `deliver` · `ver` → `show` · `livres` → `free` · `resumo` → `summary` · `entregue` → `delivered` · `ajuda` → `help` · `papel` → `role` · `passar-papel` → `hand-off-role` · `sigla` → `prefix` · `arquivar` → `archive` · `item` → `item` · `custo` → `cost` · `ausente` → `away`
+
+**Folders:** `lib`, `hooks`, `tests` keep names; `licencas` → `licenses`; `regras.md` → `rules.md`; `barra.json` → `bar.json`. Hook files follow the concept table (e.g. `ausencia-na-volta.mjs` → `away-on-return.mjs`, `segredo-sai.mjs` → `secret-leaves.mjs`).
+
+**Paths in the user's project:** `docs/planos` → `docs/plans`; `docs/adr` stays.
+
+## `stack`
+
+**Skills:** `animacao` → `animation` · `api` · `codigo-morto` → `dead-code` · `deploy` · `desempenho` → `performance` · `docs-atuais` → `current-docs` · `google-cloud` · `nextjs` · `postgres` · `react` · `seguranca` → `security` · `seo-tecnico` → `technical-seo` · `tailwind` · `typescript` · `vite`
+
+**Agents:** `desempenho` → `performance` · `docs` · `revisor-banco` → `db-reviewer` · `revisor-react-ts` → `react-ts-reviewer` · `seguranca` → `security` · `seo`
+
+## `prompt-bar` (ex-`barra`)
+
+Files: `ceu.ts` → `sky.ts` · `fundo-dia.ts` → `day-background.ts` · `fundo-noite.ts` → `night-background.ts` · `logica.ts` → `logic.ts` · `paleta.ts` → `palette.ts` · `pedidos.ts` → `requests.ts` · `sessoes.ts` → `sessions.ts`; tests follow.
+
+## `design-wicomm`
+
+**Skills:** `acessibilidade` → `accessibility` · `aplicar-tema` → `apply-theme` · `atualizar-sistema` → `update-system` · `auditar-projeto` → `audit-project` · `critica-de-ui` → `ui-critique` · `novo-projeto` → `new-project` · `peca-do-kit` → `kit-component` · `plano-de-padronizacao` → `standardization-plan` · `revisao-de-arquitetura-de-ui` → `ui-architecture-review` · `textos-de-interface` → `ui-copy`
+
+**Agents:** `auditor-de-padrao` → `pattern-auditor` · `critico-de-ui` → `ui-critic` · `designer`
+
+**Commands:** `novo` → `new` · `estado` → `status` · `auditar` → `audit` · `padronizar` → `standardize` · `atualizar` → `update` · `barra-das-ias` → `ai-bar`
+
+**Files:** `base/ANATOMIA.md` → `ANATOMY.md` · `base/CONVENCOES.md` → `CONVENTIONS.md` · `tema/` → `theme/` · `licencas/` → `licenses/` · `TERCEIROS.md` → `THIRD-PARTY.md`. The project state file is already English (`design/design-system.json`).
+
+**Hooks:** `lembrete-de-design` → `design-reminder` · `valor-solto` → `loose-value`; tests follow (`achar-detector` → `find-detector`).
+
+**Scripts:** `base-do-projeto` → `project-base` · `dados/` → `data/` · `densidade` → `density` · `estado` → `status` · `medir-contraste` → `measure-contrast` · `medir-deriva` → `measure-drift` · `lib/contraste` → `lib/contrast` · `lib/fonte` → `lib/source` · `lib/tema` → `lib/theme`. CLI verbs `estampar` → `stamp`, `atualizar` → `update`; flags `--densidade` → `--density` · `--pasta` → `--folder` · `--resolvido` → `--resolved` · `--tema` → `--theme` · `--idioma` → `--idiom` · `--de` → `--from`.
+
+**Folders and files:** `modelos/` → `templates/` · `tema/logotipo/` → `theme/logo/` · `sobre-claro` → `on-light` · `sobre-escuro` → `on-dark` · `simbolo-sobre-claro` → `symbol-on-light` · `tema.json` → `theme.json` · `tema.tokens.json` → `theme.tokens.json` · `fixtures/temas/outro` → `fixtures/themes/other`. Old names `ANATOMIA.md`, `CONVENCOES.md`, `design/tema/` are still read as a fallback.
+
+**Kept (persisted contracts in user projects and settings):** the keys of `design/design-system.json` (`pasta`, `visual`, `densidade`, `densidadePorRota`, `fontes`, `lembrete`, `valorSolto`, `guardas`, `pecas`, `revisoes`, `base`, `versao`), the plugin options `pasta_do_front` and `largura`, the density values `instrumento|site`, and the keys inside the theme data files.
+
+**Files written into user projects:** the audit `docs/design/auditoria-*.md` → `docs/design/audit-*.md` (the old name is still found) · the plan `plano.md` → `plan.md` · `fatias/` → `slices/` (`E-entrada` → `E-entry`) · `plano-de-padronizacao-*.md` → `standardization-plan-*.md` · the critique file `*-critica.md` → `*-critique.md` and its line `Nota: N/30` → `Score: N/30` (`status` reads both) · the base frontmatter `versao:` → `version:` (the scripts read both) · anchors `#densidade` → `#density`, `#teto-da-critica` → `#critique-threshold`, `#gravar-a-critica` → `#saving-the-critique`. The reviews folder `docs/design/revisoes` stays (it's the default of the persisted `revisoes` key).
+
+**Evals:** `evals/casos.mjs` → `evals/cases.mjs` (`--conferir` → `--check`; `PASTA` → `FOLDER`, `alvo.casa` → `target.match`, `sim`/`nao` → `yes`/`no`, `CONTEXTO` → `CONTEXT`) · case folders `<skill>--sim-NN`/`--nao-NN` → `--yes-NN`/`--no-NN` · grader `disparo.md` → `trigger.md`.
+
+**Prose terms (base, skills and agents):** voz → voice · tom → tone · carimbo → badge · tinta → ink (text) / tint (fill) · degrau de tinta → tint step · chão → floor · peça → component · casco → shell · dobra → fold · faixa → band · trilha → breadcrumb (navigation) / track · trilho do percurso → journey rail · quadro → board · fita → strip · bandeja → tray · filete → hairline · régua → rule line · recorte → segment · arquétipo → archetype (Lista/Mesa/Editor/Entrada/Formulário → List/Desk/Editor/Entry/Form) · ateliê → atelier · guarda → guard · catraca → ratchet · fatia → slice · registro → registry · espera → placeholder (loading shape) / wait · desfecho → outcome · ressalva → caveat · teto da crítica → critique threshold · nota → score · cara de site → site feel · revisão de arquitetura → architecture review · recrítica → re-critique · Decisões ao operador → Decisions for the operator · Falta do sistema → Missing from the system · assumida, a confirmar → assumed, to confirm · editada no projeto → edited in project · igual à base → same as base · volta (verdict) → sent back · a nota é a porta → the score is the gate · ar (spacing) → padding / gap · `design/legado/` → `design/legacy/`.
+
+**Kept in Portuguese (shared with `@wicomm/tokens`, `@wicomm/guardas`, the registry and `wicomm-atelie`):** rule IDs (`ACES-01`, `CASCO-05`, `MSG-07`…), component names (`PontoDaEtapa`, `TopoDaPagina`, `BarraDasIasNoNext`…), classes and tokens (`t-titulo`, `rounded-cartao`), guard names, voice values (`ok|espera|ruim|alheio|neutro`), the DESIGN.md frontmatter keys, the theme JSON keys and the atelier paths (`temas/<id>/`, `/atelie`). UI copy examples stay in PT-BR, the locale of Wicomm apps.
+
+## `security` (ex-`seguranca`)
+
+**Agents:** `mapeador` → `mapper` · `revisor` → `reviewer` · `variantes` → `variants` · `verificador` → `verifier`
+
+**Commands:** `revisar` → `review` · `varrer` → `scan` · `varrer-loja` → `scan-store` · `ligar-no-repo` → `enable-in-repo` · `desligar-do-repo` → `disable-in-repo`
+
+**Files:** `regras/` → `rules/` · `regras/casa.yaml` → `rules/house.yaml` · `regras.md` → `rules.md` · `formato.md` → `format.md` · scripts: `ferramentas` → `tools` · `preparar` → `prepare` · `regras` → `rules` · `sozinho` → `standalone` · `superficie` → `surface` · `varrer` → `scan` · `varrer-loja` → `scan-store`
+
+## State folder `~/.claude/ichikawa`
+
+The folder keeps its name. Files: `ausente.json` → `away.json` · `ausencias/` → `absences/` · `tema.json` → `theme.json` · `tema-do-app.json` → `app-theme.json` · `efeitos.json` → `effects.json` · `perguntas/` → `questions/` · `itens/` → `items/` · `siglas.json` → `prefixes.json` · `pedidos/` → `requests/` · `respostas-entregues/` → `delivered-answers/` · `orquestradoras.json` → `orchestrators.json` · `sessoes-do-app.json` → `app-sessions.json` · `sessoes-procuradas.json` → `sought-sessions.json` · `arquivado-em.json` → `archived-at.json` · `vigia-em.json` → `watched-at.json` · `pastas.json` → `folders.json` · `importacao-da-nuvem.json` → `cloud-import.json` · `numeracao/` → `numbering/` · `custo/` → `cost/` · `avisos-de-area/` → `area-warnings/` · `briefs/` stays.
+
+JSON keys inside these files are translated too (`titulo` → `title`, `seNaoDecidir` → `ifUndecided`, `estado: aberta|respondida|descartada` → `status: open|answered|dismissed`, …); versioned contracts bump to version 2.
+
+## Repo root
+
+`docs/contratos.md` → `docs/contracts.md` · `docs/imagens/` → `docs/images/` · `docs/terceiros.md` → `docs/third-party.md` · `docs/planos/` → deleted.

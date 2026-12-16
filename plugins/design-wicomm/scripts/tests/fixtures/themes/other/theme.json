@@ -1,0 +1,19 @@
+{
+  "$description": "A test theme, only to prove that swapping the theme folder swaps the brand and the font without touching the core. It is nobody's brand.",
+  "id": "outro",
+  "nome": "Outro",
+  "logotipo": {
+    "horizontal": "outro",
+    "monograma": "o"
+  },
+  "fonte": {
+    "familia": "Inter",
+    "variavel": "--font-inter",
+    "utilitaria": "font-inter",
+    "eixoDeLargura": false
+  },
+  "contrasteAceitoSobreAMarca": 4.5,
+  "registro": {
+    "prefixo": "@outro"
+  }
+}

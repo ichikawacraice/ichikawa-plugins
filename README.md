@@ -291,8 +291,8 @@ Any plugin gets a button with a `barra.json` at its root: `id`, `rotulo` (label)
 | Document | What it defines |
 |---|---|
 | [`DESIGN.md`](plugins/design-wicomm/base/DESIGN.md) | **How it looks:** brand, color (the hue answers *"what does this ask of you?"*), typography, density, layout and rhythm, motion. |
-| [`ANATOMIA.md`](plugins/design-wicomm/base/ANATOMIA.md) | **What goes where:** six principles (one screen, one task; the canvas is sacred; data without an action is noise; a token or it doesn't exist…), the **shell** (sidebar, page top, content), the **five screen archetypes** (Lista/List, Mesa/Desk, Editor, Entrada/Entry, Formulário/Form), where each message lives, the kit piece for each function, weight and hierarchy, the seven states of each region and what moves. |
-| [`CONVENCOES.md`](plugins/design-wicomm/base/CONVENCOES.md) | **How the code holds up both:** no loose values, view state in the URL, forms, interface copy, how a guard is written and the process for a screen (*whoever designs doesn't judge*, *the score is the door*). |
+| [`ANATOMY.md`](plugins/design-wicomm/base/ANATOMY.md) | **What goes where:** six principles (one screen, one task; the canvas is sacred; data without an action is noise; a token or it doesn't exist…), the **shell** (sidebar, page top, content), the **five screen archetypes** (List, Desk, Editor, Entry, Form), where each message lives, the kit component for each function, weight and hierarchy, the seven states of each region and what moves. |
+| [`CONVENTIONS.md`](plugins/design-wicomm/base/CONVENTIONS.md) | **How the code holds up both:** no loose values, view state in the URL, forms, interface copy, how a guard is written and the process for a screen (*whoever designs doesn't judge*, *the score is the gate*). |
 
 Each rule has a code (`PRIN-01`, `ARQ-01`, `COR-12`, `CONV-19`) and the format **Rule · Why · Check**. The project picks the **density**: `instrumento` (instrument) for people who operate all day, `site` for occasional use.
 
@@ -300,25 +300,26 @@ Each rule has a code (`PRIN-01`, `ARQ-01`, `COR-12`, `CONV-19`) and the format *
 
 | Command | When |
 |---|---|
-| `/design-wicomm:novo [front folder]` | **New app.** Short interview (becomes `design/PRODUCT.md` and the density), stamps the base into `design/`, writes `design/design-system.json`, enables the plugin and the `@wicomm` registry, and takes the **first screen through the designer and the critic**. |
-| `/design-wicomm:auditar [root] [front folder]` | **Existing app.** Measures, read only, the drift (literal colors, arbitrary values, fonts, radii, icons, animation), classifies each route into an archetype, maps the pieces to the registry ones and scores each screen. |
-| `/design-wicomm:padronizar [audit]` | Turns the audit into a plan of slices, each a PR that doesn't change logic: entering the system, Tailwind v4, tokens with a bridge, primitives, shell, screen by screen by archetype, removing the bridge. |
-| `/design-wicomm:estado` | System version in the project, drift from the base and the pieces, and the average of the latest critiques. |
-| `/design-wicomm:atualizar` | Moves the project to the current version: three-way merge of the base, tokens and installed pieces. |
+| `/design-wicomm:new [front folder]` | **New app.** Short interview (becomes `design/PRODUCT.md` and the density), stamps the base into `design/`, writes `design/design-system.json`, enables the plugin and the `@wicomm` registry, and takes the **first screen through the designer and the critic**. |
+| `/design-wicomm:audit [root] [front folder]` | **Existing app.** Measures, read only, the drift (literal colors, arbitrary values, fonts, radii, icons, animation), classifies each route into an archetype, maps the components to the registry ones and scores each screen. |
+| `/design-wicomm:standardize [audit]` | Turns the audit into a plan of slices, each a PR that doesn't change logic: entering the system, Tailwind v4, tokens with a bridge, primitives, shell, screen by screen by archetype, removing the bridge. |
+| `/design-wicomm:status` | System version in the project, drift from the base and the components, and the average of the latest critiques. |
+| `/design-wicomm:update` | Moves the project to the current version: three-way merge of the base, tokens and installed components. |
+| `/design-wicomm:ai-bar [app id]` | Installs the Wicomm AI bar from the registry in a Wicomm Station app. |
 
 ### The process for a new screen (and the review)
 
-1. **Designer** (`designer` agent, Opus): before the code, does the screen's architecture review (the task, the inventory with the decision each piece of data drives, the archetype, the hierarchy, where each message lives, the kit pieces, the states) and saves it in `docs/design/revisoes`. It specifies; it doesn't implement.
-2. **Code** with the registry pieces: the `peca-do-kit` skill finds the piece by function and installs it with `npx shadcn add @wicomm/<piece>`. A piece that doesn't exist becomes a proposal to the registry, not a workaround on the screen.
-3. **Critic** (`critico-de-ui` agent, Opus, in a separate context): judges on six axes (hierarchy, density, consistency, visual noise, clarity of the primary action, adherence to DESIGN and ANATOMIA), plus *site look* at site density. Returns at most 5 problems, each with where and the fix. **The score is the door:** from 24/30 (28/35 for site) up and with no high caveat, the screen is cleared. Mandatory on a new screen and optional when adjusting an existing one.
+1. **Designer** (`designer` agent, Opus): before the code, does the screen's architecture review (the task, the inventory with the decision each piece of data drives, the archetype, the hierarchy, where each message lives, the kit components, the states) and saves it in `docs/design/revisoes`. It specifies; it doesn't implement.
+2. **Code** with the registry components: the `kit-component` skill finds the component by function and installs it with `npx shadcn add @wicomm/<component>`. A component that doesn't exist becomes a proposal to the registry, not a workaround on the screen.
+3. **Critic** (`ui-critic` agent, Opus, in a separate context): judges on six axes (hierarchy, density, consistency, visual noise, clarity of the primary action, adherence to DESIGN and ANATOMY), plus *site feel* at site density. Returns at most 5 problems, each with where and the fix. **The score is the gate:** from 24/30 (28/35 for site) up and with no high caveat, the screen is cleared. Mandatory on a new screen and optional when adjusting an existing one.
 
-Other skills: `acessibilidade` (AA, contrast measured in both themes, keyboard, screen reader), `textos-de-interface` (button, error, empty, confirmation), `aplicar-tema` (colors, Archivo font, logo and `@wicomm` prefix) and the `auditor-de-padrao` agent. The hooks only warn: `lembrete-de-design` recalls the process when the request mentions a screen, and `valor-solto` points out `#hex`, `text-[15px]`, `duration-200` and icons outside `lucide-react`.
+Other skills: `accessibility` (AA, contrast measured in both themes, keyboard, screen reader), `ui-copy` (button, error, empty, confirmation), `apply-theme` (colors, Archivo font, logo and `@wicomm` prefix) and the `pattern-auditor` agent. The hooks only warn: `design-reminder` recalls the process when the request mentions a screen, and `loose-value` points out `#hex`, `text-[15px]`, `duration-200` and icons outside `lucide-react`.
 
 ### When to use it and when not to
 
 - ✅ **Wicomm-internal** React app, dashboard or system, new or existing.
 - ⛔ Client app or anything outside the company: the brand is not licensed.
-- ⛔ FastStore or Wake store: not the target of `novo-projeto`.
+- ⛔ FastStore or Wake store: not the target of `new-project`.
 
 Configuration and tests: [`plugins/design-wicomm/README.md`](plugins/design-wicomm/README.md).
 
@@ -431,4 +432,4 @@ Any amount helps. Thank you! 🧡
 
 ## License
 
-MIT ([LICENSE](LICENSE)). Third-party material is listed in [`docs/terceiros.md`](docs/terceiros.md) and in [`plugins/design-wicomm/TERCEIROS.md`](plugins/design-wicomm/TERCEIROS.md). The Wicomm brand is not licensed.
+MIT ([LICENSE](LICENSE)). Third-party material is listed in [`docs/terceiros.md`](docs/terceiros.md) and in [`plugins/design-wicomm/THIRD-PARTY.md`](plugins/design-wicomm/THIRD-PARTY.md). The Wicomm brand is not licensed.
