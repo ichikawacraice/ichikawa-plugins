@@ -19,7 +19,7 @@ Green: `git push origin <develop sha>:refs/heads/main`, then `claude plugin mark
 
 ## Tests (step 0 of `orchestration:lean-tests`)
 
-The whole gate takes ~6 s (measured on 05/12/2026, one run, the three commands in sequence, after `contas` left). Below ~1 min a selector isn't worth it: **affected tests = the whole gate**. Move up to step 1 (selection per plugin) when it goes past ~2 min.
+The whole gate takes ~6 s (measured on 05/12/2026, one run, the four commands in sequence, after `contas` left). Below ~1 min a selector isn't worth it: **affected tests = the whole gate**. Move up to step 1 (selection per plugin) when it goes past ~2 min.
 
 - One file: `node --test <file>`; prompt-bar only runs whole: `claude plugin test plugins/prompt-bar`.
 - Affected tests: the gate commands above.
