@@ -1,128 +1,132 @@
 /**
- * **A configuração do plugin `design-wicomm` num projeto, lida do disco.**
+ * **The `design-wicomm` plugin configuration of a project, read from disk.**
  *
- * O contrato é um arquivo só: `design/design-system.json` na raiz do projeto (versão do sistema, densidade, pasta do
- * front, peças instaladas). O nome antigo, `design/wicomm.json`, vale no projeto que já o tem: com os dois, o antigo vale
- * por baixo do novo, chave a chave.
+ * The contract is a single file: `design/design-system.json` at the project root (system version, density, front
+ * folder, installed components). The old name, `design/wicomm.json`, still counts in a project that already has it:
+ * with both, the old one sits under the new one, key by key.
  *
- * Precedência de cada chave: `design/design-system.json` > `design/wicomm.json` > opção do plugin > padrão.
+ * Precedence of each key: `design/design-system.json` > `design/wicomm.json` > plugin option > default.
  *
- * Aqui também mora o que diz "isto é tela" (`telasDoProjeto`, `eCodigoDeTela`): o lembrete e o aviso de valor solto
- * usam a mesma régua.
+ * This is also where "this is a screen" lives (`projectScreens`, `isScreenCode`): the reminder and the loose-value
+ * warning use the same ruler.
+ *
+ * The JSON keys of the project file (`pasta`, `visual`, `densidade`, ...) and the plugin option keys
+ * (`pasta_do_front`, `largura`) are persisted in user projects and settings, so they keep their names.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
 export const PLUGIN = "design-wicomm";
-export const ARQUIVO_DO_PROJETO = join("design", "design-system.json");
-export const ARQUIVO_ANTIGO = join("design", "wicomm.json");
+export const PROJECT_FILE = join("design", "design-system.json");
+export const LEGACY_FILE = join("design", "wicomm.json");
 
-/** As opções do plugin (`userConfig` do plugin.json); o teste confere que as duas listas concordam. */
-export const OPCOES_DO_PLUGIN = ["pasta_do_front", "largura"];
+/** The plugin options (`userConfig` in plugin.json); the test checks that both lists agree. */
+export const PLUGIN_OPTIONS = ["pasta_do_front", "largura"];
 
-/** As extensões que o padrão derivado de `pasta` conta como tela. */
-const EXTENSOES_DE_TELA = ["tsx", "jsx", "vue", "svelte", "css", "scss", "html"];
+/** The extensions that the pattern derived from `pasta` counts as screens. */
+const SCREEN_EXTENSIONS = ["tsx", "jsx", "vue", "svelte", "css", "scss", "html"];
 
-/** Exclusões do padrão derivado de `pasta`: teste não é tela. */
-const TESTES_FORA = ["*.test.*", "*.spec.*", "__tests__/**"];
+/** Exclusions of the pattern derived from `pasta`: a test is not a screen. */
+const TEST_EXCLUDES = ["*.test.*", "*.spec.*", "__tests__/**"];
 
-const objeto = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const lista = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.length > 0) : []);
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const stringList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.length > 0) : []);
 
 /**
- * O arquivo de configuração deste projeto: o nome novo se existe; senão o antigo, se existe; senão o novo (para criar).
+ * The configuration file of this project: the new name if it exists; otherwise the old one, if it exists; otherwise
+ * the new one (to be created).
  */
-export function arquivoDoProjeto(raiz) {
-  if (existsSync(join(raiz, ARQUIVO_DO_PROJETO))) return join(raiz, ARQUIVO_DO_PROJETO);
-  if (existsSync(join(raiz, ARQUIVO_ANTIGO))) return join(raiz, ARQUIVO_ANTIGO);
-  return join(raiz, ARQUIVO_DO_PROJETO);
+export function projectFile(root) {
+  if (existsSync(join(root, PROJECT_FILE))) return join(root, PROJECT_FILE);
+  if (existsSync(join(root, LEGACY_FILE))) return join(root, LEGACY_FILE);
+  return join(root, PROJECT_FILE);
 }
 
-/** JSON de um arquivo de settings, ou `null` se falta ou não lê (nunca lança: erro de leitura é "sem opção"). */
-export function lerSettings(caminho) {
+/** JSON of a settings file, or `null` if it is missing or unreadable (never throws: a read error means "no option"). */
+export function readSettings(path) {
   try {
-    if (!existsSync(caminho)) return null;
-    const lido = JSON.parse(readFileSync(caminho, "utf-8").replace(/^\uFEFF/, ""));
-    return objeto(lido) ? lido : null;
+    if (!existsSync(path)) return null;
+    const parsed = JSON.parse(readFileSync(path, "utf-8").replace(/^\uFEFF/, ""));
+    return isObject(parsed) ? parsed : null;
   } catch {
     return null;
   }
 }
 
-/** JSON de um arquivo do projeto: `{}` quando falta; ilegível é erro (config quebrada não fica calada). */
-export function lerJsonDoProjeto(caminho) {
-  if (!existsSync(caminho)) return {};
-  let lido;
+/** JSON of a project file: `{}` when missing; unreadable is an error (a broken config does not stay silent). */
+export function readProjectJson(path) {
+  if (!existsSync(path)) return {};
+  let parsed;
   try {
-    lido = JSON.parse(readFileSync(caminho, "utf-8").replace(/^\uFEFF/, ""));
+    parsed = JSON.parse(readFileSync(path, "utf-8").replace(/^\uFEFF/, ""));
   } catch (e) {
-    throw new Error(`${caminho} ilegível: ${e.message}`);
+    throw new Error(`${path} unreadable: ${e.message}`);
   }
-  return objeto(lido) ? lido : {};
+  return isObject(parsed) ? parsed : {};
 }
 
-/** A pasta de configuração da conta: `CLAUDE_CONFIG_DIR` quando o env o diz, senão `<home>/.claude`. */
-export const pastaDeConfig = (home = homedir(), env = process.env) => (env?.CLAUDE_CONFIG_DIR ? env.CLAUDE_CONFIG_DIR : join(home, ".claude"));
+/** The account configuration folder: `CLAUDE_CONFIG_DIR` when the env sets it, else `<home>/.claude`. */
+export const configDir = (home = homedir(), env = process.env) => (env?.CLAUDE_CONFIG_DIR ? env.CLAUDE_CONFIG_DIR : join(home, ".claude"));
 
-/** As opções gravadas para `design-wicomm@*` em `pluginConfigs` do settings da conta (`{}` sem nada gravado). */
-export function opcoesDoPlugin(home = homedir(), env = process.env) {
-  const configs = lerSettings(join(pastaDeConfig(home, env), "settings.json"))?.pluginConfigs;
-  if (!objeto(configs)) return {};
-  const chave = Object.keys(configs).find((id) => id.split("@")[0] === PLUGIN && id.includes("@"));
-  const opcoes = chave ? configs[chave]?.options : null;
-  return objeto(opcoes) ? opcoes : {};
+/** The options saved for `design-wicomm@*` in `pluginConfigs` of the account settings (`{}` when nothing is saved). */
+export function pluginOptions(home = homedir(), env = process.env) {
+  const configs = readSettings(join(configDir(home, env), "settings.json"))?.pluginConfigs;
+  if (!isObject(configs)) return {};
+  const key = Object.keys(configs).find((id) => id.split("@")[0] === PLUGIN && id.includes("@"));
+  const options = key ? configs[key]?.options : null;
+  return isObject(options) ? options : {};
 }
 
-/** Booleano de um valor: `false`/"false" desliga; ausente ou outra coisa fica no padrão. */
-export function booleanoDaOpcao(valor, padrao = true) {
-  if (valor === false || /^(false|0|no|off)$/i.test(String(valor ?? ""))) return false;
-  if (valor === true || /^(true|1|yes|on)$/i.test(String(valor ?? ""))) return true;
-  return padrao;
-}
-
-/**
- * O valor de uma opção do plugin: a variável `CLAUDE_PLUGIN_OPTION_<CHAVE>` que o app exporta para o hook; sem ela, o
- * que o app gravou em `pluginConfigs`; sem nenhum dos dois, `undefined` (vale o padrão de quem lê).
- */
-export function opcao(chave, { home = homedir(), env = process.env } = {}) {
-  const doEnv = env[`CLAUDE_PLUGIN_OPTION_${chave.toUpperCase()}`];
-  if (doEnv !== undefined && doEnv !== "") return doEnv;
-  return opcoesDoPlugin(home, env)[chave];
+/** Boolean of a value: `false`/"false" turns it off; missing or anything else keeps the default. */
+export function optionBoolean(value, fallback = true) {
+  if (value === false || /^(false|0|no|off)$/i.test(String(value ?? ""))) return false;
+  if (value === true || /^(true|1|yes|on)$/i.test(String(value ?? ""))) return true;
+  return fallback;
 }
 
 /**
- * A configuração do projeto, já com a precedência aplicada entre os dois nomes do arquivo. `temArquivo` diz se o
- * projeto entrou no sistema. Arquivo ilegível é erro.
+ * The value of a plugin option: the `CLAUDE_PLUGIN_OPTION_<KEY>` variable the app exports to the hook; without it,
+ * what the app saved in `pluginConfigs`; with neither, `undefined` (the reader's default applies).
  */
-export function configDoProjeto(raiz) {
-  const antigo = lerJsonDoProjeto(join(raiz, ARQUIVO_ANTIGO));
-  const novo = lerJsonDoProjeto(join(raiz, ARQUIVO_DO_PROJETO));
-  return { ...antigo, ...novo, temArquivo: existsSync(arquivoDoProjeto(raiz)) };
+export function option(key, { home = homedir(), env = process.env } = {}) {
+  const fromEnv = env[`CLAUDE_PLUGIN_OPTION_${key.toUpperCase()}`];
+  if (fromEnv !== undefined && fromEnv !== "") return fromEnv;
+  return pluginOptions(home, env)[key];
 }
 
 /**
- * Os globs do que é tela neste projeto: `visual` do arquivo; sem ele, derivados da pasta do front (`pasta`, senão a
- * opção `pasta_do_front`): as telas por extensão, sem os testes. `null` quando o projeto não diz onde está o front.
- * `ambiente`: `{ home, env }`, trocáveis nos testes.
+ * The project configuration, with the precedence between the two file names already applied. `hasFile` says whether
+ * the project joined the system. An unreadable file is an error.
  */
-export function telasDoProjeto(raiz, ambiente = {}) {
-  const amb = { home: ambiente.home ?? homedir(), env: ambiente.env ?? process.env };
-  const projeto = configDoProjeto(raiz);
-  const visual = lista(projeto.visual);
-  if (visual.length > 0) return { visual, projeto };
-  const doProjeto = typeof projeto.pasta === "string" ? projeto.pasta : "";
-  const daOpcao = typeof opcao("pasta_do_front", amb) === "string" ? opcao("pasta_do_front", amb) : "";
-  if (!doProjeto && !daOpcao) return null;
-  const pasta = (doProjeto || daOpcao).replace(/^(?:\.\/)+(?=.)/, "").replace(/\/+$/, "") || ".";
-  const derivado = pasta === "."
-    ? [...EXTENSOES_DE_TELA.map((e) => `**/*.${e}`), ...TESTES_FORA.map((g) => `!**/${g}`)]
-    : [...EXTENSOES_DE_TELA.map((e) => `${pasta}/**/*.${e}`), ...TESTES_FORA.map((g) => `!${pasta}/**/${g}`)];
-  return { visual: derivado, projeto };
+export function projectConfig(root) {
+  const legacy = readProjectJson(join(root, LEGACY_FILE));
+  const current = readProjectJson(join(root, PROJECT_FILE));
+  return { ...legacy, ...current, hasFile: existsSync(projectFile(root)) };
 }
 
-/** Glob (`**`, `*`, `?`) → RegExp sobre caminho com `/`. */
-export function globParaRegex(glob) {
+/**
+ * The globs of what is a screen in this project: `visual` from the file; without it, derived from the front folder
+ * (`pasta`, else the `pasta_do_front` option): screens by extension, without tests. `null` when the project does not say
+ * where the front is. `env`: `{ home, env }`, replaceable in tests.
+ */
+export function projectScreens(root, environment = {}) {
+  const amb = { home: environment.home ?? homedir(), env: environment.env ?? process.env };
+  const project = projectConfig(root);
+  const visual = stringList(project.visual);
+  if (visual.length > 0) return { visual, project };
+  const fromProject = typeof project.pasta === "string" ? project.pasta : "";
+  const fromOption = typeof option("pasta_do_front", amb) === "string" ? option("pasta_do_front", amb) : "";
+  if (!fromProject && !fromOption) return null;
+  const folder = (fromProject || fromOption).replace(/^(?:\.\/)+(?=.)/, "").replace(/\/+$/, "") || ".";
+  const derived = folder === "."
+    ? [...SCREEN_EXTENSIONS.map((e) => `**/*.${e}`), ...TEST_EXCLUDES.map((g) => `!**/${g}`)]
+    : [...SCREEN_EXTENSIONS.map((e) => `${folder}/**/*.${e}`), ...TEST_EXCLUDES.map((g) => `!${folder}/**/${g}`)];
+  return { visual: derived, project };
+}
+
+/** Glob (`**`, `*`, `?`) to RegExp over a `/` path. */
+export function globToRegex(glob) {
   let r = "";
   for (let i = 0; i < glob.length; i++) {
     const c = glob[i];
@@ -141,17 +145,17 @@ export function globParaRegex(glob) {
 }
 
 /**
- * Código de tela segundo os globs. Casa em qualquer ponto do caminho (sufixo depois de `/`), para pegar também o
- * caminho absoluto de outro worktree.
+ * Screen code according to the globs. Matches at any point of the path (a suffix after a `/`), so it also catches the
+ * absolute path of another worktree.
  */
-export function eCodigoDeTela(caminho, globs) {
-  if (typeof caminho !== "string" || caminho.length === 0) return false;
-  const partes = caminho.split("\\").join("/").split("/");
-  const incluidos = globs.filter((g) => !g.startsWith("!")).map(globParaRegex);
-  const excluidos = globs.filter((g) => g.startsWith("!")).map((g) => globParaRegex(g.slice(1)));
-  for (let i = 0; i < partes.length; i++) {
-    const sufixo = partes.slice(i).join("/");
-    if (incluidos.some((r) => r.test(sufixo)) && !excluidos.some((r) => r.test(sufixo))) return true;
+export function isScreenCode(path, globs) {
+  if (typeof path !== "string" || path.length === 0) return false;
+  const parts = path.split("\\").join("/").split("/");
+  const included = globs.filter((g) => !g.startsWith("!")).map(globToRegex);
+  const excluded = globs.filter((g) => g.startsWith("!")).map((g) => globToRegex(g.slice(1)));
+  for (let i = 0; i < parts.length; i++) {
+    const suffix = parts.slice(i).join("/");
+    if (included.some((r) => r.test(suffix)) && !excluded.some((r) => r.test(suffix))) return true;
   }
   return false;
 }

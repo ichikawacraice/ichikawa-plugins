@@ -67,6 +67,14 @@ Files: `ceu.ts` → `sky.ts` · `fundo-dia.ts` → `day-background.ts` · `fundo
 
 **Files:** `base/ANATOMIA.md` → `ANATOMY.md` · `base/CONVENCOES.md` → `CONVENTIONS.md` · `tema/` → `theme/` · `licencas/` → `licenses/` · `TERCEIROS.md` → `THIRD-PARTY.md`. The project state file is already English (`design/design-system.json`).
 
+**Hooks:** `lembrete-de-design` → `design-reminder` · `valor-solto` → `loose-value`; tests follow (`achar-detector` → `find-detector`).
+
+**Scripts:** `base-do-projeto` → `project-base` · `dados/` → `data/` · `densidade` → `density` · `estado` → `status` · `medir-contraste` → `measure-contrast` · `medir-deriva` → `measure-drift` · `lib/contraste` → `lib/contrast` · `lib/fonte` → `lib/source` · `lib/tema` → `lib/theme`. CLI verbs `estampar` → `stamp`, `atualizar` → `update`; flags `--densidade` → `--density` · `--pasta` → `--folder` · `--resolvido` → `--resolved` · `--tema` → `--theme` · `--idioma` → `--idiom` · `--de` → `--from`.
+
+**Folders and files:** `modelos/` → `templates/` · `tema/logotipo/` → `theme/logo/` · `sobre-claro` → `on-light` · `sobre-escuro` → `on-dark` · `simbolo-sobre-claro` → `symbol-on-light` · `tema.json` → `theme.json` · `tema.tokens.json` → `theme.tokens.json` · `fixtures/temas/outro` → `fixtures/themes/other`. Old names `ANATOMIA.md`, `CONVENCOES.md`, `design/tema/` are still read as a fallback.
+
+**Kept (persisted contracts in user projects and settings):** the keys of `design/design-system.json` (`pasta`, `visual`, `densidade`, `densidadePorRota`, `fontes`, `lembrete`, `valorSolto`, `guardas`, `pecas`, `revisoes`, `base`, `versao`), the plugin options `pasta_do_front` and `largura`, the density values `instrumento|site`, and the keys inside the theme data files.
+
 ## `security` (ex-`seguranca`)
 
 **Agents:** `mapeador` → `mapper` · `revisor` → `reviewer` · `variantes` → `variants` · `verificador` → `verifier`

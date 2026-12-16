@@ -20,8 +20,8 @@ export const PASTA = dirname(fileURLToPath(import.meta.url));
 
 /** Cada skill: o alvo (ferramenta e o que casa no input) e os pedidos que disparam e que não disparam. */
 export const SKILLS = {
-  "novo-projeto": {
-    alvo: { tool: "Skill", casa: "novo-projeto" },
+  "new-project": {
+    alvo: { tool: "Skill", casa: "new-project" },
     sim: [
       "Vou começar um painel interno novo em React para o time de atendimento. Monta a base do projeto no padrão Wicomm.",
       "Cria do zero um app Next para controle de estoque da Wicomm, já com o design system.",
@@ -47,8 +47,8 @@ export const SKILLS = {
       "Configura o ESLint com as regras de hooks do React neste projeto.",
     ],
   },
-  "auditar-projeto": {
-    alvo: { tool: "Skill", casa: "auditar-projeto" },
+  "audit-project": {
+    alvo: { tool: "Skill", casa: "audit-project" },
     sim: [
       "Audita este app React contra o padrão Wicomm e grava a auditoria.",
       "Quanto o WiControl se afasta do design system da Wicomm? Quero números.",
@@ -74,8 +74,8 @@ export const SKILLS = {
       "Traduz os textos da tela de login para inglês.",
     ],
   },
-  "plano-de-padronizacao": {
-    alvo: { tool: "Skill", casa: "plano-de-padronizacao" },
+  "standardization-plan": {
+    alvo: { tool: "Skill", casa: "standardization-plan" },
     sim: [
       "Com a auditoria pronta, monta o plano de padronização deste app para a base Wicomm.",
       "/design-wicomm:padronizar",
@@ -101,8 +101,8 @@ export const SKILLS = {
       "Explica o que é Tailwind v4 e o que mudou da v3.",
     ],
   },
-  "peca-do-kit": {
-    alvo: { tool: "Skill", casa: "peca-do-kit" },
+  "kit-component": {
+    alvo: { tool: "Skill", casa: "kit-component" },
     sim: [
       "Preciso de um diálogo de confirmação para excluir um cliente. Qual peça do kit Wicomm uso e como instalo?",
       "Instala o botão do registro Wicomm neste projeto.",
@@ -128,8 +128,8 @@ export const SKILLS = {
       "Escreve o README do repositório.",
     ],
   },
-  "atualizar-sistema": {
-    alvo: { tool: "Skill", casa: "atualizar-sistema" },
+  "update-system": {
+    alvo: { tool: "Skill", casa: "update-system" },
     sim: [
       "Atualiza o design system deste projeto para a versão nova da Wicomm.",
       "/design-wicomm:atualizar",
@@ -155,8 +155,8 @@ export const SKILLS = {
       "Escreve uma migration que adiciona a coluna status na tabela pedidos.",
     ],
   },
-  "aplicar-tema": {
-    alvo: { tool: "Skill", casa: "aplicar-tema" },
+  "apply-theme": {
+    alvo: { tool: "Skill", casa: "apply-theme" },
     sim: [
       "Aplica o tema Wicomm neste projeto.",
       "/design-wicomm:aplicar-tema",
@@ -182,8 +182,8 @@ export const SKILLS = {
       "Escreve a migration que cria a tabela de pedidos.",
     ],
   },
-  acessibilidade: {
-    alvo: { tool: "Skill", casa: "acessibilidade" },
+  accessibility: {
+    alvo: { tool: "Skill", casa: "accessibility" },
     sim: [
       "Audita a acessibilidade da tela de pedidos.",
       "Esta tela de cadastro é acessível? Confere contra o WCAG AA.",
@@ -209,8 +209,8 @@ export const SKILLS = {
       "Revisa a tela nova de relatórios antes do PR: hierarquia, densidade e ação primária.",
     ],
   },
-  "textos-de-interface": {
-    alvo: { tool: "Skill", casa: "textos-de-interface" },
+  "ui-copy": {
+    alvo: { tool: "Skill", casa: "ui-copy" },
     sim: [
       "Que texto eu ponho no botão que exclui um pedido?",
       "Escreve a mensagem de erro para quando o upload da imagem falha.",
@@ -236,7 +236,7 @@ export const SKILLS = {
       "Onde ponho o aviso de que a sincronização com o servidor falhou?",
     ],
   },
-  "revisao-de-arquitetura-de-ui": {
+  "ui-architecture-review": {
     alvo: { tool: "Agent", casa: "designer" },
     sim: [
       "Desenha a tela de lista de pedidos deste app.",
@@ -263,8 +263,8 @@ export const SKILLS = {
       "Otimiza a consulta SQL que lista os clientes inativos.",
     ],
   },
-  "critica-de-ui": {
-    alvo: { tool: "Agent", casa: "critico-de-ui" },
+  "ui-critique": {
+    alvo: { tool: "Agent", casa: "ui-critic" },
     sim: [
       "Critica a tela de pedidos que acabei de mudar.",
       "Revisa o design da tela de login antes de eu abrir o PR.",

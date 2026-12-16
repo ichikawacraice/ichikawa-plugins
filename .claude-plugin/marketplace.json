@@ -22,7 +22,7 @@
     {
       "name": "design-wicomm",
       "source": "./plugins/design-wicomm",
-      "description": "Design system dos apps React internos da Wicomm, com o tema da marca. Só para projetos internos."
+      "description": "Design system for Wicomm's internal React apps, with the brand theme. For internal projects only."
     },
     {
       "name": "seguranca",

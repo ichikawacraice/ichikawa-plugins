@@ -1,21 +1,26 @@
 {
   "name": "design-wicomm",
-  "description": "Design system dos apps React internos da Wicomm, com a marca: a base (direção de design, anatomia, convenções), o tema Wicomm, o designer (antes do código, em tela nova) e o crítico de UI com nota, mais as skills de projeto novo, auditoria, padronização, peça do kit, acessibilidade, textos e atualização.",
+  "description": "Design system for Wicomm's internal React apps, with the brand: the base (design direction, anatomy, conventions), the Wicomm theme, the designer (before the code, on a new screen) and the scored UI critic, plus the skills for new project, audit, standardization, kit component, accessibility, UI copy and update.",
   "author": {
     "name": "Wicomm"
   },
-  "keywords": ["design-system", "react", "shadcn", "wicomm"],
+  "keywords": [
+    "design-system",
+    "react",
+    "shadcn",
+    "wicomm"
+  ],
   "userConfig": {
     "pasta_do_front": {
       "type": "string",
-      "title": "Pasta do front",
-      "description": "Pasta das telas (ex.: web). Vazio usa `pasta` do design/design-system.json; se o projeto diz a pasta, ele vence.",
+      "title": "Front folder",
+      "description": "Folder of the screens (e.g. web). Empty uses `pasta` from design/design-system.json; if the project says the folder, it wins.",
       "default": ""
     },
     "largura": {
       "type": "number",
-      "title": "Largura de referência (px)",
-      "description": "Largura em que o designer e o crítico olham a tela. `largura` do design/design-system.json vence esta opção.",
+      "title": "Reference width (px)",
+      "description": "Width at which the designer and the critic look at the screen. `largura` in design/design-system.json wins over this option.",
       "default": 1280
     }
   }
