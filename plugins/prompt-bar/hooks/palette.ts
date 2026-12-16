@@ -1,13 +1,13 @@
 import { makeColors } from './make-colors.js'
 
 /**
- * Uma paleta por céu, cada uma só com o seu modo (`only`): o app deve seguir o botão de tema do kit, não o modo do sistema.
- * Só os cinzas mudam; erro, sucesso e git ficam os do app. No dia, o destaque também muda (ICH-F35).
+ * One palette per sky, each with only its own mode (`only`): the app should follow the kit's theme button, not the system mode.
+ * Only the grays change; error, success and git stay the app's. By day, the accent changes too (ICH-F35).
  */
 
-/** Noite: quase preto, com um fio de roxo. */
-export const CORES_NOITE = makeColors({
-  label: 'Céu estrelado',
+/** Night: almost black, with a thread of purple. */
+export const NIGHT_COLORS = makeColors({
+  label: 'Starry sky',
   only: 'dark',
   dark: {
     gray: {
@@ -24,13 +24,13 @@ export const CORES_NOITE = makeColors({
   },
 })
 
-/** Dia: quase branco, com um fio do azul do céu. No claro, `surface-2` e `surface-3` têm de ser iguais. */
-export const CORES_DIA = makeColors({
-  label: 'Céu de dia',
+/** Day: almost white, with a thread of the sky's blue. In light mode, `surface-2` and `surface-3` must be equal. */
+export const DAY_COLORS = makeColors({
+  label: 'Day sky',
   only: 'light',
   light: {
-    // O destaque do dia é o azul bebê das páginas (o primário do Painel, #b8dcf7, hover #a6d2f4), com o texto marinho
-    // por cima: só os controles cheios (fillShade 200); o texto de destaque e os links seguem o tom escuro da rampa.
+    // The day accent is the pages' baby blue (the Painel's primary, #b8dcf7, hover #a6d2f4), with navy text on top:
+    // only the filled controls (fillShade 200); accent text and links keep the ramp's dark tone.
     roles: { accent: { seed: '#b8dcf7', stops: { 200: '#b8dcf7', 250: '#a6d2f4' }, fillShade: 200 } },
     gray: {
       anchors: {

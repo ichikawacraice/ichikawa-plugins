@@ -20,7 +20,7 @@ It also ships the stack standards (React, TypeScript, Next, Postgres, Google Clo
 - [The plugins](#the-plugins)
 - [`orquestracao`: the orchestrator and the owners](#orquestracao)
 - [`stack`: the stack standards and reviewers](#stack)
-- [`barra`: the bar above the prompt](#barra)
+- [`prompt-bar`: the bar above the prompt](#prompt-bar)
 - [`design-wicomm`: Wicomm's internal design system](#design-wicomm)
 - [`security`: security review and repository scan](#security)
 - [Install and update](#install-and-update)
@@ -66,7 +66,7 @@ The plugins don't import code from one another. They only meet through files in 
 |---|---|---|
 | [`orquestracao`](#orquestracao) | Orchestrator, owners, questions and deliveries recorded for Inari, and the process: plan, TDD, debug, review, release | account (every project) |
 | [`stack`](#stack) | Reference skills and reviewer agents for React/TS, Next, Vite, Tailwind, API, Postgres, deploy, Google Cloud, security, performance and SEO, with Context7 | account |
-| [`barra`](#barra) | The bar above the prompt: 1 h cache, theme, away mode and the other plugins' buttons | account |
+| [`prompt-bar`](#prompt-bar) | The bar above the prompt: 1 h cache, theme, away mode and the other plugins' buttons | account |
 | [`design-wicomm`](#design-wicomm) | Design system for **Wicomm-internal** React apps: base, theme, designer, critic and audit | only in the internal project |
 | [`security`](#security) | `/security:review`, `/security:scan` and `/security:scan-store`: security review of your PR's diff, the whole repository or the published store, without CI | account |
 
@@ -256,22 +256,24 @@ Details and sources: [`plugins/stack/README.md`](plugins/stack/README.md).
 
 ---
 
-<a id="barra"></a>
-## `barra`: the bar above the prompt
+<a id="prompt-bar"></a>
+## `prompt-bar`: the bar above the prompt
 
 **What it does.** A strip above the Claude Code prompt (desktop app and terminal) with the theme's sky:
 
 - **⧗ Cache:** how much is left of the 1 h cache since the last response. It turns amber at 20 min and becomes a red tag at 10.
-- **☀ / ☾ Theme:** switches between day and night and writes `~/.claude/ichikawa/tema.json`; a choice made in another session shows up within 2 s.
-- **◐ Desligar céu / ◑ Ligar céu** (Turn the sky off / on): turns the app's sky theme off and on (`tema-do-app.json`); the label shows the action.
-- **✺ Efeitos: poucos / completo / mínimo** (Effects: few / full / minimal): cycles how much the sky moves (`efeitos.json`).
-- **◌ Ficar ausente / ↩ Estou de volta** (Go away / I'm back): turns away mode on. While on, sessions ask through Inari and carry on with whatever doesn't depend on you; a finishing owner doesn't archive itself, it stays free, and the orchestrator reuses it for the next item. When turned off, the bar keeps the period, and on your return the orchestrator brings the summary of what happened and archives the free owners.
-- **Other plugins' buttons and watchers:** it reads the `barra.json` of each enabled plugin, shows its buttons (with a counter badge, if declared) and runs its watchers. `orquestracao` declares only a watcher, `respostas` (`perguntas vigiar`, every 30 s, one round per 25 s across all sessions), which delivers the answers given in Inari to the sessions that asked and, once a day, deletes answered questions and finished items older than 7 days (with their cost, old briefs and requests), without spending tokens; ids never repeat after a deletion.
-- **Behind the scenes:** every 60 s it writes the status of the app sessions (`sessoes-do-app.json`) and, every 5 s, carries out what the kit asked (answer a session, open a session). None of this enters the model's context.
+- **☀ / ☾ Theme:** switches between day and night and writes `~/.claude/ichikawa/theme.json`; a choice made in another session shows up within 2 s.
+- **◐ Turn sky off / ◑ Turn sky on:** turns the app's sky theme off and on (`app-theme.json`); the label shows the action.
+- **✺ Effects: some / full / minimal:** cycles how much the sky moves (`effects.json`).
+- **◌ Go away / ↩ I'm back:** turns away mode on (`away.json`). While on, sessions ask through Inari and carry on with whatever doesn't depend on you; a finishing owner doesn't archive itself, it stays free, and the orchestrator reuses it for the next item. When turned off, the bar keeps the period, and on your return the orchestrator brings the summary of what happened and archives the free owners.
+- **Other plugins' buttons and watchers:** it reads the `bar.json` of each enabled plugin, shows its buttons (with a counter badge, if declared) and runs its watchers. `orquestracao` declares only a watcher, `respostas` (`perguntas vigiar`, every 30 s, one round per 25 s across all sessions), which delivers the answers given in Inari to the sessions that asked and, once a day, deletes answered questions and finished items older than 7 days (with their cost, old briefs and requests), without spending tokens; ids never repeat after a deletion.
+- **Behind the scenes:** every 60 s it writes the status of the app sessions (`app-sessions.json`) and, every 5 s, carries out what the kit asked in `requests/` (answer a session, open a session). None of this enters the model's context.
 
-Any plugin gets a button with a `barra.json` at its root: `id`, `rotulo` (label), `comando` (argv, no shell), `ordem` (order); optionally `icone`, `contador` (counter) and `url` (local page, opened in the app's browser). It can also declare `vigias` (watchers): `{ id, comando }` commands the bar runs every 30 s with a 20 s deadline, output ignored. Full contract in [`docs/contratos.md`](docs/contratos.md#botões-e-vigias-da-barra-barrajson).
+Any plugin gets a button with a `bar.json` at its root: `id`, `label`, `command` (argv, no shell), `order`; optionally `icon`, `counter` and `url` (local page, opened in the app's browser). It can also declare `watchers`: `{ id, command }` commands the bar runs every 30 s with a 20 s deadline, output ignored. Full contract in [`docs/contratos.md`](docs/contratos.md#botões-e-vigias-da-barra-barrajson).
 
-**When not to use it:** if you don't want movement, choose **mínimo** (minimal) on the **✺ Efeitos** button (or use `BARRA_SEM_ANIMACAO=1`, or macOS "Reduce motion"), or turn the sky off with **◐ Desligar céu**.
+- **Renamed from `barra`:** uninstall `barra@ichikawa-plugins` and install `prompt-bar@ichikawa-plugins`. Until `orquestracao` moves to English, the bar still reads the old Portuguese names (`barra.json`, `ausente.json`, `tema.json`, `pedidos/`…) as a fallback and writes only the new ones.
+
+**When not to use it:** if you don't want movement, choose **minimal** on the **✺ Effects** button (or use `PROMPT_BAR_NO_ANIMATION=1`, or macOS "Reduce motion"), or turn the sky off with **◐ Turn sky off**.
 
 ---
 
@@ -360,7 +362,7 @@ Runs on the developer's machine, in any repository (GitHub, Bitbucket, Wake's gi
 claude plugin marketplace add ichikawacraice/ichikawa-plugins
 claude plugin install orquestracao@ichikawa-plugins
 claude plugin install stack@ichikawa-plugins
-claude plugin install barra@ichikawa-plugins
+claude plugin install prompt-bar@ichikawa-plugins
 claude plugin install security@ichikawa-plugins    # the first run offers to install gitleaks, trufflehog, semgrep, osv-scanner
 ```
 
@@ -411,7 +413,7 @@ done
 node --test plugins/orquestracao/tests/*.test.mjs
 node --test plugins/design-wicomm/hooks/tests/*.test.mjs plugins/design-wicomm/scripts/tests/*.test.mjs
 node --test plugins/security/scripts/tests/*.test.mjs
-claude plugin test plugins/barra
+claude plugin test plugins/prompt-bar
 ```
 
 - Validate a plugin: `claude plugin validate plugins/<name>`.
