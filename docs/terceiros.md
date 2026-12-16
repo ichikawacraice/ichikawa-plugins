@@ -77,5 +77,5 @@ SOFTWARE.
 | `plugins/stack/agents/*` | ECC: `react-reviewer`, `typescript-reviewer`, `database-reviewer`, `security-reviewer`, `performance-optimizer`, `seo-specialist`, `docs-lookup` | MIT, affaan-m/ECC |
 | `plugins/stack/skills/*` | ECC: skills de React, TS, Next, Vite, motion, API, backend, Postgres, deploy, docker, segurança, benchmark, SEO, refactor-clean, documentation-lookup | MIT, affaan-m/ECC |
 | `plugins/stack/skills/react` (composição) | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) — `composition-patterns` | MIT (declarada no frontmatter da skill de origem) © Vercel |
-| `plugins/stack/skills/tailwind` | [wshobson/agents](https://github.com/wshobson/agents) — `tailwind-design-system` | MIT © 2024 Seth Hobson (`plugins/stack/licencas/`) |
-| `plugins/stack/skills/seguranca` | [agamm/claude-code-owasp](https://github.com/agamm/claude-code-owasp) | MIT (`plugins/stack/licencas/LICENSE-agamm`) |
+| `plugins/stack/skills/tailwind` | [wshobson/agents](https://github.com/wshobson/agents) — `tailwind-design-system` | MIT © 2024 Seth Hobson (`plugins/stack/licenses/`) |
+| `plugins/stack/skills/security` | [agamm/claude-code-owasp](https://github.com/agamm/claude-code-owasp) | MIT (`plugins/stack/licenses/LICENSE-agamm`) |

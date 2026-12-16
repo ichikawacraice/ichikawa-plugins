@@ -53,6 +53,8 @@ Every translation PR follows this table. A name not listed here is translated li
 
 **Agents:** `desempenho` → `performance` · `docs` · `revisor-banco` → `db-reviewer` · `revisor-react-ts` → `react-ts-reviewer` · `seguranca` → `security` · `seo`
 
+**Folders and files:** `licencas/` → `licenses/` · `referencias/` → `references/` · `composicao.md` → `composition.md` · `desempenho.md` → `performance.md` · `migracao-v3-v4.md` → `migration-v3-v4.md` · `diagnostico.md` → `diagnostics.md`; `owasp-2025.md` stays.
+
 ## `prompt-bar` (ex-`barra`)
 
 Files: `ceu.ts` → `sky.ts` · `fundo-dia.ts` → `day-background.ts` · `fundo-noite.ts` → `night-background.ts` · `logica.ts` → `logic.ts` · `paleta.ts` → `palette.ts` · `pedidos.ts` → `requests.ts` · `sessoes.ts` → `sessions.ts`; tests follow (`barra.test.tsx` → `prompt-bar.test.tsx`).

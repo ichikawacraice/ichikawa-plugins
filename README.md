@@ -222,29 +222,29 @@ Most warn or ask first. These block: the wait loop with no deadline, the message
 | `stack:nextjs` | Next 15/16 with App Router: cache, Server Actions, `proxy.ts`, hydration, metadata |
 | `stack:vite` | `vite.config`, environment variables, proxy, chunks, SPA deploy |
 | `stack:tailwind` | Tailwind v4 with tokens and shadcn/ui, dark mode, CVA, migration from v3 |
-| `stack:animacao` | `motion/react` and CSS: springs, `prefers-reduced-motion`, AnimatePresence, SSR without flash |
+| `stack:animation` | `motion/react` and CSS: springs, `prefers-reduced-motion`, AnimatePresence, SSR without flash |
 | `stack:api` | Next/Node routes: status, Zod, error envelope, pagination, N+1, transaction, retry |
 | `stack:postgres` | Indexes, fast and safe RLS, types, UPSERT, cursor pagination, slow queries |
 | `stack:deploy` | GitHub Actions, multi-stage Dockerfile, compose with Postgres, Cloud Run, rollback |
 | `stack:google-cloud` | Service accounts, ADC/WIF without JSON keys, Secret Manager, Scheduler, Pub/Sub, cost |
-| `stack:seguranca` | Checklist while writing: secrets, input, XSS/CSRF, session, RLS, payment, OWASP 2025 |
-| `stack:desempenho` | Measure before optimizing: Web Vitals, p95, bundle; bad metric → likely cause |
-| `stack:seo-tecnico` | Indexing, canonical, sitemap, product JSON-LD (Next, FastStore, Wake) |
-| `stack:codigo-morto` | Find and delete unused code (knip, depcheck), in steps with tests |
-| `stack:docs-atuais` | Look up current docs through Context7, falling back to the web |
+| `stack:security` | Checklist while writing: secrets, input, XSS/CSRF, session, RLS, payment, OWASP 2025 |
+| `stack:performance` | Measure before optimizing: Web Vitals, p95, bundle; bad metric → likely cause |
+| `stack:technical-seo` | Indexing, canonical, sitemap, product JSON-LD (Next, FastStore, Wake) |
+| `stack:dead-code` | Find and delete unused code (knip, depcheck), in steps with tests |
+| `stack:current-docs` | Look up current docs through Context7, falling back to the web |
 
 ### Agents
 
 | Agent | Model | Call it when |
 |---|---|---|
-| `stack:revisor-react-ts` | Sonnet | A component, hook or TS module changed |
-| `stack:revisor-banco` | Opus | Migration, RLS policy, SQL function or new query |
-| `stack:seguranca` | Opus | You touched auth, upload, payment, webhook, or before a sensitive release |
-| `stack:desempenho` | Sonnet | Something is slow or Lighthouse complained |
+| `stack:react-ts-reviewer` | Sonnet | A component, hook or TS module changed |
+| `stack:db-reviewer` | Opus | Migration, RLS policy, SQL function or new query |
+| `stack:security` | Opus | You touched auth, upload, payment, webhook, or before a sensitive release |
+| `stack:performance` | Sonnet | Something is slow or Lighthouse complained |
 | `stack:seo` | Sonnet | Audit the storefront (PLP/PDP), meta tags and JSON-LD |
 | `stack:docs` | Haiku | "How do you use X in the current version?" |
 
-Reviewers only read and return Critical/Important/Minor findings; none of them edits.
+The reviewers only read and return Critical/Important/Minor findings; `stack:performance` proposes changes and edits only when asked.
 
 ### When to use it and when not to
 
