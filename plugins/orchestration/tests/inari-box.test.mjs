@@ -133,3 +133,12 @@ test('consuming twice records once', () => {
   assert.deepEqual(consumeBoxAnswers(), []);
   assert.equal(requests().length, 0, 'the box only writes the file; count delivers');
 });
+
+test('writeCard deletes a stale answer left in saida/ under the same label', () => {
+  const label = state.label(PROJECT, QUESTION.id);
+  output(`${label}.json`, { versao: 1, id: label, resposta: 'stale answer from an older question' });
+  assert.equal(readOutputs().length, 1);
+  assert.ok(writeCard(PROJECT, QUESTION));
+  assert.equal(existsSync(join(box, 'saida', `${label}.json`)), false);
+  assert.deepEqual(readOutputs(), []);
+});

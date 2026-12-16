@@ -94,7 +94,7 @@ const HELP = `questions — questions to the operator and the project's items
   questions role <orchestrator|none> --session-id ID   marks this session's role (the ID comes from the session start)
   questions hand-off-role --session-id ID   right before /clear: the next session in this folder inherits the role
   questions prefix [SIG] [--all]            the project's prefix (IZA in IZA-F3); with SIG, changes it; --all lists all
-  questions archive                         deletes questions and deliveries older than 7 days (count does it once a day)
+  questions archive                         deletes answered or dismissed questions, and finished deliveries, older than 7 days (count does it once a day)
   questions away [on|off]                   away mode: status, turn on or off (by: chat)
   questions away free [--json]              the free owners (sessions with no live item) and the items they delivered
   questions away summary [--md] [--since ISO --until ISO]   what happened in the pending period (or the given one)

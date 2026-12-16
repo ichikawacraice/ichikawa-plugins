@@ -1,7 +1,7 @@
 // The Inari card box (contract in the inari repository's docs): files only.
 // `entrada/` is ours, `saida/` is Inari's; the kit deletes both. Best effort: never brings the caller down.
 // The folder names, the env var and the card fields are Inari's contract, so they stay as Inari reads them.
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import * as state from './state.mjs';
@@ -46,6 +46,8 @@ export function writeCard(project, q, env = process.env) {
     const card = cardOf(project, q);
     const folder = join(boxFolder(env), 'entrada');
     mkdirSync(folder, { recursive: true, mode: 0o700 });
+    // Numbering restarts at Q1 on upgrade: an old answer under this label must not answer the new question.
+    rmSync(join(boxFolder(env), 'saida', `${card.id}.json`), { force: true });
     const target = join(folder, `${card.id}.json`);
     const temp = join(folder, `.${card.id}.${process.pid}.tmp`);
     writeFileSync(temp, `${JSON.stringify(card, null, 2)}\n`, { mode: 0o600 });

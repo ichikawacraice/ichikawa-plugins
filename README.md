@@ -397,7 +397,7 @@ Every plugin now has English names: skills, agents, commands, hooks, files, the 
 | `stack` | Same plugin name; update it. Skills and agents are renamed (`stack:seguranca` → `stack:security`, `stack:desempenho` → `stack:performance`, `stack:revisor-banco` → `stack:db-reviewer`…). |
 | `design-wicomm` | Same plugin name; update it. Skills, agents and commands are renamed (`/design-wicomm:novo` → `/design-wicomm:new`, `auditar` → `audit`…). A project's `ANATOMIA.md`/`CONVENCOES.md` are still read as a fallback for `ANATOMY.md`/`CONVENTIONS.md`. |
 
-**Old state is not migrated.** The state files in `~/.claude/ichikawa` changed to version 2 with English names and keys ([`docs/contracts.md`](docs/contracts.md)). Questions, items, prefixes, the orchestrator record, away mode, theme and effects saved under the old names are no longer read: answer or finish what is open before upgrading, and set the prefix again with `questions prefix` if you had a custom one.
+**Old state is not migrated.** The state files in `~/.claude/ichikawa` changed to version 2 with English names and keys ([`docs/contracts.md`](docs/contracts.md)). Questions, items, prefixes, the orchestrator record, away mode, theme and effects saved under the old names are no longer read: answer or finish what is open before upgrading, and set the prefix again with `questions prefix` if you had a custom one. Question numbers start again at `Q1`, so also empty Inari's box (`entrada/` and `saida/`) when upgrading, or an old answer could be read as the answer to a new question.
 
 ---
 
