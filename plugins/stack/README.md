@@ -16,7 +16,7 @@ The company stack knowledge in a single plugin: React/TypeScript, Next.js, Node,
 | `stack:animation` | Interface motion without a performance cost |
 | `stack:tailwind` | Tailwind and design systems |
 | `stack:api` | Next/Node routes: status, error envelope, pagination, N+1, transaction, cache |
-| `stack:postgres` | Indexes, RLS, types, queries, diagnostics (migrations belong to `orquestracao:migrations-seguras`; Supabase to the `supabase@claude-plugins-official` plugin) |
+| `stack:postgres` | Indexes, RLS, types, queries, diagnostics (migrations belong to `orchestration:safe-migrations`; Supabase to the `supabase@claude-plugins-official` plugin) |
 | `stack:deploy` | GitHub Actions, Node Dockerfile, compose with Postgres, health check, Cloud Run, rollback |
 | `stack:security` | Checklist while writing code: secrets, input, authn/authz, RLS, payment, OWASP 2025 |
 | `stack:performance` | Measure before optimizing; Web Vitals, latency and bundle targets |
@@ -43,7 +43,7 @@ The company stack knowledge in a single plugin: React/TypeScript, Next.js, Node,
 
 - Node 20.18.1 or newer and `npx` (the `@upstash/context7-mcp` package requires `node >= 20.18.1`) and internet access for Context7.
 - For the Google Cloud examples in `stack:deploy`: `gcloud` installed and authenticated. Nothing runs by itself; the commands are for you or the session to run with the operator's ok.
-- The `orquestracao@ichikawa-plugins` and `supabase@claude-plugins-official` plugins complete what the skills point to, but are not required.
+- The `orchestration@ichikawa-plugins` and `supabase@claude-plugins-official` plugins complete what the skills point to, but are not required.
 
 ## Sources and licenses
 

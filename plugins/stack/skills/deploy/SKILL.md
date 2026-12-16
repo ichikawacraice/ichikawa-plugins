@@ -7,7 +7,7 @@ description: Pipeline and delivery — GitHub Actions (lint, typecheck, test, bu
 
 # Deploy
 
-The branch flow and the release (`develop` → `main`) belong to `orquestracao:release`. Here: how the app is packaged, verified and rolled back.
+The branch flow and the release (`develop` → `main`) belong to `orchestration:release`. Here: how the app is packaged, verified and rolled back.
 
 ## Strategy
 
@@ -17,7 +17,7 @@ The branch flow and the release (`develop` → `main`) belong to `orquestracao:r
 | Blue-green | critical service, instant rollback | doubled infrastructure during the switch |
 | Canary (% of traffic) | risky change, high traffic | needs traffic splitting and watching metrics |
 
-In any of them, **two versions of the code coexist**: the migration and the API contract must work for both the old and the new one (`orquestracao:migrations-seguras`).
+In any of them, **two versions of the code coexist**: the migration and the API contract must work for both the old and the new one (`orchestration:safe-migrations`).
 
 ## GitHub Actions (CI)
 
@@ -150,7 +150,7 @@ gcloud run deploy my-service --set-secrets=DATABASE_URL=secret-name:latest
 - The container **listens on the port in the `PORT` variable** (Cloud Run's default is 8080); don't hardcode another one.
 - Each deploy creates an immutable revision: rollback is redirecting traffic, not rebuilding. That's why you keep the old revisions.
 - `--min-instances` above 0 avoids cold starts, at the cost of paying for an idle instance; decide based on measured latency.
-- A production deploy, a traffic change and a new secret belong to the operator (`orquestracao:release`): the agent prepares the command and waits for the ok.
+- A production deploy, a traffic change and a new secret belong to the operator (`orchestration:release`): the agent prepares the command and waits for the ok.
 
 ## Rollback
 

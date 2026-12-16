@@ -7,7 +7,7 @@ description: React 19 and TypeScript patterns for writing and reviewing componen
 
 # React 19
 
-Text adapted from affaan-m/ECC (MIT) and, for the composition and performance parts, from vercel-labs/agent-skills (MIT, © Vercel). Details in `references/`: `composition.md` (components that scale), `performance.md` (waterfalls, bundle, re-renders). Component and screen tests: the `orquestracao:testes-de-tela` skill.
+Text adapted from affaan-m/ECC (MIT) and, for the composition and performance parts, from vercel-labs/agent-skills (MIT, © Vercel). Details in `references/`: `composition.md` (components that scale), `performance.md` (waterfalls, bundle, re-renders). Component and screen tests: the `orchestration:ui-tests` skill.
 
 ## What changed in React 19 (common mistakes coming from 18)
 

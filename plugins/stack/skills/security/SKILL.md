@@ -7,7 +7,7 @@ description: Quick-reference checklist for writing secure code — secrets, inpu
 
 # Security (reference while writing)
 
-To review a diff or the project, the `stack:security` agent. A risky change (auth, permissions, secrets, money) also goes through `orquestracao:revisar`. OWASP 2025, ASVS and LLM table: `references/owasp-2025.md`.
+To review a diff or the project, the `stack:security` agent. A risky change (auth, permissions, secrets, money) also goes through `orchestration:review`. OWASP 2025, ASVS and LLM table: `references/owasp-2025.md`.
 
 ## 1. Secrets
 

@@ -7,7 +7,7 @@ description: Quick Postgres and Supabase reference — which index for each quer
 
 # Postgres (and Supabase)
 
-- **Migrations** (adding/removing a column, an index on a table with data, a backfill): `orquestracao:migrations-seguras`. This skill is for designing and querying.
+- **Migrations** (adding/removing a column, an index on a table with data, a backfill): `orchestration:safe-migrations`. This skill is for designing and querying.
 - **Supabase** (Auth, Storage, Edge Functions, `@supabase/ssr`, CLI, MCP, advisors): the official `supabase@claude-plugins-official` plugin and its `supabase` skill. Here, only what is plain Postgres.
 - To review a database change, the `stack:db-reviewer` agent.
 
@@ -31,7 +31,7 @@ create index on users (email) include (name, created_at);       -- covering: no 
 
 - **Every FK needs an index** on the child column (Postgres doesn't create it). Without it, a `DELETE` on the parent and a `JOIN` scan the table. Query to find the missing ones: `references/diagnostics.md`.
 - An extra index costs writes. Don't create one "just in case": create it when `EXPLAIN` shows a `Seq Scan` on a table that matters.
-- On a table with traffic, `create index concurrently`, in its own file (see `orquestracao:migrations-seguras`).
+- On a table with traffic, `create index concurrently`, in its own file (see `orchestration:safe-migrations`).
 
 ## Measure before touching
 
