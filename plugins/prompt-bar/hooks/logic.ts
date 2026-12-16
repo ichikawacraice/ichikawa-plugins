@@ -42,37 +42,10 @@ export function readAway(text: string | null): Away {
   const v = JSON.parse(text) as unknown
   if (v === null || typeof v !== 'object' || Array.isArray(v)) throw new Error('away.json is not a JSON object')
   const o = v as Record<string, unknown>
-  // shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — `ligado`/`desde` from ausente.json.
-  const on = 'on' in o ? o.on === true : o.ligado === true
-  const since = typeof o.since === 'string' ? o.since : typeof o.desde === 'string' ? o.desde : undefined
+  const on = o.on === true
+  const since = typeof o.since === 'string' ? o.since : undefined
 
   return { on, ...(since !== undefined ? { since } : {}) }
-}
-
-/** A candidate away file: its text and its modification time. */
-export type AwayFile = { text: string; mtimeMs: number }
-
-/** When the file last changed: `until`/`since` (or the legacy `ate`/`desde`) when readable, else its mtime. */
-function awayStamp(f: AwayFile): number {
-  try {
-    const o = JSON.parse(f.text) as Record<string, unknown>
-    const at = Date.parse(String(o.until ?? o.ate ?? o.since ?? o.desde))
-    if (Number.isFinite(at)) return at
-  } catch {
-    /* unreadable: the mtime decides, and readAway reports it */
-  }
-  return f.mtimeMs
-}
-
-/**
- * The newest of the away files (the bar writes `away.json`, the old `perguntas ausente` writes `ausente.json`), so a
- * toggle on either side shows up. A tie keeps the first (the English one).
- */
-// shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — only needed while ausente.json has a writer.
-export function newestAway(files: readonly AwayFile[]): string | null {
-  let best: AwayFile | null = null
-  for (const f of files) if (best === null || awayStamp(f) > awayStamp(best)) best = f
-  return best?.text ?? null
 }
 
 /**
@@ -99,8 +72,7 @@ export function readTheme(text: string | null): ThemeChoice {
   if (text === null) return DEFAULT_THEME
   try {
     const v = JSON.parse(text) as Record<string, unknown> | null
-    // shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — `tema: "claro"` from tema.json.
-    return v !== null && typeof v === 'object' && (v.theme === 'light' || v.tema === 'claro') ? 'light' : DEFAULT_THEME
+    return v !== null && typeof v === 'object' && v.theme === 'light' ? 'light' : DEFAULT_THEME
   } catch {
     return DEFAULT_THEME
   }
@@ -120,8 +92,7 @@ export function readAppTheme(text: string | null): boolean {
   try {
     const v = JSON.parse(text) as Record<string, unknown> | null
     if (v === null || typeof v !== 'object') return true
-    // shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — `ligado` from tema-do-app.json.
-    return !('on' in v ? v.on === false : v.ligado === false)
+    return v.on !== false
   } catch {
     return true
   }
@@ -142,17 +113,12 @@ export const EFFECTS: readonly Effects[] = ['none', 'some', 'full']
 /** No file, unreadable or unknown value: some. */
 export const DEFAULT_EFFECTS: Effects = 'some'
 
-// shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — the values of efeitos.json.
-const LEGACY_EFFECTS: Record<string, Effects> = { nenhum: 'none', poucos: 'some', completo: 'full' }
-
 export function readEffects(text: string | null): Effects {
   if (text === null) return DEFAULT_EFFECTS
   try {
     const o = JSON.parse(text) as Record<string, unknown> | null
     const v = o?.effects
-    if (EFFECTS.includes(v as Effects)) return v as Effects
-    const legacy = o?.efeitos
-    return typeof legacy === 'string' && Object.hasOwn(LEGACY_EFFECTS, legacy) ? (LEGACY_EFFECTS[legacy] as Effects) : DEFAULT_EFFECTS
+    return EFFECTS.includes(v as Effects) ? (v as Effects) : DEFAULT_EFFECTS
   } catch {
     return DEFAULT_EFFECTS
   }
@@ -225,8 +191,6 @@ export function enabledPlugins(installed: unknown, enabled: Record<string, boole
 
 /** The button manifest at a plugin's root. */
 export const BAR_JSON = 'bar.json'
-// shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — `orquestracao` still ships barra.json.
-export const LEGACY_BAR_JSON = 'barra.json'
 
 export const DEFAULT_ORDER = 100
 const BUTTON_ID = /^[A-Za-z0-9_-]{1,40}$/
@@ -240,35 +204,31 @@ export const replaceRoot = (argv: readonly string[], root: string): string[] => 
 const isArgv = (v: unknown): v is string[] =>
   Array.isArray(v) && v.length > 0 && v.every(a => typeof a === 'string') && (v[0] as string).trim() !== ''
 
-/** The English key, else the legacy Portuguese one. */
-// shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — the keys of barra.json.
-const pick = (o: Record<string, unknown>, key: string, legacy: string): unknown => (o[key] !== undefined ? o[key] : o[legacy])
-
 /** Reads a plugin's `bar.json`: the valid buttons and watchers, with the root replaced, and one error per rejected item. */
-export function readBarJson(text: string, plugin: EnabledPlugin, file: string = BAR_JSON): { buttons: Button[]; watchers: Watcher[]; errors: string[] } {
+export function readBarJson(text: string, plugin: EnabledPlugin): { buttons: Button[]; watchers: Watcher[]; errors: string[] } {
   const errors: string[] = []
   let v: unknown
   try {
     v = JSON.parse(text)
   } catch (err) {
-    return { buttons: [], watchers: [], errors: [`${plugin.id}: ${file} is not JSON (${err instanceof Error ? err.message : String(err)})`] }
+    return { buttons: [], watchers: [], errors: [`${plugin.id}: ${BAR_JSON} is not JSON (${err instanceof Error ? err.message : String(err)})`] }
   }
   const owner = (v ?? {}) as Record<string, unknown>
-  const buttonList = pick(owner, 'buttons', 'botoes')
-  const watcherList = pick(owner, 'watchers', 'vigias')
+  const buttonList = owner.buttons
+  const watcherList = owner.watchers
   if (!Array.isArray(buttonList) && !Array.isArray(watcherList)) {
-    return { buttons: [], watchers: [], errors: [`${plugin.id}: ${file} has neither "buttons" nor "watchers"`] }
+    return { buttons: [], watchers: [], errors: [`${plugin.id}: ${BAR_JSON} has neither "buttons" nor "watchers"`] }
   }
   const buttons: Button[] = []
   const seen = new Set<string>()
   ;(Array.isArray(buttonList) ? (buttonList as unknown[]) : []).forEach((b: unknown, i) => {
     const o = (b ?? {}) as Record<string, unknown>
     const where = `${plugin.id}: button ${typeof o.id === 'string' ? o.id : `#${i + 1}`}`
-    const label = pick(o, 'label', 'rotulo')
-    const command = pick(o, 'command', 'comando')
-    const counter = pick(o, 'counter', 'contador')
-    const hint = pick(o, 'hint', 'dica')
-    const order = pick(o, 'order', 'ordem')
+    const label = o.label
+    const command = o.command
+    const counter = o.counter
+    const hint = o.hint
+    const order = o.order
     if (typeof o.id !== 'string' || !BUTTON_ID.test(o.id)) return void errors.push(`${where}: invalid "id"`)
     if (seen.has(o.id)) return void errors.push(`${where}: repeated "id"`)
     if (typeof label !== 'string' || label.trim() === '') return void errors.push(`${where}: no "label"`)
@@ -276,7 +236,7 @@ export function readBarJson(text: string, plugin: EnabledPlugin, file: string = 
     if (counter !== undefined && !isArgv(counter)) return void errors.push(`${where}: "counter" is not a list of strings`)
     if (o.url !== undefined && (typeof o.url !== 'string' || !LOCAL_URL.test(o.url))) return void errors.push(`${where}: "url" is not a local page (http://127.0.0.1 or http://localhost)`)
     seen.add(o.id)
-    const icon = validIcon(pick(o, 'icon', 'icone'))
+    const icon = validIcon(o.icon)
     buttons.push({
       key: `${plugin.id}/${o.id}`,
       plugin: plugin.id,
@@ -295,7 +255,7 @@ export function readBarJson(text: string, plugin: EnabledPlugin, file: string = 
   ;(Array.isArray(watcherList) ? (watcherList as unknown[]) : []).forEach((x: unknown, i) => {
     const o = (x ?? {}) as Record<string, unknown>
     const where = `${plugin.id}: watcher ${typeof o.id === 'string' ? o.id : `#${i + 1}`}`
-    const command = pick(o, 'command', 'comando')
+    const command = o.command
     if (typeof o.id !== 'string' || !BUTTON_ID.test(o.id)) return void errors.push(`${where}: invalid "id"`)
     if (seenWatchers.has(o.id)) return void errors.push(`${where}: repeated "id"`)
     if (!isArgv(command)) return void errors.push(`${where}: "command" is not a list of strings`)
@@ -370,9 +330,6 @@ export const REQUEST_FILE_NAME = /^[A-Za-z0-9_-]{1,80}\.json$/
 export const NOT_JSON = 'not JSON'
 const SESSION = /^local_[A-Za-z0-9-]{1,80}$/
 
-// shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — `tipo` values from pedidos/.
-const LEGACY_TYPES: Record<string, string> = { responder: 'reply', 'abrir-sessao': 'open-session' }
-
 /** Validates a request: returns the request or the reason it was rejected. */
 export function readRequest(text: string, now: number): { request: Request } | { reason: string } {
   let v: unknown
@@ -382,12 +339,11 @@ export function readRequest(text: string, now: number): { request: Request } | {
     return { reason: NOT_JSON }
   }
   const o = (v ?? {}) as Record<string, unknown>
-  const rawType = pick(o, 'type', 'tipo')
-  const type = typeof rawType === 'string' && Object.hasOwn(LEGACY_TYPES, rawType) ? LEGACY_TYPES[rawType] : rawType
-  const session = pick(o, 'session', 'sessao')
-  const body = pick(o, 'text', 'texto')
-  const createdAt = pick(o, 'createdAt', 'criadoEm')
-  if (type !== 'open-session' && type !== 'reply') return { reason: `unknown type: ${String(rawType)}` }
+  const type = o.type
+  const session = o.session
+  const body = o.text
+  const createdAt = o.createdAt
+  if (type !== 'open-session' && type !== 'reply') return { reason: `unknown type: ${String(type)}` }
   if (typeof session !== 'string' || !SESSION.test(session)) return { reason: 'invalid session' }
   if (type === 'reply' && (typeof body !== 'string' || body.trim() === '')) return { reason: 'reply without text' }
   const created = typeof createdAt === 'string' ? Date.parse(createdAt) : Number.NaN
@@ -395,9 +351,9 @@ export function readRequest(text: string, now: number): { request: Request } | {
   if (now - created > REQUEST_TTL_MS) return { reason: 'expired (over 30 min)' }
   if (type !== 'reply') return { request: { type: 'open-session', session, createdAt: createdAt as string } }
   // The fallback (the orchestrator, when the owner is gone) is optional: malformed, it is left out without rejecting the request.
-  const r = (pick(o, 'fallback', 'reserva') ?? null) as Record<string, unknown> | null
-  const fbSession = r ? pick(r, 'session', 'sessao') : undefined
-  const fbText = r ? pick(r, 'text', 'texto') : undefined
+  const r = (o.fallback ?? null) as Record<string, unknown> | null
+  const fbSession = r ? r.session : undefined
+  const fbText = r ? r.text : undefined
   const fallback =
     typeof fbSession === 'string' && SESSION.test(fbSession) && fbSession !== session && typeof fbText === 'string' && fbText.trim() !== ''
       ? { session: fbSession, text: fbText }

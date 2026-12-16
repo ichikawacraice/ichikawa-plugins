@@ -1,4 +1,4 @@
-// The day scene: the light sky of the kit's page (orquestracao/lib/publico/ceu-dia.js), ported from canvas to SVG.
+// The day scene: the light sky of the kit's former page (the old orquestracao/lib/publico/ceu-dia.js), ported from canvas to SVG.
 // Blue that lightens toward the horizon, the top corners a shade deeper, clouds drifting slowly and the huge sun
 // rising at the bottom, with the breathing halo and glints rising from its edge. Same geometry as the night's planet.
 

@@ -21,7 +21,7 @@ test('soughtIds: app ids only, no repeats, up to 20; missing or unreadable is no
   expect(soughtIds('{"sessions": "local_x"}')).toEqual([])
   expect(soughtIds(JSON.stringify({ sessions: [id(1), id(1), 'local_short', 'b82d761a-df18-4096-9c8a-362d942e037a', 7] }))).toEqual([id(1)])
   expect(soughtIds(JSON.stringify({ sessions: Array.from({ length: 25 }, (_, n) => id(n)) }))).toHaveLength(20)
-  expect(soughtIds(JSON.stringify({ sessoes: [id(2)] })), 'the legacy sessoes-procuradas.json key').toEqual([id(2)])
+  expect(soughtIds(JSON.stringify({ sessoes: [id(2)] })), 'the old Portuguese key is no longer read').toEqual([])
 })
 
 test('stillFresh: under 50 s is fresh; missing, unreadable, old or from the future is not', () => {

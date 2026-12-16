@@ -8,14 +8,14 @@ The bar above the Claude Code prompt (desktop app and terminal). It shows:
 - **Effects**: the button `✺ Effects: some`, `full` or `minimal` cycles the level some → full → minimal → some, writing `~/.claude/ichikawa/effects.json`.
 - **Away**: a button that turns away mode on and off, writing `~/.claude/ichikawa/away.json` (`$ICHIKAWA_HOME` changes the folder). When turned off, it keeps the period (`since` = when it was turned on, `until` = when it was turned off); the orchestrator builds the summary on your return from it. An old file without `until` doesn't become a period.
 - **Other plugins' buttons and watchers**: it reads the `bar.json` at the root of every plugin installed and enabled in this project, shows the buttons in order and runs the `watchers` (below).
-- **Sessions for the kit**: every 60 s it writes `~/.claude/ichikawa/app-sessions.json` with the app's session list (`list_sessions`, which only the app can see) and the session itself. If another session wrote less than 50 s ago, it doesn't read again. `orquestracao` reads it to know whether the session that asked a question is still open. It is mod interface: nothing enters the model's context.
-- **Requests**: every 5 s it checks `~/.claude/ichikawa/requests/` and carries out what the kit asked (`reply` to a session, `open-session`). An answer given in Inari is written to the question file and delivered by the watcher `orquestracao` declares: it becomes a request here. The target session delivers the answer in its own conversation, with no sender; another session only steps in as a backup after 20 to 40 s, and the text says it came from the question page and that the sender shouldn't be replied to.
+- **Sessions for the kit**: every 60 s it writes `~/.claude/ichikawa/app-sessions.json` with the app's session list (`list_sessions`, which only the app can see) and the session itself. If another session wrote less than 50 s ago, it doesn't read again. `orchestration` reads it to know whether the session that asked a question is still open. It is mod interface: nothing enters the model's context.
+- **Requests**: every 5 s it checks `~/.claude/ichikawa/requests/` and carries out what the kit asked (`reply` to a session, `open-session`). An answer given in Inari is written to the question file and delivered by the watcher `orchestration` declares: it becomes a request here. The target session delivers the answer in its own conversation, with no sender; another session only steps in as a backup after 20 to 40 s, and the text says it came from the question page and that the sender shouldn't be replied to.
 
 It only reads files, runs the declared counters and watchers and reads `list_sessions` at most once a minute across all open sessions.
 
 ## Upgrading from `barra`
 
-The plugin was called `barra`. Uninstall `barra@ichikawa-plugins` and install `prompt-bar@ichikawa-plugins`. Until `orquestracao` moves to the English names, the bar still reads the old ones as a fallback: `barra.json` (with `botoes`, `vigias`, `rotulo`, `comando`…) when a plugin has no `bar.json`, the old state files (`ausente.json`, `tema.json`, `tema-do-app.json`, `efeitos.json`, `sessoes-procuradas.json`) when the new one is missing, the `pedidos/` folder next to `requests/`, and `BARRA_SEM_ANIMACAO`. It always writes the new names.
+The plugin was called `barra`. Uninstall `barra@ichikawa-plugins` and install `prompt-bar@ichikawa-plugins`. The bar reads and writes only the English names: `bar.json` (a plugin that still ships `barra.json` gets no button), `away.json`, `theme.json`, `app-theme.json`, `effects.json`, `sought-sessions.json`, the `requests/` folder and `PROMPT_BAR_NO_ANIMATION`. The old Portuguese files are no longer read: a choice saved before the upgrade (theme, effects, away mode) goes back to its default once.
 
 ## Theme (dark and light, by the button)
 
@@ -37,7 +37,7 @@ The plugin was called `barra`. Uninstall `barra@ichikawa-plugins` and install `p
 3. `${CLAUDE_PLUGIN_ROOT}` in any argument becomes the folder of the owning plugin.
 4. A click runs `command` detached; the bar doesn't wait. With `url` (local pages only), it waits for `command` and opens the page in the app's browser; in the terminal, in the system browser.
 5. `counter` prints an integer, shown as a badge, run at most every 30 s with a 3 s deadline.
-6. Each watcher: `{ "id", "command" }`, run every 30 s with a 20 s deadline (it runs in the background and nothing waits on it; under heavy load the round took over 4 s), output ignored. A failure reaches the bar's log only after 3 rounds in a row (~90 s), once per text; a single overrun while the app starts up stays quiet. For periodic work with no button (`orquestracao` declares one that delivers the answers given in Inari).
+6. Each watcher: `{ "id", "command" }`, run every 30 s with a 20 s deadline (it runs in the background and nothing waits on it; under heavy load the round took over 4 s), output ignored. A failure reaches the bar's log only after 3 rounds in a row (~90 s), once per text; a single overrun while the app starts up stays quiet. For periodic work with no button (`orchestration` declares one that delivers the answers given in Inari).
 
 The full contract is in [`docs/contratos.md`](../../docs/contratos.md).
 

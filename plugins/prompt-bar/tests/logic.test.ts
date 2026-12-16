@@ -7,7 +7,6 @@ import {
   saoPauloIso,
   validIcon,
   readAway,
-  newestAway,
   readBarJson,
   readCounter,
   readEffects,
@@ -31,8 +30,8 @@ import {
   WATCHER_FAILURES_TO_WARN,
 } from '../hooks/logic.js'
 
-const ROOT = '/cache/ichikawa/orquestracao/1.0.0'
-const PLUGIN = { id: 'orquestracao@ichikawa', root: ROOT }
+const ROOT = '/cache/ichikawa/orchestration/1.0.0'
+const PLUGIN = { id: 'orchestration@ichikawa', root: ROOT }
 
 test('mergeEnabled: the highest-precedence source wins key by key; a non-boolean value is ignored', () => {
   const user = { 'a@m': true, 'b@m': true, 'c@m': false }
@@ -63,15 +62,15 @@ test('enabledPlugins: only installed and enabled; disabled or not installed here
     version: 2,
     plugins: {
       'extra@ichikawa': [{ scope: 'user', installPath: '/c/extra' }],
-      'orquestracao@ichikawa': [{ scope: 'user', installPath: ROOT }],
+      'orchestration@ichikawa': [{ scope: 'user', installPath: ROOT }],
       'disabled@ichikawa': [{ scope: 'user', installPath: '/c/d' }],
       'other-project@ichikawa': [{ scope: 'project', projectPath: '/p/x', installPath: '/c/x' }],
     },
   }
-  const enabled = { 'extra@ichikawa': true, 'orquestracao@ichikawa': true, 'disabled@ichikawa': false, 'other-project@ichikawa': true, 'not-installed@ichikawa': true }
+  const enabled = { 'extra@ichikawa': true, 'orchestration@ichikawa': true, 'disabled@ichikawa': false, 'other-project@ichikawa': true, 'not-installed@ichikawa': true }
   expect(enabledPlugins(installed, enabled, '/p/this')).toEqual([
     { id: 'extra@ichikawa', root: '/c/extra' },
-    { id: 'orquestracao@ichikawa', root: ROOT },
+    { id: 'orchestration@ichikawa', root: ROOT },
   ])
   expect(enabledPlugins(null, enabled, '/p')).toEqual([])
 })
@@ -100,7 +99,7 @@ test('readBarJson: valid buttons with the root replaced; the invalid ones become
     ],
   })
   const { buttons, errors } = readBarJson(text, PLUGIN)
-  expect(buttons.map(b => b.key)).toEqual(['orquestracao@ichikawa/questions', 'orquestracao@ichikawa/simple', 'orquestracao@ichikawa/page'])
+  expect(buttons.map(b => b.key)).toEqual(['orchestration@ichikawa/questions', 'orchestration@ichikawa/simple', 'orchestration@ichikawa/page'])
   expect(buttons[2]?.url).toBe('http://127.0.0.1:4800')
   expect(buttons[0]?.url, 'no url: nothing').toBeUndefined()
   expect(buttons[0]?.command).toEqual(['node', `${ROOT}/bin/p.mjs`, 'page'])
@@ -112,30 +111,7 @@ test('readBarJson: valid buttons with the root replaced; the invalid ones become
   expect(errors.some(e => /"url" is not a local page/.test(e))).toBe(true)
   expect(readBarJson('{', PLUGIN).errors[0]).toMatch(/bar\.json is not JSON/)
   expect(readBarJson('{}', PLUGIN).errors).toEqual([`${PLUGIN.id}: bar.json has neither "buttons" nor "watchers"`])
-})
-
-test('readBarJson: the legacy barra.json keys (botoes, rotulo, comando, contador, icone, dica, ordem, vigias) still read', () => {
-  const text = JSON.stringify({
-    botoes: [{ id: 'perguntas', rotulo: 'Perguntas', icone: '◫', dica: 'Abre', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/bin/p.mjs'], contador: ['node', '${CLAUDE_PLUGIN_ROOT}/bin/c.mjs'], ordem: 20 }],
-    vigias: [{ id: 'respostas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'vigiar'] }],
-  })
-  const { buttons, watchers, errors } = readBarJson(text, PLUGIN, 'barra.json')
-  expect(errors).toEqual([])
-  expect(buttons).toEqual([
-    {
-      key: `${PLUGIN.id}/perguntas`,
-      plugin: PLUGIN.id,
-      root: ROOT,
-      label: 'Perguntas',
-      icon: '◫',
-      hint: 'Abre',
-      command: ['node', `${ROOT}/bin/p.mjs`],
-      counter: ['node', `${ROOT}/bin/c.mjs`],
-      order: 20,
-    },
-  ])
-  expect(watchers).toEqual([{ key: `${PLUGIN.id}/respostas`, plugin: PLUGIN.id, root: ROOT, command: ['node', `${ROOT}/lib/cli.mjs`, 'vigiar'] }])
-  expect(readBarJson('{', PLUGIN, 'barra.json').errors[0], 'the error names the file read').toMatch(/barra\.json is not JSON/)
+  expect(readBarJson(JSON.stringify({ botoes: [{ id: 'q', rotulo: 'Q', comando: ['x'] }] }), PLUGIN).buttons, 'the old Portuguese keys are no longer read').toEqual([])
 })
 
 test('sortButtons: lowest order on the left; ties by key', () => {
@@ -177,17 +153,12 @@ test('away: no file or on != true is present; the written text follows the contr
   expect(readAway('{"on": false}')).toEqual({ on: false })
   expect(readAway('{"on": "yes"}')).toEqual({ on: false })
   expect(readAway('{"on": true, "since": "x"}')).toEqual({ on: true, since: 'x' })
+  expect(readAway('{"ligado": true, "desde": "x"}'), 'the old Portuguese keys are no longer read').toEqual({ on: false })
   expect(() => readAway('{')).toThrow()
   expect(() => readAway('[]')).toThrow()
   const now = Date.UTC(2026, 10, 14, 0, 15)
   expect(saoPauloIso(now)).toBe('2026-11-13T21:15:00-03:00')
   expect(JSON.parse(awayText(true, now))).toEqual({ on: true, since: '2026-11-13T21:15:00-03:00', by: 'prompt-bar' })
-})
-
-test('away: the legacy ausente.json keys (ligado, desde) still read', () => {
-  expect(readAway('{"ligado": true, "desde": "x", "por": "orquestracao"}')).toEqual({ on: true, since: 'x' })
-  expect(readAway('{"ligado": "sim"}')).toEqual({ on: false })
-  expect(readAway('{"on": false, "ligado": true}'), 'the English key wins').toEqual({ on: false })
 })
 
 test('turning off keeps the since of turning on and the until', () => {
@@ -210,17 +181,7 @@ test('readRequest: types, session, text and the 30 min deadline', () => {
   expect(readRequest(JSON.stringify({ ...ok, type: 'constructor' }), now)).toEqual({ reason: 'unknown type: constructor' })
   expect(readRequest(JSON.stringify({ ...ok, createdAt: new Date(now - 31 * 60_000).toISOString() }), now)).toEqual({ reason: 'expired (over 30 min)' })
   expect(readRequest('{', now)).toEqual({ reason: 'not JSON' })
-})
-
-test('readRequest: the legacy pedidos/ keys and values (tipo, sessao, texto, criadoEm, reserva) still read', () => {
-  const now = Date.UTC(2026, 10, 14, 0, 0)
-  const criadoEm = new Date(now - 60_000).toISOString()
-  const legacy = { tipo: 'responder', sessao: 'local_abc-123', texto: 'sim', criadoEm, reserva: { sessao: 'local_orq-1', texto: 'for the orchestrator' } }
-  expect(readRequest(JSON.stringify(legacy), now)).toEqual({
-    request: { type: 'reply', session: 'local_abc-123', text: 'sim', createdAt: criadoEm, fallback: { session: 'local_orq-1', text: 'for the orchestrator' } },
-  })
-  expect(readRequest(JSON.stringify({ tipo: 'abrir-sessao', sessao: 'local_a', criadoEm }), now)).toEqual({ request: { type: 'open-session', session: 'local_a', createdAt: criadoEm } })
-  expect(readRequest(JSON.stringify({ ...legacy, tipo: 'apagar' }), now)).toEqual({ reason: 'unknown type: apagar' })
+  expect(readRequest(JSON.stringify({ tipo: 'responder', sessao: 'local_abc-123', texto: 'sim', criadoEm: createdAt }), now), 'the old Portuguese keys are no longer read').toEqual({ reason: 'unknown type: undefined' })
 })
 
 test('readRequest: the fallback (orchestrator) only gets in well formed; a delivery that failed on an archived or deleted session tries the fallback', () => {
@@ -254,8 +215,7 @@ test('theme.json: light only with "light"; no file, unreadable or another value,
   expect(readTheme('{"theme":"blue"}')).toBe('dark')
   expect(readTheme('not json')).toBe('dark')
   expect(readTheme('null')).toBe('dark')
-  expect(readTheme('{"tema":"claro"}'), 'the legacy tema.json').toBe('light')
-  expect(readTheme('{"tema":"escuro"}')).toBe('dark')
+  expect(readTheme('{"tema":"claro"}'), 'the old Portuguese key is no longer read').toBe('dark')
   expect(oppositeTheme('light')).toBe('dark')
   expect(oppositeTheme('dark')).toBe('light')
   const text = themeText('light', Date.UTC(2026, 10, 14, 0, 15))
@@ -271,8 +231,7 @@ test('app-theme.json: only `"on": false` turns it off; no file, unreadable or an
   expect(readAppTheme('junk')).toBe(true)
   expect(readAppTheme('null')).toBe(true)
   expect(readAppTheme('{"on":false,"at":"2026-11-13T21:15:00-03:00","by":"painel"}')).toBe(false)
-  expect(readAppTheme('{"ligado":false}'), 'the legacy tema-do-app.json').toBe(false)
-  expect(readAppTheme('{"ligado":true}')).toBe(true)
+  expect(readAppTheme('{"ligado":false}'), 'the old Portuguese key is no longer read').toBe(true)
 })
 
 test('readEffects: the three levels; no file, unreadable or unknown value, some', () => {
@@ -283,14 +242,7 @@ test('readEffects: the three levels; no file, unreadable or unknown value, some'
   expect(readEffects('{')).toBe('some')
   expect(readEffects('{"effects":"everything"}')).toBe('some')
   expect(readEffects('null')).toBe('some')
-})
-
-test('readEffects: the legacy efeitos.json values map to the English levels', () => {
-  expect(readEffects('{"efeitos":"nenhum"}')).toBe('none')
-  expect(readEffects('{"efeitos":"poucos"}')).toBe('some')
-  expect(readEffects('{"efeitos":"completo"}')).toBe('full')
-  expect(readEffects('{"efeitos":"tudo"}')).toBe('some')
-  expect(readEffects('{"efeitos":"constructor"}')).toBe('some')
+  expect(readEffects('{"efeitos":"completo"}'), 'the old Portuguese key is no longer read').toBe('some')
 })
 
 test('readBarJson: watchers only, no buttons; the root is replaced, the invalid becomes an error and the valid goes on', () => {
@@ -352,13 +304,3 @@ test('appThemeText and effectsText: the format the page wrote, read back by the 
   expect(readEffects(e)).toBe('full')
 })
 
-test('newestAway: the newest by until/since (or ate/desde), else by mtime; a tie keeps the first', () => {
-  const bar = { text: '{"on": false, "since": "2026-11-13T19:00:00-03:00", "until": "2026-11-13T20:00:00-03:00"}', mtimeMs: 0 }
-  const old = { text: '{"ligado": true, "desde": "2026-11-13T21:00:00-03:00"}', mtimeMs: 0 }
-  expect(newestAway([bar, old])).toBe(old.text)
-  expect(newestAway([old, bar])).toBe(old.text)
-  const noTime = { text: '{"on": false}', mtimeMs: Date.parse('2026-11-13T22:00:00-03:00') }
-  expect(newestAway([noTime, old])).toBe(noTime.text)
-  expect(newestAway([{ text: 'x', mtimeMs: 5 }, { text: 'y', mtimeMs: 5 }])).toBe('x')
-  expect(newestAway([])).toBeNull()
-})

@@ -9,8 +9,6 @@ export const SESSIONS_FRESH_MS = 50_000
 export const SESSIONS_LIMIT = 50
 /** The owners the page looks for and the list doesn't bring (archived): the bar asks for them, one by one (ICH-F52). */
 export const SOUGHT_FILE = 'sought-sessions.json'
-// shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — `orquestracao` still writes sessoes-procuradas.json.
-export const LEGACY_SOUGHT_FILE = 'sessoes-procuradas.json'
 export const SOUGHT_LIMIT = 20
 const APP_ID = /^local_[0-9a-f-]{36}$/
 
@@ -82,9 +80,7 @@ export function soughtIds(text: string | null): string[] {
   if (text === null) return []
   let raw: unknown
   try {
-    const o = JSON.parse(text) as { sessions?: unknown; sessoes?: unknown }
-    // shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — the `sessoes` key.
-    raw = o.sessions !== undefined ? o.sessions : o.sessoes
+    raw = (JSON.parse(text) as { sessions?: unknown }).sessions
   } catch {
     return []
   }

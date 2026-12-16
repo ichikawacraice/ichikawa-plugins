@@ -68,7 +68,6 @@ test('less motion: the variable turns it on (0/false/no turn it off), and macOS 
   expect(wantsLessMotion('yes', '0')).toBe(true)
   expect(wantsLessMotion('0', null)).toBe(false)
   expect(wantsLessMotion('no', null)).toBe(false)
-  expect(wantsLessMotion('não', null), 'the legacy off value').toBe(false)
   expect(wantsLessMotion('false', '1\n')).toBe(true)
   expect(wantsLessMotion(undefined, '1\n')).toBe(true)
   expect(wantsLessMotion(undefined, '0\n')).toBe(false)

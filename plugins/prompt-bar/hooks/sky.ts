@@ -250,8 +250,7 @@ export function sceneSvg(mode: Mode, width: number, still: boolean): string {
 
 /** Asks for less motion: `PROMPT_BAR_NO_ANIMATION` set, or macOS "Reduce motion" (`defaults` prints 1). */
 export function wantsLessMotion(variable: string | undefined, defaultsOutput: string | null): boolean {
-  // shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — "nao"/"não" were the off values of BARRA_SEM_ANIMACAO.
-  if (variable && !['0', 'false', 'no', 'nao', 'não'].includes(variable.trim().toLowerCase())) return true
+  if (variable && !['0', 'false', 'no'].includes(variable.trim().toLowerCase())) return true
 
   return defaultsOutput?.trim() === '1'
 }
