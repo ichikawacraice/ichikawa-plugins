@@ -1,169 +1,171 @@
 ---
 name: typescript
-description: TypeScript estrito e idiomático — tsconfig, unknown em vez de any, união discriminada, validação com schema na borda, erros tipados e Result, async (allSettled, concorrência limitada, cancelamento), satisfies, branded types. Use ao escrever ou revisar .ts/.tsx, ao ligar strict num projeto, ao tipar resposta de API ou ao tratar erro e promessa.
+description: Strict, idiomatic TypeScript — tsconfig, unknown instead of any, discriminated unions, schema validation at the edge, typed errors and Result, async (allSettled, bounded concurrency, cancellation), satisfies, branded types. Use when writing or reviewing .ts/.tsx, when turning on strict in a project, when typing an API response, or when handling errors and promises.
 ---
+
+**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
 # TypeScript
 
-Texto adaptado de affaan-m/ECC (MIT). O tipo é uma prova, não burocracia: se um erro de tipo resiste a uma anotação razoável, o que está errado costuma ser o desenho.
+Text adapted from affaan-m/ECC (MIT). The type is a proof, not red tape: if a type error resists a reasonable annotation, what is wrong is usually the design.
 
-## tsconfig de base
+## Base tsconfig
 
 ```jsonc
 {
   "compilerOptions": {
     "strict": true,
-    "noUncheckedIndexedAccess": true,   // arr[i] e record[k] podem ser undefined
+    "noUncheckedIndexedAccess": true,   // arr[i] and record[k] may be undefined
     "exactOptionalPropertyTypes": true,
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
-    "verbatimModuleSyntax": true,       // import type explícito; casa com bundlers e type stripping
+    "verbatimModuleSyntax": true,       // explicit import type; fits bundlers and type stripping
     "isolatedModules": true,
-    "moduleResolution": "bundler",      // Vite/Next; use "nodenext" em Node puro
-    "noEmit": true                      // o bundler compila; tsc só confere
+    "moduleResolution": "bundler",      // Vite/Next; use "nodenext" in plain Node
+    "noEmit": true                      // the bundler compiles; tsc only checks
   }
 }
 ```
 
-- `strict` não é opcional. Projeto que não compila em strict tem tarefa de migração, não motivo para desligar. Migre por pasta (`tsconfig` extra) se for grande.
-- `noUncheckedIndexedAccess` gera ruído no começo; o remédio é estreitar (`const [primeiro] = itens; if (!primeiro) …`), não remover a flag.
-- Build do Vite e do Next **não** checam tipo: rode `tsc --noEmit` no CI e no gate.
-- Node 22.18+/24 roda `.ts` direto (remove tipos, não compila). Para isso, `erasableSyntaxOnly: true` proíbe `enum`, `namespace` e parâmetro-propriedade.
+- `strict` is not optional. A project that doesn't compile under strict has a migration task, not a reason to turn it off. Migrate folder by folder (an extra `tsconfig`) if it's large.
+- `noUncheckedIndexedAccess` is noisy at first; the cure is narrowing (`const [first] = items; if (!first) …`), not removing the flag.
+- The Vite and Next builds do **not** type-check: run `tsc --noEmit` in CI and in the gate.
+- Node 22.18+/24 runs `.ts` directly (strips types, doesn't compile). For that, `erasableSyntaxOnly: true` forbids `enum`, `namespace` and parameter properties.
 
-## `any` é bug, `unknown` é a porta
+## `any` is a bug, `unknown` is the door
 
 ```ts
-// ruim
-function mensagem(e: any) { return e.message; }
-// bom
-function mensagem(e: unknown): string {
-  return e instanceof Error ? e.message : "Erro inesperado";
+// bad
+function message(e: any) { return e.message; }
+// good
+function message(e: unknown): string {
+  return e instanceof Error ? e.message : "Unexpected error";
 }
 ```
 
-- Dado de fora (corpo de requisição, JSON, `process.env`, `localStorage`) entra como `unknown` e é **validado**, não afirmado com `as`.
-- `as` que cala o compilador sem conferir nada é onde nasce `undefined is not an object`. Se precisar, o cast fica dentro do módulo que validou.
-- `!` (não nulo) só depois de uma guarda que o justifique.
-- `// @ts-expect-error` com motivo, nunca `@ts-ignore` (o `expect` avisa quando o erro some).
+- Outside data (request body, JSON, `process.env`, `localStorage`) comes in as `unknown` and is **validated**, not asserted with `as`.
+- An `as` that silences the compiler without checking anything is where `undefined is not an object` is born. If you need one, the cast stays inside the module that validated.
+- `!` (non-null) only after a guard that justifies it.
+- `// @ts-expect-error` with a reason, never `@ts-ignore` (the `expect` warns you when the error goes away).
 
-## API pública com tipo explícito, local com inferência
+## Public API with explicit types, locals with inference
 
-- Exporte funções com parâmetros e retorno tipados; deixe o TS inferir variável local.
-- `interface` para forma de objeto que se estende; `type` para união, tupla, mapeado. Literais de string em vez de `enum`.
-- Props de componente: `interface Props` nomeada; sem `React.FC`.
-- Mais de 2–3 parâmetros: objeto de opções. Evite objeto de opções 100% opcional (engole erro de digitação).
+- Export functions with typed parameters and return; let TS infer local variables.
+- `interface` for an object shape that gets extended; `type` for unions, tuples, mapped types. String literals instead of `enum`.
+- Component props: a named `interface Props`; no `React.FC`.
+- More than 2–3 parameters: an options object. Avoid a 100% optional options object (it swallows typos).
 
-## União discriminada como máquina de estados
+## Discriminated union as a state machine
 
 ```ts
-type Pedido =
-  | { tipo: "rascunho"; id: string }
-  | { tipo: "enviado"; id: string; enviadoEm: Date }
-  | { tipo: "pago"; id: string; pagoEm: Date; centavos: number };
+type Order =
+  | { kind: "draft"; id: string }
+  | { kind: "sent"; id: string; sentAt: Date }
+  | { kind: "paid"; id: string; paidAt: Date; cents: number };
 
-function descrever(p: Pedido): string {
-  switch (p.tipo) {
-    case "rascunho": return "Salvo, não enviado";
-    case "enviado":  return `Enviado em ${p.enviadoEm.toISOString()}`;
-    case "pago":     return `Pago ${p.centavos} centavos`;
-    default:         return assertNever(p); // novo membro quebra a compilação aqui
+function describe(o: Order): string {
+  switch (o.kind) {
+    case "draft": return "Saved, not sent";
+    case "sent":  return `Sent at ${o.sentAt.toISOString()}`;
+    case "paid":  return `Paid ${o.cents} cents`;
+    default:      return assertNever(o); // a new member breaks compilation here
   }
 }
-function assertNever(x: never): never { throw new Error(`Caso não tratado: ${JSON.stringify(x)}`); }
+function assertNever(x: never): never { throw new Error(`Unhandled case: ${JSON.stringify(x)}`); }
 ```
 
-Em vez de `{ carregando: boolean; erro?: string; dados?: X }` (estados impossíveis), use `{ status: "carregando" } | { status: "erro"; erro: string } | { status: "ok"; dados: X }`.
+Instead of `{ loading: boolean; error?: string; data?: X }` (impossible states), use `{ status: "loading" } | { status: "error"; error: string } | { status: "ok"; data: X }`.
 
-## Valide na borda, confie por dentro
+## Validate at the edge, trust inside
 
-Um schema (Zod, Valibot) é a checagem em runtime **e** o tipo.
+A schema (Zod, Valibot) is the runtime check **and** the type.
 
 ```ts
 import { z } from "zod";
 
-const Entrada = z.object({
-  email: z.email(),                 // Zod 4: z.email(); z.string().email() é o estilo antigo
-  idade: z.number().int().min(0).max(150),
+const Input = z.object({
+  email: z.email(),                 // Zod 4: z.email(); z.string().email() is the old style
+  age: z.number().int().min(0).max(150),
 });
-type Entrada = z.infer<typeof Entrada>;
+type Input = z.infer<typeof Input>;
 
-const r = Entrada.safeParse(corpo);
-if (!r.success) return { erro: z.flattenError(r.error) }; // Zod 4; no 3 era r.error.flatten()
-const entrada: Entrada = r.data;
+const r = Input.safeParse(body);
+if (!r.success) return { error: z.flattenError(r.error) }; // Zod 4; in 3 it was r.error.flatten()
+const input: Input = r.data;
 ```
 
-- Valide uma vez, na entrada (rota, Server Action, consumidor de fila, leitor de arquivo, `process.env` no start). Daí para dentro o tipo é confiável.
-- Resposta de API de terceiro também é entrada de fora.
-- Guarda de tipo (`x is Config`) ou `asserts` no lugar de cast quando não há schema.
+- Validate once, at the entry point (route, Server Action, queue consumer, file reader, `process.env` at startup). From there inward the type can be trusted.
+- A third-party API response is outside input too.
+- A type guard (`x is Config`) or `asserts` instead of a cast when there is no schema.
 
 ## `satisfies`, `as const`, readonly
 
 ```ts
-const acaoParaStatus = { nova: "aberto", reabrir: "aberto", fechar: "fechado" } as const satisfies Record<Acao, Status>;
+const actionToStatus = { new: "open", reopen: "open", close: "closed" } as const satisfies Record<Action, Status>;
 ```
 
-`satisfies` confere a forma sem alargar o tipo; o literal fica preciso. Parâmetro que a função não muda é `readonly T[]`. Atualize por cópia (`{ ...u, nome }`), não mutando.
+`satisfies` checks the shape without widening the type; the literal stays precise. A parameter the function doesn't change is `readonly T[]`. Update by copying (`{ ...u, name }`), not by mutating.
 
-## IDs e unidades que não podem se misturar
+## IDs and units that must not mix
 
-Dois `string` de significados diferentes (`ClienteId` e `PedidoId`) ou dinheiro em centavos × reais: marca (`brand`) criada **só** no módulo que valida.
+Two `string`s with different meanings (`CustomerId` and `OrderId`) or money in cents × reais: a brand created **only** in the module that validates.
 
 ```ts
-declare const marca: unique symbol;
-export type ClienteId = string & { [marca]: "ClienteId" };
-export function clienteId(v: string): ClienteId {
-  if (!/^cus_[a-z0-9]+$/.test(v)) throw new TypeError(`ClienteId inválido: ${v}`);
-  return v as ClienteId;
+declare const brand: unique symbol;
+export type CustomerId = string & { [brand]: "CustomerId" };
+export function customerId(v: string): CustomerId {
+  if (!/^cus_[a-z0-9]+$/.test(v)) throw new TypeError(`Invalid CustomerId: ${v}`);
+  return v as CustomerId;
 }
 ```
 
-Dinheiro: inteiro em centavos (ou `numeric` no banco), nunca `number` de ponto flutuante com casas.
+Money: an integer in cents (or `numeric` in the database), never a floating-point `number` with decimals.
 
-## Erros
+## Errors
 
-- **Inesperado** (bug, rede caiu): lance `Error` (nunca `throw "texto"`), com causa: `new Error("falha ao carregar pedido", { cause: e })`.
-- **Esperado** (validação, não achou, conflito): devolva um `Result`, o tipo mostra que pode falhar.
+- **Unexpected** (bug, network down): throw an `Error` (never `throw "text"`), with a cause: `new Error("failed to load order", { cause: e })`.
+- **Expected** (validation, not found, conflict): return a `Result`; the type shows it can fail.
 
 ```ts
-type Result<T, E = AppError> = { ok: true; valor: T } | { ok: false; erro: E };
+type Result<T, E = AppError> = { ok: true; value: T } | { ok: false; error: E };
 ```
 
-- Hierarquia curta de erros de domínio com `code` e `status`: `AppError` → `NotFoundError`, `ValidationError`, `UnauthorizedError`. `instanceof` funciona; em alvo antigo, `Object.setPrototypeOf(this, new.target.prototype)`.
-- Mensagem ao usuário ≠ mensagem ao desenvolvedor: no servidor logue o contexto inteiro (sem segredo), ao cliente devolva texto amigável e um `code`.
-- `catch` sempre faz algo: trata, relança ou registra. `catch {}` vazio é achado. `JSON.parse` vai em try/catch.
-- **`redirect()` e `notFound()` do Next lançam de propósito**: não os embrulhe em `try/catch` que engole.
+- A short hierarchy of domain errors with `code` and `status`: `AppError` → `NotFoundError`, `ValidationError`, `UnauthorizedError`. `instanceof` works; on an old target, `Object.setPrototypeOf(this, new.target.prototype)`.
+- Message to the user ≠ message to the developer: on the server log the whole context (no secrets), to the client return friendly text and a `code`.
+- A `catch` always does something: handles, rethrows or logs. An empty `catch {}` is a finding. `JSON.parse` goes in a try/catch.
+- **Next's `redirect()` and `notFound()` throw on purpose**: don't wrap them in a `try/catch` that swallows.
 
 ## Async
 
 ```ts
-// independentes e uma falha não derruba as outras
-const rs = await Promise.allSettled(ids.map(buscar));
-// tudo ou nada
+// independent, and one failure doesn't take down the others
+const rs = await Promise.allSettled(ids.map(fetchOne));
+// all or nothing
 const [a, b] = await Promise.all([x(), y()]);
 ```
 
-- `forEach(async …)` não espera: use `for…of` ou `Promise.all(map)`.
-- Promessa solta (sem `await` nem `.catch`) vira rejeição não tratada. Ative `@typescript-eslint/no-floating-promises`.
-- Centenas de promessas de uma vez estouram conexão: limite a concorrência (`p-limit`, ou um pool de N trabalhadores).
-- Chamada externa leva `AbortSignal` e timeout: `fetch(url, { signal: AbortSignal.timeout(5000) })`. Cancelamento que o chamador controla: `AbortController`.
-- Função `async` sempre rejeita; função comum que devolve promessa pode lançar síncrono (dois formatos de erro). Mantenha `async`.
+- `forEach(async …)` doesn't wait: use `for…of` or `Promise.all(map)`.
+- A floating promise (no `await` nor `.catch`) becomes an unhandled rejection. Turn on `@typescript-eslint/no-floating-promises`.
+- Hundreds of promises at once exhaust connections: limit concurrency (`p-limit`, or a pool of N workers).
+- An external call takes an `AbortSignal` and a timeout: `fetch(url, { signal: AbortSignal.timeout(5000) })`. Cancellation the caller controls: `AbortController`.
+- An `async` function always rejects; a plain function returning a promise can throw synchronously (two error shapes). Keep it `async`.
 
-## Módulos
+## Modules
 
-- Arquivos pequenos e nomeados; sem barrel `index.ts` em código de aplicação (importação circular e bundle maior); `import type` para tipos.
-- Dependência que aponta numa direção só (UI → domínio → dados), nunca o contrário.
-- Antes de adicionar dependência, veja se a plataforma já faz (`structuredClone`, `fetch`, `crypto.randomUUID`, `Intl`, `Array.prototype.toSorted`).
+- Small, named files; no barrel `index.ts` in application code (circular imports and a bigger bundle); `import type` for types.
+- Dependencies point one way only (UI → domain → data), never the reverse.
+- Before adding a dependency, see whether the platform already does it (`structuredClone`, `fetch`, `crypto.randomUUID`, `Intl`, `Array.prototype.toSorted`).
 
-## Teste de tipo
+## Type tests
 
-Tipo público que não pode afrouxar sem aviso ganha teste: `expectTypeOf<Result<User>>().toEqualTypeOf<…>()` (Vitest).
+A public type that must not loosen without warning gets a test: `expectTypeOf<Result<User>>().toEqualTypeOf<…>()` (Vitest).
 
-## Ferramentas
+## Tools
 
-`tsc --noEmit` (ou `tsc -b` com project references), `typescript-eslint` com o conjunto `recommendedTypeChecked`, Prettier. Se o lint tipado está lento, é sinal de estrutura de projeto, não motivo para desligar.
+`tsc --noEmit` (or `tsc -b` with project references), `typescript-eslint` with the `recommendedTypeChecked` set, Prettier. If typed lint is slow, it's a sign of project structure, not a reason to turn it off.
 
-## Antipadrões
+## Anti-patterns
 
-`any` para ganhar tempo; `as` que mente; `enum` (reverse mapping, artefato em runtime); "tipo deus" que modela vários formatos (separe em união); `console.log` esquecido (use logger); `==` no lugar de `===`; `var`; estado mutável de módulo (compartilhado entre requisições no servidor); `process.env.X` espalhado sem validar no start.
+`any` to save time; an `as` that lies; `enum` (reverse mapping, runtime artifact); a "god type" that models several shapes (split it into a union); a leftover `console.log` (use a logger); `==` instead of `===`; `var`; mutable module state (shared across requests on the server); `process.env.X` scattered around without validation at startup.
 
-Fonte: adaptado de affaan-m/ECC (MIT)
+Source: adapted from affaan-m/ECC (MIT)

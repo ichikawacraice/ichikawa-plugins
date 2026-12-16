@@ -1,90 +1,92 @@
 ---
 name: nextjs
-description: Next.js 15/16 com App Router — fronteira server/client, params e cookies assíncronos, cache (fetch, "use cache", revalidate), Server Actions, proxy.ts, Turbopack, hidratação, metadata e variáveis de ambiente. Use ao escrever ou depurar app/, route handlers, middleware/proxy, erro de hidratação, página que não atualiza ou que ficou lenta, ou ao subir de versão do Next.
+description: Next.js 15/16 with the App Router — server/client boundary, async params and cookies, cache (fetch, "use cache", revalidate), Server Actions, proxy.ts, Turbopack, hydration, metadata and environment variables. Use when writing or debugging app/, route handlers, middleware/proxy, a hydration error, a page that doesn't update or got slow, or when upgrading Next.
 ---
 
-# Next.js (App Router, 15 e 16)
+**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
-Texto adaptado de affaan-m/ECC (MIT). **Primeiro descubra a versão** (`next` no `package.json`) e se o projeto usa `app/` ou `pages/`: quase todo erro aqui é conselho de uma versão aplicado em outra. Dúvida de API: agente `docs` (context7) em vez da memória. **VTEX FastStore** é Next por baixo, mas fixa a própria versão e estrutura (`@faststore/core`); não presuma App Router nem `proxy.ts` nele, leia o que está instalado.
+# Next.js (App Router, 15 and 16)
 
-## O que mudou (confira a versão antes de aplicar)
+Text adapted from affaan-m/ECC (MIT). **First find out the version** (`next` in `package.json`) and whether the project uses `app/` or `pages/`: almost every mistake here is advice for one version applied to another. API question: the `docs` agent (context7) instead of memory. **VTEX FastStore** is Next underneath, but pins its own version and structure (`@faststore/core`); don't assume the App Router or `proxy.ts` there, read what is installed.
+
+## What changed (check the version before applying)
 
 **Next 15**
-- `params`, `searchParams`, `cookies()`, `headers()`, `draftMode()` são **assíncronos**: `const { id } = await params;`. Em componente cliente, `use(params)`. Codemod: `npx @next/codemod@canary upgrade latest`.
-- `fetch`, rota GET e o Router Cache do cliente **deixaram de cachear por padrão**. Cache agora é opt-in: `fetch(url, { cache: "force-cache" })`, `next: { revalidate: 60, tags: ["produto"] }`, `export const dynamic = "force-static"`.
-- `after()` roda trabalho depois da resposta. `<Form>` de `next/form`. React 19.
+- `params`, `searchParams`, `cookies()`, `headers()`, `draftMode()` are **async**: `const { id } = await params;`. In a client component, `use(params)`. Codemod: `npx @next/codemod@canary upgrade latest`.
+- `fetch`, GET routes and the client Router Cache **no longer cache by default**. Caching is now opt-in: `fetch(url, { cache: "force-cache" })`, `next: { revalidate: 60, tags: ["product"] }`, `export const dynamic = "force-static"`.
+- `after()` runs work after the response. `<Form>` from `next/form`. React 19.
 
 **Next 16**
-- **Turbopack é o padrão** em `dev` e `build`. Plugin de webpack só existe com `--webpack`.
-- **`middleware.ts` virou `proxy.ts`** (função exportada `proxy`, runtime Node). **Não aponte `proxy.ts` como erro em Next 16**, e não renomeie de volta: quebra.
-- **Cache Components**: `cacheComponents: true` no `next.config`. Tudo é dinâmico por padrão e você marca o que cacheia com a diretiva **`"use cache"`** (função, componente ou arquivo), com `cacheLife("hours")` e `cacheTag("produto")`. Substitui `experimental.ppr`, `dynamicIO` e, na prática, `unstable_cache`. Dado de requisição (`cookies()`, `headers()`, `searchParams`) fica **fora** do escopo `"use cache"`: leia fora e passe como argumento.
-- `revalidateTag(tag, "max")` passa a pedir o perfil de cache como 2º argumento. Em Server Action que precisa ler o que acabou de gravar, `updateTag(tag)`; `refresh()` atualiza a rota.
-- React Compiler estável (`reactCompiler: true`). `next lint` removido (rode ESLint/Biome direto). Node 20.9+. Rota paralela exige `default.js`.
+- **Turbopack is the default** in `dev` and `build`. Webpack plugins only exist with `--webpack`.
+- **`middleware.ts` became `proxy.ts`** (exported function `proxy`, Node runtime). **Don't flag `proxy.ts` as an error in Next 16**, and don't rename it back: it breaks.
+- **Cache Components**: `cacheComponents: true` in `next.config`. Everything is dynamic by default and you mark what gets cached with the **`"use cache"`** directive (function, component or file), with `cacheLife("hours")` and `cacheTag("product")`. Replaces `experimental.ppr`, `dynamicIO` and, in practice, `unstable_cache`. Request data (`cookies()`, `headers()`, `searchParams`) stays **outside** the `"use cache"` scope: read it outside and pass it as an argument.
+- `revalidateTag(tag, "max")` now takes the cache profile as its 2nd argument. In a Server Action that needs to read what it just wrote, `updateTag(tag)`; `refresh()` refreshes the route.
+- React Compiler stable (`reactCompiler: true`). `next lint` removed (run ESLint/Biome directly). Node 20.9+. A parallel route requires `default.js`.
 
-## Server e Client (a regra de ouro)
+## Server and Client (the golden rule)
 
-1. Tudo em `app/` é Server Component até haver `"use client"`. Ponha a diretiva na **folha** (o botão, não a página).
-2. Biblioteca de terceiros que usa estado/efeito sem `"use client"` quebra no servidor: embrulhe num componente seu com a diretiva.
-3. Provider de contexto (tema, Query, auth) é Client Component que recebe `children` e fica no layout; o resto continua servidor.
-4. Passe Server Component para dentro de Client Component **como `children`/prop**, nunca importando.
-5. `import "server-only"` em módulo de banco/segredo; `client-only` no inverso.
-6. Props para o cliente: só o necessário e serializável.
+1. Everything in `app/` is a Server Component until there is a `"use client"`. Put the directive on the **leaf** (the button, not the page).
+2. A third-party library that uses state/effects without `"use client"` breaks on the server: wrap it in your own component with the directive.
+3. A context provider (theme, Query, auth) is a Client Component that receives `children` and sits in the layout; the rest stays server.
+4. Pass a Server Component into a Client Component **as `children`/a prop**, never by importing it.
+5. `import "server-only"` in a database/secret module; `client-only` for the reverse.
+6. Props to the client: only what's needed and serializable.
 
-## Cache: quem está servindo dado velho?
+## Cache: who is serving stale data?
 
-Diagnóstico em ordem:
-1. Qual versão? (15 = opt-in; 16 com `cacheComponents` = `"use cache"`; 14 ou menos = cache agressivo por padrão.)
-2. A rota é estática ou dinâmica? `next build` lista `○` (estática) e `ƒ` (dinâmica). Usar `cookies()`/`headers()`/`searchParams` torna dinâmica.
-3. Há tag/`revalidate` onde o dado muda? Server Action que grava chama `revalidatePath("/produtos")` ou `revalidateTag(...)`/`updateTag(...)`.
-4. CDN/borda na frente (Vercel, Cloudflare, VTEX): olhe `Cache-Control` da resposta, o cache do Next não é o único.
-5. Router Cache do cliente: `router.refresh()` ou `refresh()` na action.
+Diagnosis in order:
+1. Which version? (15 = opt-in; 16 with `cacheComponents` = `"use cache"`; 14 or earlier = aggressive caching by default.)
+2. Is the route static or dynamic? `next build` lists `○` (static) and `ƒ` (dynamic). Using `cookies()`/`headers()`/`searchParams` makes it dynamic.
+3. Is there a tag/`revalidate` where the data changes? A Server Action that writes calls `revalidatePath("/products")` or `revalidateTag(...)`/`updateTag(...)`.
+4. CDN/edge in front (Vercel, Cloudflare, VTEX): look at the response's `Cache-Control`; Next's cache isn't the only one.
+5. The client Router Cache: `router.refresh()` or `refresh()` in the action.
 
-`React.cache` só deduplica dentro de uma requisição; não é cache entre usuários.
+`React.cache` only dedupes within one request; it isn't a cache across users.
 
 ## Server Actions
 
-- `"use server"` num **arquivo próprio** (ou inline em Server Component). Não dá para definir em arquivo `"use client"`; importe de lá.
-- É endpoint público: valide com schema, **autentique dentro** e confira o dono do registro. Variável capturada por closure é criptografada, mas não é autorização.
-- Devolva erro como dado (`useActionState`), não lance para validação de formulário.
-- `redirect()` fora do `try/catch` (ele lança de propósito).
+- `"use server"` in **its own file** (or inline in a Server Component). It can't be defined in a `"use client"` file; import it from there.
+- It is a public endpoint: validate with a schema, **authenticate inside** and check the record's owner. A variable captured by a closure is encrypted, but that isn't authorization.
+- Return errors as data (`useActionState`); don't throw for form validation.
+- `redirect()` outside the `try/catch` (it throws on purpose).
 
-## Route handlers e proxy
+## Route handlers and proxy
 
-- `app/api/x/route.ts` exporta `GET`, `POST`…; `params` assíncrono: `ctx: { params: Promise<{ id: string }> }`.
-- Webhook: leia o corpo bruto (`await req.text()`) para conferir a assinatura antes de `JSON.parse`; trate repetição de evento com idempotência.
-- `proxy.ts` (16) / `middleware.ts` (≤15): auth leve, redirecionamento, reescrita, cabeçalhos. Não faça consulta de banco pesada nele. O `matcher` exclui `_next/static`, imagens e `favicon`.
-- Autorização de verdade fica na **fonte do dado** (Server Component, action, RLS), não só no proxy.
+- `app/api/x/route.ts` exports `GET`, `POST`…; async `params`: `ctx: { params: Promise<{ id: string }> }`.
+- Webhook: read the raw body (`await req.text()`) to check the signature before `JSON.parse`; handle repeated events with idempotency.
+- `proxy.ts` (16) / `middleware.ts` (≤15): light auth, redirects, rewrites, headers. Don't run heavy database queries in it. The `matcher` excludes `_next/static`, images and `favicon`.
+- Real authorization lives at the **data source** (Server Component, action, RLS), not only in the proxy.
 
-## Hidratação (`Hydration failed…`)
+## Hydration (`Hydration failed…`)
 
-Causas, da mais comum à rara:
-1. Valor diferente entre servidor e cliente: `Date.now()`, `Math.random()`, `new Date().toLocaleString()` (fuso/idioma), `window`/`localStorage` lidos no render. Conserto: leia no `useEffect`/`useSyncExternalStore`, ou renderize igual e ajuste depois.
-2. HTML inválido: `<div>` dentro de `<p>`, `<a>` dentro de `<a>`, `<tr>` fora de `<tbody>`.
-3. Extensão do navegador mexendo no DOM (confirme em janela anônima).
-4. `suppressHydrationWarning` só em folha com diferença esperada (relógio), nunca em subárvore.
-5. `next/dynamic` com `ssr: false` só dentro de Client Component.
+Causes, from most to least common:
+1. A value that differs between server and client: `Date.now()`, `Math.random()`, `new Date().toLocaleString()` (time zone/locale), `window`/`localStorage` read in render. Fix: read it in `useEffect`/`useSyncExternalStore`, or render the same and adjust afterwards.
+2. Invalid HTML: `<div>` inside `<p>`, `<a>` inside `<a>`, `<tr>` outside `<tbody>`.
+3. A browser extension touching the DOM (confirm in an incognito window).
+4. `suppressHydrationWarning` only on a leaf with an expected difference (a clock), never on a subtree.
+5. `next/dynamic` with `ssr: false` only inside a Client Component.
 
-## Metadata, SEO e imagens
+## Metadata, SEO and images
 
-- `export const metadata` / `generateMetadata` (assíncrono, com `await params`); dado repetido com a página: `React.cache`. Canonical em `alternates.canonical`; `app/sitemap.ts`, `app/robots.ts`; JSON-LD num `<script type="application/ld+json">` (escape `<` como `<`).
-- `next/image` com `width`/`height` (ou `fill` + `sizes`), `priority` na imagem do LCP; `remotePatterns` no config para domínio externo (VTEX CDN, Supabase Storage).
-- `next/font` auto-hospeda e evita CLS.
-- `useSearchParams` em rota estática precisa de `<Suspense>` por cima, senão o build reclama.
+- `export const metadata` / `generateMetadata` (async, with `await params`); data shared with the page: `React.cache`. Canonical in `alternates.canonical`; `app/sitemap.ts`, `app/robots.ts`; JSON-LD in a `<script type="application/ld+json">` (escape `<` as `<`).
+- `next/image` with `width`/`height` (or `fill` + `sizes`), `priority` on the LCP image; `remotePatterns` in the config for an external domain (VTEX CDN, Supabase Storage).
+- `next/font` self-hosts and avoids CLS.
+- `useSearchParams` in a static route needs a `<Suspense>` above it, or the build complains.
 
-## Arquivos especiais
+## Special files
 
-`loading.tsx` (Suspense da rota), `error.tsx` (**Client Component**; pega erro da árvore abaixo, não o do `layout.tsx` do mesmo segmento; para o layout raiz use `global-error.tsx`), `not-found.tsx` + `notFound()`, `template.tsx` (remonta a cada navegação, `layout.tsx` não).
+`loading.tsx` (the route's Suspense), `error.tsx` (**Client Component**; catches errors from the tree below, not from the same segment's `layout.tsx`; for the root layout use `global-error.tsx`), `not-found.tsx` + `notFound()`, `template.tsx` (remounts on every navigation, `layout.tsx` doesn't).
 
-## Variáveis de ambiente
+## Environment variables
 
-- `NEXT_PUBLIC_*` é **trocado no build** e vai ao navegador: nunca segredo, e mudar o valor em runtime não muda o bundle (rebuilde).
-- Sem prefixo só existe no servidor. Valide no start (`zod` sobre `process.env`) para falhar cedo.
+- `NEXT_PUBLIC_*` is **replaced at build time** and goes to the browser: never a secret, and changing the value at runtime doesn't change the bundle (rebuild).
+- Without the prefix it only exists on the server. Validate at startup (`zod` over `process.env`) to fail early.
 
-## Turbopack e build
+## Turbopack and build
 
-- Dev lento: confira que está no Turbopack (padrão no 16), que `.next` não está sendo apagado a cada vez e se há `import` de barrel enorme.
-- Peso do bundle: `@next/bundle-analyzer` (ou o analisador experimental do 16.1+).
-- Plugin de webpack sem equivalente: `next dev --webpack` / `next build --webpack` como saída temporária, e abra tarefa para migrar.
+- Slow dev: check that it's on Turbopack (the default in 16), that `.next` isn't being wiped every time, and whether there is an import from a huge barrel.
+- Bundle weight: `@next/bundle-analyzer` (or the experimental analyzer in 16.1+).
+- A webpack plugin with no equivalent: `next dev --webpack` / `next build --webpack` as a temporary way out, and open a task to migrate.
 - Docker: `output: "standalone"`.
 
-Fonte: adaptado de affaan-m/ECC (MIT)
+Source: adapted from affaan-m/ECC (MIT)

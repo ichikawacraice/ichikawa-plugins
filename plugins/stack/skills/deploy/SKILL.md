@@ -1,21 +1,23 @@
 ---
 name: deploy
-description: Pipeline e entrega — GitHub Actions (lint, typecheck, teste, build), health check, rollback, Dockerfile multi-stage para Node, docker compose de dev com Postgres, variáveis de ambiente validadas na subida, Cloud Run no Google Cloud (revisão, tráfego, secrets) e checklist de produção. Use ao montar ou mexer em workflow de CI/CD, containerizar um app Node/Next, subir banco local, planejar rollback ou conferir se algo está pronto para ir à produção.
+description: Pipeline and delivery — GitHub Actions (lint, typecheck, test, build), health check, rollback, multi-stage Dockerfile for Node, dev docker compose with Postgres, environment variables validated at startup, Cloud Run on Google Cloud (revisions, traffic, secrets) and a production checklist. Use when setting up or changing a CI/CD workflow, containerizing a Node/Next app, running a local database, planning a rollback, or checking whether something is ready to go to production.
 ---
+
+**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
 # Deploy
 
-O fluxo de branches e o release (`develop` → `main`) são de `orquestracao:release`. Aqui: como o app é empacotado, verificado e desfeito.
+The branch flow and the release (`develop` → `main`) belong to `orquestracao:release`. Here: how the app is packaged, verified and rolled back.
 
-## Estratégia
+## Strategy
 
-| Estratégia | Quando | Preço |
+| Strategy | When | Cost |
 |---|---|---|
-| Rolling (padrão) | mudança retrocompatível | duas versões convivem durante a troca |
-| Blue-green | serviço crítico, volta instantânea | infra dobrada durante a troca |
-| Canário (% do tráfego) | mudança arriscada, tráfego alto | precisa dividir tráfego e olhar métrica |
+| Rolling (default) | backward-compatible change | two versions coexist during the switch |
+| Blue-green | critical service, instant rollback | doubled infrastructure during the switch |
+| Canary (% of traffic) | risky change, high traffic | needs traffic splitting and watching metrics |
 
-Em qualquer uma, **duas versões do código convivem**: migration e contrato de API têm de funcionar para a antiga e a nova (`orquestracao:migrations-seguras`).
+In any of them, **two versions of the code coexist**: the migration and the API contract must work for both the old and the new one (`orquestracao:migrations-seguras`).
 
 ## GitHub Actions (CI)
 
@@ -27,7 +29,7 @@ on:
     branches: [develop, main]
 
 jobs:
-  checar:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -40,12 +42,12 @@ jobs:
       - run: npm run build
 ```
 
-- Versões de `actions/*` mudam: confira a atual na documentação (`stack:docs-atuais`) ou no repositório da action antes de copiar.
-- `npm ci` (usa o lockfile), nunca `npm install`, no CI. Cache do gerenciador de pacotes pelo `setup-node`.
-- Segredo só em `secrets.*` / `environment`; nunca em `run:` nem em log. Job de deploy usa `environment: production` para ter aprovação e segredos próprios.
-- `concurrency` com `cancel-in-progress` evita pipelines empilhados no mesmo branch.
+- `actions/*` versions change: check the current one in the docs (`stack:current-docs`) or the action's repository before copying.
+- `npm ci` (uses the lockfile), never `npm install`, in CI. Package manager cache through `setup-node`.
+- Secrets only in `secrets.*` / `environment`; never in `run:` or in a log. The deploy job uses `environment: production` to get its own approval and secrets.
+- `concurrency` with `cancel-in-progress` avoids pipelines piling up on the same branch.
 
-## Dockerfile multi-stage (Node)
+## Multi-stage Dockerfile (Node)
 
 ```dockerfile
 FROM node:22-alpine AS deps
@@ -71,12 +73,12 @@ EXPOSE 8080
 CMD ["node", "dist/server.js"]
 ```
 
-- Tag de imagem fixa (`node:22-alpine`, não `latest`); usuário não-root; dependência primeiro (cache de camada); só dependência de produção na imagem final.
-- Next.js: com `output: 'standalone'` a imagem final copia `.next/standalone`, `.next/static` e `public`; veja o exemplo da versão do projeto em `stack:docs-atuais`.
-- `.dockerignore`: `node_modules`, `.git`, `.env*`, `dist`, `.next`, `coverage`, `*.log`. Sem ele, o `.env` entra na imagem.
-- Segredo nunca em `ENV`/`ARG`/camada da imagem: injete em tempo de execução.
+- Pinned image tag (`node:22-alpine`, not `latest`); non-root user; dependencies first (layer cache); only production dependencies in the final image.
+- Next.js: with `output: 'standalone'` the final image copies `.next/standalone`, `.next/static` and `public`; see the example for the project's version in `stack:current-docs`.
+- `.dockerignore`: `node_modules`, `.git`, `.env*`, `dist`, `.next`, `coverage`, `*.log`. Without it, the `.env` ends up in the image.
+- Never a secret in `ENV`/`ARG`/an image layer: inject it at runtime.
 
-## Compose de dev com Postgres
+## Dev compose with Postgres
 
 ```yaml
 services:
@@ -85,7 +87,7 @@ services:
     ports: ["5432:5432"]
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres     # só para dev local
+      POSTGRES_PASSWORD: postgres     # local dev only
       POSTGRES_DB: app_dev
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
@@ -97,22 +99,22 @@ volumes:
   pgdata:
 ```
 
-- Projeto com Supabase: prefira `supabase start` (traz Auth, Storage e a mesma versão do Postgres) em vez de montar à mão.
-- Rodar o app em container na dev é opcional; muitas vezes basta o banco no compose e `npm run dev` no host (mais rápido, HMR nativo).
-- `depends_on` com `condition: service_healthy` para o app esperar o banco. Compose de dev não vai para produção.
+- A project with Supabase: prefer `supabase start` (brings Auth, Storage and the same Postgres version) over setting it up by hand.
+- Running the app in a container in dev is optional; often the database in compose and `npm run dev` on the host is enough (faster, native HMR).
+- `depends_on` with `condition: service_healthy` so the app waits for the database. The dev compose doesn't go to production.
 
 ## Health check
 
 ```typescript
-// GET /health — barato, sem tocar em dependência: serve para "o processo está vivo"
+// GET /health — cheap, touches no dependency: it answers "is the process alive"
 export const GET = () => Response.json({ status: 'ok' });
 ```
 
-Se quiser um `/ready` que testa o banco (`select 1`), devolva `503` quando falhar e **não** o use como probe de liveness: banco fora não é motivo para reiniciar o app. Sem PII na resposta.
+If you want a `/ready` that tests the database (`select 1`), return `503` when it fails and do **not** use it as the liveness probe: the database being down is no reason to restart the app. No PII in the response.
 
-## Variáveis de ambiente
+## Environment variables
 
-Valide na subida e falhe cedo:
+Validate at startup and fail early:
 
 ```typescript
 import { z } from 'zod';
@@ -122,48 +124,48 @@ export const env = z.object({
   PORT: z.coerce.number().default(8080),
 }).parse(process.env);
 ```
-No Next, só `NEXT_PUBLIC_*` vai para o navegador, e é embutida **no build**: trocar o valor exige novo build. Nada secreto com esse prefixo.
+In Next, only `NEXT_PUBLIC_*` goes to the browser, and it is inlined **at build time**: changing the value requires a new build. Nothing secret with that prefix.
 
 ## Cloud Run (Google Cloud)
 
-Comandos conferidos no `gcloud` local (`gcloud run … --help`); região e projeto por `--region` / `gcloud config`.
+Commands checked against the local `gcloud` (`gcloud run … --help`); region and project via `--region` / `gcloud config`.
 
 ```bash
-# deploy a partir do código (Cloud Build monta a imagem) ou de uma imagem do Artifact Registry
-gcloud run deploy meu-servico --source . --region southamerica-east1
-gcloud run deploy meu-servico --image REGIAO-docker.pkg.dev/PROJETO/REPO/IMG:TAG --region REGIAO
+# deploy from source (Cloud Build builds the image) or from an Artifact Registry image
+gcloud run deploy my-service --source . --region southamerica-east1
+gcloud run deploy my-service --image REGION-docker.pkg.dev/PROJECT/REPO/IMG:TAG --region REGION
 
-# revisão nova sem tráfego, com URL de teste por tag; depois liga
-gcloud run deploy meu-servico --image … --no-traffic --tag candidata
-gcloud run services update-traffic meu-servico --to-tags=candidata=100        # ou --to-revisions=REV=10,REV_ANTIGA=90 para canário
+# new revision with no traffic, with a test URL by tag; then switch it on
+gcloud run deploy my-service --image … --no-traffic --tag candidate
+gcloud run services update-traffic my-service --to-tags=candidate=100        # or --to-revisions=REV=10,OLD_REV=90 for a canary
 
-# rollback: mande o tráfego de volta para uma revisão anterior
-gcloud run revisions list --service meu-servico
-gcloud run services update-traffic meu-servico --to-revisions=REVISAO_BOA=100
+# rollback: send traffic back to an earlier revision
+gcloud run revisions list --service my-service
+gcloud run services update-traffic my-service --to-revisions=GOOD_REVISION=100
 
-# segredo do Secret Manager como variável
-gcloud run deploy meu-servico --set-secrets=DATABASE_URL=nome-do-segredo:latest
+# Secret Manager secret as a variable
+gcloud run deploy my-service --set-secrets=DATABASE_URL=secret-name:latest
 ```
 
-- O contêiner **escuta a porta da variável `PORT`** (o padrão do Cloud Run é 8080); não fixe outra.
-- Cada deploy cria uma revisão imutável: rollback é redirecionar tráfego, não rebuild. Por isso guarde as revisões antigas.
-- `--min-instances` acima de 0 evita partida a frio, ao custo de pagar instância parada; decida com a latência medida.
-- Deploy em produção, mudança de tráfego e segredo novo são do operador (`orquestracao:release`): o agente prepara o comando e espera o ok.
+- The container **listens on the port in the `PORT` variable** (Cloud Run's default is 8080); don't hardcode another one.
+- Each deploy creates an immutable revision: rollback is redirecting traffic, not rebuilding. That's why you keep the old revisions.
+- `--min-instances` above 0 avoids cold starts, at the cost of paying for an idle instance; decide based on measured latency.
+- A production deploy, a traffic change and a new secret belong to the operator (`orquestracao:release`): the agent prepares the command and waits for the ok.
 
 ## Rollback
 
-- [ ] A versão anterior continua disponível (revisão do Cloud Run, imagem com tag do commit)
-- [ ] A migration que foi junto é retrocompatível: o código antigo roda com o banco novo
-- [ ] Feature flag consegue desligar a novidade sem deploy
-- [ ] Alerta de taxa de erro configurado
-- [ ] O rollback foi ensaiado fora da produção
+- [ ] The previous version is still available (Cloud Run revision, image tagged with the commit)
+- [ ] The migration that went with it is backward-compatible: the old code runs against the new database
+- [ ] A feature flag can turn the new thing off without a deploy
+- [ ] An error-rate alert is configured
+- [ ] The rollback was rehearsed outside production
 
-## Antes de ir à produção
+## Before going to production
 
-- Testes e build verdes no CI; sem segredo no código nem na imagem
-- Variáveis documentadas e validadas na subida; `/health` responde
-- Log estruturado (JSON), sem PII; erro vai para onde alguém vê
-- Limites de CPU/memória e de instâncias definidos; HTTPS em tudo; CORS só para as origens necessárias
-- Migration testada com volume parecido com o real; plano de rollback escrito
+- Tests and build green in CI; no secret in the code or the image
+- Variables documented and validated at startup; `/health` responds
+- Structured logging (JSON), no PII; errors go somewhere someone sees them
+- CPU/memory and instance limits set; HTTPS everywhere; CORS only for the origins needed
+- Migration tested with a volume close to the real one; rollback plan written down
 
-Fonte: adaptado de affaan-m/ECC (MIT) — `deployment-patterns` e `docker-patterns`.
+Source: adapted from affaan-m/ECC (MIT) — `deployment-patterns` and `docker-patterns`.

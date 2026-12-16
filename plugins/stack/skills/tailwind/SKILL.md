@@ -1,37 +1,39 @@
 ---
 name: tailwind
-description: Tailwind CSS v4 com tokens de design e shadcn/ui — configuração em CSS (@theme, @theme inline), modo escuro, variantes com CVA, cn(), migração de v3 para v4 e armadilhas (classe dinâmica, utilitários renomeados). Use ao montar ou revisar design system, tema e dark mode, componente shadcn, ao migrar de v3, ou quando uma classe do Tailwind "não pega".
+description: Tailwind CSS v4 with design tokens and shadcn/ui — configuration in CSS (@theme, @theme inline), dark mode, variants with CVA, cn(), migration from v3 to v4 and pitfalls (dynamic classes, renamed utilities). Use when setting up or reviewing a design system, theme and dark mode, a shadcn component, when migrating from v3, or when a Tailwind class "doesn't take".
 ---
+
+**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
 # Tailwind v4 + shadcn/ui
 
-Adaptado de wshobson/agents, `tailwind-design-system` (MIT, © 2024 Seth Hobson), via affaan-m/ECC (MIT). Trocas de nome de utilitário e mudanças de comportamento da v3 para a v4: `referencias/migracao-v3-v4.md`.
+Adapted from wshobson/agents, `tailwind-design-system` (MIT, © 2024 Seth Hobson), via affaan-m/ECC (MIT). Utility renames and behavior changes from v3 to v4: `references/migration-v3-v4.md`.
 
-## Como a v4 funciona
+## How v4 works
 
-- **Configuração é CSS.** Não há `tailwind.config.ts` (existe só como legado via `@config`). Não há `@tailwind base/components/utilities`: `@import "tailwindcss";`.
-- Instalação: Vite com `@tailwindcss/vite`; Next/PostCSS com `@tailwindcss/postcss`. Sem `autoprefixer` nem `postcss-import`. Detecta os arquivos sozinha (respeita `.gitignore`); pasta fora do projeto: `@source "../pacote-ui";`.
-- Navegadores alvo: Safari 16.4+, Chrome 111+, Firefox 128+. Precisa mais antigo? Fique na v3.
-- Container query nativa (`@container`, `@sm:`, `@max-md:`), `size-10` (= `w-10 h-10`), `bg-linear-to-r`, valor arbitrário de variável com parênteses: `bg-(--marca)`.
+- **Configuration is CSS.** There is no `tailwind.config.ts` (it only exists as legacy via `@config`). There is no `@tailwind base/components/utilities`: `@import "tailwindcss";`.
+- Installation: Vite with `@tailwindcss/vite`; Next/PostCSS with `@tailwindcss/postcss`. No `autoprefixer` or `postcss-import`. It detects files on its own (respects `.gitignore`); a folder outside the project: `@source "../ui-package";`.
+- Target browsers: Safari 16.4+, Chrome 111+, Firefox 128+. Need older ones? Stay on v3.
+- Native container queries (`@container`, `@sm:`, `@max-md:`), `size-10` (= `w-10 h-10`), `bg-linear-to-r`, arbitrary variable value with parentheses: `bg-(--brand)`.
 
-## Tokens: três camadas
+## Tokens: three layers
 
 ```
-valor da marca (oklch)  ->  token semântico (--primary)  ->  utilitário (bg-primary)
+brand value (oklch)  ->  semantic token (--primary)  ->  utility (bg-primary)
 ```
 
-Use nome por **função** (`bg-primary`, `text-muted-foreground`, `border-border`), nunca por cor (`bg-blue-500`) nos componentes. Trocar de tema vira trocar variáveis.
+Name by **function** (`bg-primary`, `text-muted-foreground`, `border-border`), never by color (`bg-blue-500`) in components. Switching themes becomes switching variables.
 
-## CSS base no padrão shadcn (v4)
+## Base CSS in the shadcn pattern (v4)
 
 ```css
 /* app/globals.css */
 @import "tailwindcss";
-@import "tw-animate-css";            /* substitui o plugin tailwindcss-animate */
+@import "tw-animate-css";            /* replaces the tailwindcss-animate plugin */
 
-@custom-variant dark (&:is(.dark *)); /* modo escuro por classe .dark no <html> */
+@custom-variant dark (&:is(.dark *)); /* dark mode via the .dark class on <html> */
 
-:root {                               /* valores reais, fora do @theme */
+:root {                               /* real values, outside @theme */
   --background: oklch(100% 0 0);
   --foreground: oklch(14.5% 0.025 264);
   --primary: oklch(14.5% 0.025 264);
@@ -54,7 +56,7 @@ Use nome por **função** (`bg-primary`, `text-muted-foreground`, `border-border
   --ring: oklch(83% 0.02 264);
 }
 
-@theme inline {                       /* expõe as variáveis como utilitários */
+@theme inline {                       /* exposes the variables as utilities */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
@@ -66,7 +68,7 @@ Use nome por **função** (`bg-primary`, `text-muted-foreground`, `border-border
   --color-ring: var(--ring);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --font-sans: var(--font-inter), system-ui, sans-serif; /* variável do next/font */
+  --font-sans: var(--font-inter), system-ui, sans-serif; /* next/font variable */
 }
 
 @layer base {
@@ -76,22 +78,22 @@ Use nome por **função** (`bg-primary`, `text-muted-foreground`, `border-border
 ```
 
 **`@theme` × `@theme inline` × `@theme static`:**
-- `@theme { --color-x: … }` cria o token **e** o utilitário; só emite a variável CSS se for usada.
-- `@theme inline` quando o valor referencia **outra variável** (`var(--background)`): o utilitário recebe o `var()` direto, e o modo escuro funciona porque a variável de baixo muda. Sem `inline`, o valor resolve cedo e o escuro "não pega".
-- `@theme static` emite todas as variáveis sempre (as lidas por JS ou por lib de terceiros).
-- Limpar a paleta padrão: `--color-*: initial;` antes de definir as suas.
+- `@theme { --color-x: … }` creates the token **and** the utility; it only emits the CSS variable if it is used.
+- `@theme inline` when the value references **another variable** (`var(--background)`): the utility gets the `var()` directly, and dark mode works because the variable underneath changes. Without `inline`, the value resolves early and dark mode "doesn't take".
+- `@theme static` always emits every variable (the ones read by JS or a third-party library).
+- Clearing the default palette: `--color-*: initial;` before defining your own.
 
-**Cor:** OKLCH dá escala perceptualmente uniforme. Contraste mínimo WCAG AA: 4,5:1 texto normal, 3:1 texto grande e componente de interface; confira nos dois temas.
+**Color:** OKLCH gives a perceptually uniform scale. Minimum WCAG AA contrast: 4.5:1 for normal text, 3:1 for large text and interface components; check both themes.
 
-**Animação:** keyframes dentro de `@theme` com `--animate-nome: nome 0.2s ease-out;`. Entrada/saída de elemento: `@starting-style` + `transition-behavior: allow-discrete`, ou `tw-animate-css` (`animate-in fade-in`). Respeite `motion-safe:`/`motion-reduce:` (skill `animacao`).
+**Animation:** keyframes inside `@theme` with `--animate-name: name 0.2s ease-out;`. Element enter/exit: `@starting-style` + `transition-behavior: allow-discrete`, or `tw-animate-css` (`animate-in fade-in`). Respect `motion-safe:`/`motion-reduce:` (the `animation` skill).
 
-## Modo escuro
+## Dark mode
 
-- Por classe (acima): script inline antes da hidratação põe `.dark` no `<html>` para evitar flash; `next-themes` faz isso e `suppressHydrationWarning` fica no `<html>`.
-- Só pelo sistema: não declare `@custom-variant`, o `dark:` padrão usa `prefers-color-scheme`.
-- `color-scheme: light dark` para controles nativos (scroll, input).
+- By class (above): an inline script before hydration puts `.dark` on `<html>` to avoid a flash; `next-themes` does this, and `suppressHydrationWarning` goes on `<html>`.
+- System only: don't declare `@custom-variant`; the default `dark:` uses `prefers-color-scheme`.
+- `color-scheme: light dark` for native controls (scrollbar, input).
 
-## Componentes: CVA + `cn`
+## Components: CVA + `cn`
 
 ```ts
 // lib/utils.ts
@@ -120,7 +122,7 @@ const buttonVariants = cva(
   },
 );
 
-// React 19: ref é prop, sem forwardRef
+// React 19: ref is a prop, no forwardRef
 function Button({ className, variant, size, asChild = false, ...props }:
   React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
   const Comp = asChild ? Slot : "button";
@@ -128,23 +130,23 @@ function Button({ className, variant, size, asChild = false, ...props }:
 }
 ```
 
-- shadcn: `npx shadcn@latest add button`; o código vai para o **seu** repositório e é seu. `components.json` com `tailwind.config` vazio na v4. Edite o componente, não o envolva em dez camadas.
-- Ordem mental de um componente: base → variantes → tamanhos → estados (`hover`, `focus-visible`, `disabled`, `aria-invalid`, `data-[state=…]`) → `className` do chamador por último (o `twMerge` resolve conflito).
-- Foco visível sempre (`focus-visible:ring-2`); alvo de toque ≥ 24×24 px (WCAG 2.2), melhor 44.
-- Estado pelo atributo, não por classe: `data-[state=open]:…`, `aria-expanded:…`, `group-data-[…]`, `peer-…`.
+- shadcn: `npx shadcn@latest add button`; the code goes into **your** repository and is yours. `components.json` with an empty `tailwind.config` in v4. Edit the component; don't wrap it in ten layers.
+- Mental order of a component: base → variants → sizes → states (`hover`, `focus-visible`, `disabled`, `aria-invalid`, `data-[state=…]`) → the caller's `className` last (`twMerge` resolves conflicts).
+- Always a visible focus (`focus-visible:ring-2`); touch target ≥ 24×24 px (WCAG 2.2), better 44.
+- State through the attribute, not a class: `data-[state=open]:…`, `aria-expanded:…`, `group-data-[…]`, `peer-…`.
 
-## Armadilhas
+## Pitfalls
 
-- **Classe montada por string não existe no CSS final.** `` `bg-${cor}-500` `` e `` `text-${tam}` `` não são detectadas. Escreva a classe inteira em um mapa (`{ vermelho: "bg-red-500", azul: "bg-blue-500" }`) ou use variante do CVA. Valor realmente dinâmico: variável CSS pelo atributo `style` (`--w`) lida com `w-(--w)`.
-- **Valor arbitrário espalhado** (`w-[437px]`, `text-[#3b82f6]`) é sinal de token que falta: crie no `@theme`.
-- `@apply` em CSS Module, Vue ou Svelte `<style>` precisa de `@reference "../app.css";` no topo.
-- `hover:` só vale em dispositivo que tem hover (v4): no toque, não dispara; não dependa de hover para revelar ação.
-- Ordem de variantes empilhadas agora é da esquerda para a direita (`*:first:pt-0`). `!` de importante vai no fim (`bg-red-500!`).
-- Produção sem estilo: arquivo fora da detecção automática (`@source`), ou CSS importado errado no layout.
-- Biblioteca de componentes usada por outro app: exponha as variáveis, não os valores, e documente o `@source` para ele.
+- **A class built from a string doesn't exist in the final CSS.** `` `bg-${color}-500` `` and `` `text-${size}` `` aren't detected. Write the whole class in a map (`{ red: "bg-red-500", blue: "bg-blue-500" }`) or use a CVA variant. A truly dynamic value: a CSS variable through the `style` attribute (`--w`) read with `w-(--w)`.
+- **Arbitrary values scattered around** (`w-[437px]`, `text-[#3b82f6]`) are a sign of a missing token: create it in `@theme`.
+- `@apply` in a CSS Module, Vue or Svelte `<style>` needs `@reference "../app.css";` at the top.
+- `hover:` only applies on devices that have hover (v4): on touch it doesn't fire; don't depend on hover to reveal an action.
+- The order of stacked variants is now left to right (`*:first:pt-0`). The important `!` goes at the end (`bg-red-500!`).
+- Unstyled in production: a file outside automatic detection (`@source`), or the CSS imported wrong in the layout.
+- A component library used by another app: expose the variables, not the values, and document the `@source` for it.
 
-## Migrando de v3 para v4
+## Migrating from v3 to v4
 
-`npx @tailwindcss/upgrade` resolve a maior parte. Depois confira à mão: lista de utilitários renomeados e comportamento mudado em `referencias/migracao-v3-v4.md` (a cor de borda padrão virou `currentColor`; `ring` virou 1px; `outline-none` virou `outline-hidden`).
+`npx @tailwindcss/upgrade` handles most of it. Then check by hand: the list of renamed utilities and changed behavior in `references/migration-v3-v4.md` (the default border color became `currentColor`; `ring` became 1px; `outline-none` became `outline-hidden`).
 
-Fonte: adaptado de wshobson/agents (MIT, © 2024 Seth Hobson) e affaan-m/ECC (MIT)
+Source: adapted from wshobson/agents (MIT, © 2024 Seth Hobson) and affaan-m/ECC (MIT)
