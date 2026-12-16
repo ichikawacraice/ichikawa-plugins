@@ -1,145 +1,146 @@
-// The `tailwind.config.*` of a project, read as TEXT: the measuring script does not run code of the audited project
-// (the config does `require` of plugins that may not even be installed). It reads the object literal of `theme` with a
-// tolerant parser: key, string, object, list; the rest becomes the raw text.
+// O `tailwind.config.*` de um projeto, lido como TEXTO: o script de medida não
+// executa código do projeto auditado (o config faz `require` de plugins que
+// podem nem estar instalados). Lê o literal de objeto do `theme` com um parser
+// tolerante: chave, string, objeto, lista; o resto vira o texto cru.
 
-/** The index of the `}`/`]` that closes the block opened at `start`, skipping strings and comments. */
-function blockEnd(text, start) {
-  const open = text[start]
-  const close = open === '{' ? '}' : ']'
-  let level = 0
-  for (let i = start; i < text.length; i++) {
-    const c = text[i]
+/** O índice do `}`/`]` que fecha o bloco aberto em `inicio`, pulando strings e comentários. */
+function fimDoBloco(texto, inicio) {
+  const abre = texto[inicio]
+  const fecha = abre === '{' ? '}' : ']'
+  let nivel = 0
+  for (let i = inicio; i < texto.length; i++) {
+    const c = texto[i]
     if (c === '"' || c === "'" || c === '`') {
-      for (i++; i < text.length && text[i] !== c; i++) if (text[i] === '\\') i++
-    } else if (c === '/' && text[i + 1] === '/') {
-      while (i < text.length && text[i] !== '\n') i++
-    } else if (c === '/' && text[i + 1] === '*') {
-      i = text.indexOf('*/', i + 2)
-      if (i < 0) return text.length - 1
+      for (i++; i < texto.length && texto[i] !== c; i++) if (texto[i] === '\\') i++
+    } else if (c === '/' && texto[i + 1] === '/') {
+      while (i < texto.length && texto[i] !== '\n') i++
+    } else if (c === '/' && texto[i + 1] === '*') {
+      i = texto.indexOf('*/', i + 2)
+      if (i < 0) return texto.length - 1
       i++
-    } else if (c === open) level++
-    else if (c === close && --level === 0) return i
+    } else if (c === abre) nivel++
+    else if (c === fecha && --nivel === 0) return i
   }
-  return text.length - 1
+  return texto.length - 1
 }
 
-/** An object literal (the text from `{` to `}`) into a JS object: a leaf is a string (unquoted) or the raw text. */
-export function parseObject(text) {
+/** Um literal de objeto (o texto de `{` a `}`) em objeto JS: folha é string (sem aspas) ou o texto cru. */
+export function lerObjeto(texto) {
   const obj = {}
   let i = 1
-  const end = text.length - 1
-  const skip = () => {
+  const fim = texto.length - 1
+  const pular = () => {
     for (;;) {
-      while (i < end && /[\s,]/.test(text[i])) i++
-      if (text.startsWith('//', i)) while (i < end && text[i] !== '\n') i++
-      else if (text.startsWith('/*', i)) i = text.indexOf('*/', i) + 2
+      while (i < fim && /[\s,]/.test(texto[i])) i++
+      if (texto.startsWith('//', i)) while (i < fim && texto[i] !== '\n') i++
+      else if (texto.startsWith('/*', i)) i = texto.indexOf('*/', i) + 2
       else return
     }
   }
-  while (i < end) {
-    skip()
-    if (i >= end) break
-    let key
-    const q = text[i]
+  while (i < fim) {
+    pular()
+    if (i >= fim) break
+    let chave
+    const q = texto[i]
     if (q === '"' || q === "'") {
-      const f = text.indexOf(q, i + 1)
-      key = text.slice(i + 1, f)
+      const f = texto.indexOf(q, i + 1)
+      chave = texto.slice(i + 1, f)
       i = f + 1
     } else if (q === '[') {
-      const f = blockEnd(text, i)
-      key = text.slice(i + 1, f).replace(/^["'`]|["'`]$/g, '')
+      const f = fimDoBloco(texto, i)
+      chave = texto.slice(i + 1, f).replace(/^["'`]|["'`]$/g, '')
       i = f + 1
-    } else if (text.startsWith('...', i)) {
-      while (i < end && !/[,\n}]/.test(text[i])) i++
+    } else if (texto.startsWith('...', i)) {
+      while (i < fim && !/[,\n}]/.test(texto[i])) i++
       continue
     } else {
-      const m = /^[\w$-]+/.exec(text.slice(i))
+      const m = /^[\w$-]+/.exec(texto.slice(i))
       if (!m) {
         i++
         continue
       }
-      key = m[0]
-      i += key.length
+      chave = m[0]
+      i += chave.length
     }
-    while (i < end && /\s/.test(text[i])) i++
-    if (text[i] !== ':') {
-      obj[key] = key // shorthand `{ a }`
+    while (i < fim && /\s/.test(texto[i])) i++
+    if (texto[i] !== ':') {
+      obj[chave] = chave // abreviação `{ a }`
       continue
     }
     i++
-    while (i < end && /\s/.test(text[i])) i++
-    const c = text[i]
+    while (i < fim && /\s/.test(texto[i])) i++
+    const c = texto[i]
     if (c === '{') {
-      const f = blockEnd(text, i)
-      obj[key] = parseObject(text.slice(i, f + 1))
+      const f = fimDoBloco(texto, i)
+      obj[chave] = lerObjeto(texto.slice(i, f + 1))
       i = f + 1
     } else if (c === '"' || c === "'" || c === '`') {
       let f = i + 1
-      while (f < end && text[f] !== c) f += text[f] === '\\' ? 2 : 1
-      obj[key] = text.slice(i + 1, f)
+      while (f < fim && texto[f] !== c) f += texto[f] === '\\' ? 2 : 1
+      obj[chave] = texto.slice(i + 1, f)
       i = f + 1
     } else {
-      // list or expression: the raw text up to the comma of the level above
-      const start = i
-      let level = 0
-      for (; i < end; i++) {
-        const d = text[i]
-        if (d === '[' || d === '(' || d === '{') level++
-        else if (d === ']' || d === ')' || d === '}') level--
-        else if ((d === ',' || d === '\n') && level === 0) break
-        else if (d === '"' || d === "'" || d === '`') for (i++; i < end && text[i] !== d; i++) if (text[i] === '\\') i++
+      // lista ou expressão: o texto cru até a vírgula do nível de cima
+      const ini = i
+      let nivel = 0
+      for (; i < fim; i++) {
+        const d = texto[i]
+        if (d === '[' || d === '(' || d === '{') nivel++
+        else if (d === ']' || d === ')' || d === '}') nivel--
+        else if ((d === ',' || d === '\n') && nivel === 0) break
+        else if (d === '"' || d === "'" || d === '`') for (i++; i < fim && texto[i] !== d; i++) if (texto[i] === '\\') i++
       }
-      obj[key] = text.slice(start, i).trim()
+      obj[chave] = texto.slice(ini, i).trim()
     }
   }
   return obj
 }
 
-/** The object of the first `name:` key that opens a block, inside `text`. */
-export function blockOf(text, name) {
-  const re = new RegExp(`(?<![\\w$-])["']?${name}["']?\\s*:\\s*\\{`, 'g')
-  const m = re.exec(text)
+/** O objeto da primeira chave `nome:` que abre um bloco, dentro de `texto`. */
+export function blocoDe(texto, nome) {
+  const re = new RegExp(`(?<![\\w$-])["']?${nome}["']?\\s*:\\s*\\{`, 'g')
+  const m = re.exec(texto)
   if (!m) return null
-  const start = m.index + m[0].length - 1
-  return parseObject(text.slice(start, blockEnd(text, start) + 1))
+  const ini = m.index + m[0].length - 1
+  return lerObjeto(texto.slice(ini, fimDoBloco(texto, ini) + 1))
 }
 
-/** The leaves of a nested object, with the Tailwind name (`primary.DEFAULT` → `primary`). */
-export function flatten(obj, prefix = '') {
-  const out = {}
+/** As folhas de um objeto aninhado, com o nome do Tailwind (`primary.DEFAULT` → `primary`). */
+export function achatar(obj, prefixo = '') {
+  const saida = {}
   for (const [k, v] of Object.entries(obj ?? {})) {
-    const name = k === 'DEFAULT' ? prefix : prefix ? `${prefix}-${k}` : k
-    if (v && typeof v === 'object') Object.assign(out, flatten(v, name))
-    else out[name] = v
+    const nome = k === 'DEFAULT' ? prefixo : prefixo ? `${prefixo}-${k}` : k
+    if (v && typeof v === 'object') Object.assign(saida, achatar(v, nome))
+    else saida[nome] = v
   }
-  return out
+  return saida
 }
 
-/** What the config declares and the measurement uses: colors, radii, fonts, motion, dark mode, plugins. */
-export function readTailwindConfig(text) {
-  const theme = blockOf(text, 'theme') ?? {}
+/** O que o config declara e a medida usa: cores, raios, fontes, movimento, modo escuro, plugins. */
+export function lerConfigTailwind(texto) {
+  const theme = blocoDe(texto, 'theme') ?? {}
   const extend = theme.extend ?? {}
-  const merge = (key) => ({ ...flatten(theme[key]), ...flatten(extend[key]) })
-  const colors = merge('colors')
-  // A theme color in `var(--x)` without `<alpha-value>`: in v3, `bg-x/10` generates no CSS at all.
-  const withoutAlpha = Object.entries(colors)
+  const juntar = (chave) => ({ ...achatar(theme[chave]), ...achatar(extend[chave]) })
+  const cores = juntar('colors')
+  // Cor de tema em `var(--x)` sem `<alpha-value>`: no v3, `bg-x/10` não gera CSS nenhum.
+  const semAlfa = Object.entries(cores)
     .filter(([, v]) => typeof v === 'string' && /var\(--/.test(v) && !v.includes('<alpha-value>'))
     .map(([k]) => k)
-  const motion = []
-  for (const key of ['animation', 'transitionDuration', 'transitionTimingFunction', 'transitionDelay']) {
-    for (const [name, value] of Object.entries(merge(key))) {
-      for (const m of String(value).matchAll(/(?<![\w-])(\d*\.?\d+m?s)(?![\w-])/g)) motion.push({ where: `${key}.${name}`, type: 'duration', value: m[1] })
-      for (const m of String(value).matchAll(/(?<![\w-])(ease-in-out|ease-in|ease-out|ease|linear|cubic-bezier\([^)]*\))(?![\w-])/g)) motion.push({ where: `${key}.${name}`, type: 'curve', value: m[1] })
+  const movimento = []
+  for (const chave of ['animation', 'transitionDuration', 'transitionTimingFunction', 'transitionDelay']) {
+    for (const [nome, valor] of Object.entries(juntar(chave))) {
+      for (const m of String(valor).matchAll(/(?<![\w-])(\d*\.?\d+m?s)(?![\w-])/g)) movimento.push({ onde: `${chave}.${nome}`, tipo: 'duração', valor: m[1] })
+      for (const m of String(valor).matchAll(/(?<![\w-])(ease-in-out|ease-in|ease-out|ease|linear|cubic-bezier\([^)]*\))(?![\w-])/g)) movimento.push({ onde: `${chave}.${nome}`, tipo: 'curva', valor: m[1] })
     }
   }
-  const darkMode = /darkMode\s*:\s*(\[[^\]]*\]|["'][^"']*["'])/.exec(text)?.[1]?.replace(/\s+/g, '') ?? null
+  const darkMode = /darkMode\s*:\s*(\[[^\]]*\]|["'][^"']*["'])/.exec(texto)?.[1]?.replace(/\s+/g, '') ?? null
   return {
-    colors,
-    withoutAlpha,
-    radii: merge('borderRadius'),
-    fonts: merge('fontFamily'),
-    motion,
+    cores,
+    semAlfa,
+    raios: juntar('borderRadius'),
+    fontes: juntar('fontFamily'),
+    movimento,
     darkMode,
-    plugins: [...text.matchAll(/require\(\s*["']([^"']+)["']\s*\)|import\s+\w+\s+from\s+["']([^"']+)["']/g)].map((m) => m[1] ?? m[2]).filter((p) => p !== 'tailwindcss'),
+    plugins: [...texto.matchAll(/require\(\s*["']([^"']+)["']\s*\)|import\s+\w+\s+from\s+["']([^"']+)["']/g)].map((m) => m[1] ?? m[2]).filter((p) => p !== 'tailwindcss'),
   }
 }
