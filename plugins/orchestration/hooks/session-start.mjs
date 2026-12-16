@@ -10,7 +10,7 @@ import { pending } from '../lib/away.mjs';
 import { readAppSessions, pageSessions } from '../lib/sessions.mjs';
 import { inheritRole, readInput, markerOf, roleOf, run } from './common.mjs';
 
-const RULES = fileURLToPath(new URL('../regras.md', import.meta.url));
+const RULES = fileURLToPath(new URL('../rules.md', import.meta.url));
 
 /** The repository root (the folder with `.git`, file or folder) walking up from `cwd`; `null` outside one. */
 function repoRoot(cwd) {

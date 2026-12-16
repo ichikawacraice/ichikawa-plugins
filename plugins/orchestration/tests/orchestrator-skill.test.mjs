@@ -1,21 +1,20 @@
-// shortcut: this file checks Portuguese skill text and the skill's own scripts; Task 8 translates the skills and this test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const skill = readFileSync(new URL('../skills/orquestradora/SKILL.md', import.meta.url), 'utf8');
-const pedidoNovo = skill.slice(skill.indexOf('## Pedido novo'), skill.indexOf('## Enquanto as donas trabalham'));
+const skill = readFileSync(new URL('../skills/orchestrator/SKILL.md', import.meta.url), 'utf8');
+const newRequest = skill.slice(skill.indexOf('## New request'), skill.indexOf('## While the owners work'));
 
-// Medido em 04/12/2026 no Izanagi (IZA-F753): a orquestradora mandou o explorador antes de abrir a dona, o turno
-// acabou esperando por ele, e o start_session caiu no turno do aviso do subagente, que o app recusa. Virou cartão,
-// e por cima ela gravou a pergunta "abro a dona?": três janelas para uma dona.
-test('skill orquestradora: a dona abre no turno da mensagem do operador, sem subagente antes', () => {
-  assert.doesNotMatch(pedidoNovo, /pelo `orquestracao:explorador`\) antes de passar adiante/);
-  assert.match(pedidoNovo, /no mesmo turno da mensagem do operador/);
-  assert.match(pedidoNovo, /nunca subagente antes do `start_session`/);
+// Measured on 2026-12-04 in Izanagi (IZA-F753): the orchestrator sent the explorer before opening the owner, the turn
+// ended waiting for it, and the start_session fell into the subagent notice's turn, which the app refuses. It became a
+// card, and on top of it the orchestrator recorded the question "shall I open the owner?": three windows for one owner.
+test("orchestrator skill: the owner opens in the operator's message turn, with no subagent before", () => {
+  assert.doesNotMatch(newRequest, /by `orchestration:explorer`\) before passing it on/);
+  assert.match(newRequest, /in the same turn as the operator's message/);
+  assert.match(newRequest, /never a subagent before the `start_session`/);
 });
 
-test('skill orquestradora: cartão recusado não ganha pergunta de "abro?"', () => {
-  assert.match(pedidoNovo, /o cartão já é a pergunta/);
-  assert.match(pedidoNovo, /proposal_id/);
+test('orchestrator skill: a refused card gets no "shall I open?" question', () => {
+  assert.match(newRequest, /the card is already the question/);
+  assert.match(newRequest, /proposal_id/);
 });

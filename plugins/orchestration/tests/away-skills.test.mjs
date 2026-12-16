@@ -1,44 +1,43 @@
-// shortcut: this file checks Portuguese skill text and the skill's own scripts; Task 8 translates the skills and this test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
-const ler = (p) => readFileSync(join(raiz, p), 'utf8');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p) => readFileSync(join(root, p), 'utf8');
 
-test('skill ausente: só o operador invoca, argumento on | off', () => {
-  const t = ler('skills/ausente/SKILL.md');
-  assert.match(t, /^name: ausente$/m);
+test('away skill: only the operator invokes it, argument on | off', () => {
+  const t = read('skills/away/SKILL.md');
+  assert.match(t, /^name: away$/m);
   assert.match(t, /^disable-model-invocation: true$/m);
   assert.match(t, /^argument-hint: on \| off$/m);
   assert.match(t, /\$ARGUMENTS/);
-  assert.match(t, /perguntas ausente on/);
-  assert.match(t, /perguntas ausente off/);
-  assert.match(t, /Na volta/);
+  assert.match(t, /questions away on/);
+  assert.match(t, /questions away off/);
+  assert.match(t, /On return/);
 });
 
-test('skill dona: no modo ausente fica livre, sem se arquivar', () => {
-  const t = ler('skills/dona/SKILL.md');
-  assert.match(t, /livre \(modo ausente\)/);
+test('owner skill: in away mode it stays free, without archiving itself', () => {
+  const t = read('skills/owner/SKILL.md');
+  assert.match(t, /free \(away mode\)/);
   assert.match(t, /switch --detach/);
-  assert.match(t, /sessão reaproveitada/);
+  assert.match(t, /reused session/);
 });
 
-test('skill orquestradora: seção Modo ausente com reaproveitamento e volta', () => {
-  const t = ler('skills/orquestradora/SKILL.md');
-  assert.match(t, /^## Modo ausente$/m);
-  assert.match(t, /^### Com o operador fora$/m);
-  assert.match(t, /^### Na volta$/m);
-  assert.match(t, /perguntas ausente livres/);
+test('orchestrator skill: Away mode section with reuse and return', () => {
+  const t = read('skills/orchestrator/SKILL.md');
+  assert.match(t, /^## Away mode$/m);
+  assert.match(t, /^### With the operator away$/m);
+  assert.match(t, /^### On return$/m);
+  assert.match(t, /questions away free/);
   assert.match(t, /clear_session/);
-  assert.match(t, /perguntas ausente entregue/);
-  assert.match(t, /perguntas ausente resumo --md/);
-  assert.match(t, /esqueça o item anterior/);
-  assert.doesNotMatch(t, /^- \*\*Modo ausente\*\* \(o início/m);
+  assert.match(t, /questions away delivered/);
+  assert.match(t, /questions away summary --md/);
+  assert.match(t, /forget the previous item/);
+  assert.doesNotMatch(t, /^- \*\*Away mode\*\* \(the start/m);
 });
 
-test('regras.md: a entrega diz que a dona fica livre no modo ausente', () => {
-  assert.match(ler('regras.md'), /fica livre/);
+test('rules.md: the delivery says the owner stays free in away mode', () => {
+  assert.match(read('rules.md'), /stays free/);
 });

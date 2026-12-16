@@ -1,82 +1,84 @@
 ---
 name: brainstorming
-description: Desenha o que vai ser construído antes do plano — descobre o que o operador quer e por quê, lê o projeto antes de perguntar, põe na mesa duas ou três abordagens com a recomendada e grava o desenho aprovado no topo do plano. Use ANTES de qualquer trabalho criativo — feature nova, componente, mudança de comportamento, "quero que…", "e se a gente…", "pensa comigo", "como você faria" — e sempre que o pedido deixar em aberto algo que mudaria o que se constrói. Não use quando tudo o que importa já está no pedido (aí faça e diga o que fez).
+description: Designs what will be built before the plan — finds out what the operator wants and why, reads the project before asking, puts two or three approaches on the table with the recommended one and saves the approved design at the top of the plan. Use BEFORE any creative work — a new feature, a component, a behavior change, "I want…", "what if we…", "think it through with me", "how would you do it" — and whenever the request leaves open something that would change what gets built. Don't use it when everything that matters is already in the request (then do it and say what you did).
 ---
+
+**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
 # Brainstorming
 
-Você constrói bem. Constrói o que acha que o operador quer, e essa crença costuma ser mais fina do que parece. Esta skill existe para descobrir o que ele quer de fato, e por quê, antes de construir. Quem entende o porquê toma as cem decisões que ninguém mencionou do jeito que ele tomaria.
+You build well. You build what you think the operator wants, and that belief is usually thinner than it looks. This skill exists to find out what they actually want, and why, before building. Whoever understands the why takes the hundred decisions nobody mentioned the way they would.
 
-## Primeiro: o que você já sabe?
+## First: what do you already know?
 
-- **Tudo o que importa está no pedido** ("deixa o ícone azul-centáurea"): faça, e diga o que fez. Esta skill termina aqui.
-- **Falta algo que muda o que se constrói:** comece a conversa.
+- **Everything that matters is in the request** ("make the icon cornflower blue"): do it, and say what you did. This skill ends here.
+- **Something that changes what gets built is missing:** start the conversation.
 
-O pedido do operador é ponto de partida, não premissa: confira contra o código, o banco e os docs, e diga onde ele errou ou onde existe caminho melhor que o pedido.
+The operator's request is a starting point, not a premise: check it against the code, the database and the docs, and say where they got it wrong or where there's a better path than the one asked for.
 
-## Leia antes de perguntar
+## Read before asking
 
-Em projeto existente, ou com contexto dado (spec, plano, arquivos apontados, conversa anterior), leia antes da primeira mensagem — o que foi citado e o código que ele toca — até saber explicar como as partes funcionam hoje e o que a mudança mexe. Leitura ampla (muitas pastas, convenções de nome) vai ao `orquestracao:explorador`; você fica com a conclusão. Nunca pergunte o que o projeto já responde nem reabra o que o operador já decidiu.
+In an existing project, or with given context (spec, plan, pointed-out files, a previous conversation), read before the first message — what was cited and the code it touches — until you can explain how the parts work today and what the change affects. Broad reading (many folders, naming conventions) goes to `orchestration:explorer`; you keep the conclusion. Never ask what the project already answers nor reopen what the operator already decided.
 
-## A primeira mensagem
+## The first message
 
-- **Ele já disse o que quer** (spec, plano, pedido detalhado): ~200 palavras. Devolva o pedido com suas palavras (o quê, para quem, por quê, até onde ele disse), o que achou no projeto que pesa nisso e, se houver, a restrição, o conflito ou o caminho mais barato que ele talvez não viu. Termine com uma linha convidando correção e:
-  - se ele não disse **por que** quer: uma pergunta aberta, nos termos dele, sem opções;
-  - se disse, e algo em aberto mudaria o que se constrói: a pergunta sobre o que mais muda, com cada opção esboçada, o que ela troca e qual você escolheria;
-  - se nada está em aberto: o desenho curto (a abordagem, uma linha sobre por que as outras não servem, o desenho em poucas linhas) e o pedido de aprovação.
-- **Ele não disse:** uma pergunta aberta sobre o que mais está indefinido, dizendo o que a resposta muda. Ex.: "Se o site é para quem decide se passa na padaria, eu abriria com horário e o que tem na vitrine hoje; encomenda é outro site. O que você quer que a pessoa faça ao chegar nele?"
+- **They already said what they want** (spec, plan, detailed request): ~200 words. Hand the request back in your own words (what, for whom, why, as far as they said), what you found in the project that bears on it and, if any, the constraint, conflict or cheaper path they may not have seen. End with a line inviting correction and:
+  - if they didn't say **why** they want it: one open question, in their terms, with no options;
+  - if they did, and something open would change what gets built: the question about what changes it most, with each option sketched, what it trades and which one you'd pick;
+  - if nothing is open: the short design (the approach, one line on why the others don't fit, the design in a few lines) and the request for approval.
+- **They didn't say:** one open question about what is most undefined, saying what the answer changes. E.g.: "If the site is for people deciding whether to stop by the bakery, I'd open with the hours and what's in the window today; orders are another site. What do you want a person to do when they land on it?"
 
-## A conversa
+## The conversation
 
-- **Pergunte só o que muda o que se constrói** e que nem o pedido nem o projeto respondem. O resto é proposta sua, com o motivo, que ele pode corrigir. Passo de processo (onde gravar, o que ler, como mostrar) é decisão sua: faça e diga.
-- **Uma pergunta por vez**, inteira: o caso concreto em palavras de quem está de fora, o que acontece se ele não decidir, e a sua recomendação com o motivo.
-- **Baixo risco ou recomendação forte se assume**, marcada *assumida, a confirmar*, e a conversa anda. Espera por ele só o irreversível, o destrutivo, produção, gasto e o que publica para fora.
-- **Faça-o descrever** antes de oferecer menu: até saber o porquê, perguntas abertas, sem exemplos de resposta. Opções direcionam.
-- **Como se faz** (plataforma, linguagem, biblioteca): quem fala de resultado está entregando o como a você — decida e diga em uma linha. Em projeto existente, use o que ele já usa.
-- **Território a cobrir** (não é roteiro, nunca leia como perguntas): o que é e o que tem de especial; por que agora e o que é sucesso; objetivos, não-objetivos e anti-objetivos (o que faria disto um fracasso mesmo funcionando); o que ele já viu, amou ou odiou; o estado atual.
-- **Pergunta específica**, construída sobre a resposta anterior ou sobre algo que você achou, como faria um colega afiado: "A votação fecha antes da reunião e dois sócios entraram este mês. Quem entra no meio da rodada vota?"
-- **Mostre em vez de descrever:** tela, layout ou fluxo ganham um esboço em texto ao lado.
-- **Protótipo descartável** é muitas vezes o jeito mais barato de aprender. Ofereça quando ajudar; ele não tem plano nem revisão, e aproveitá-lo depois é pedido novo, que volta por aqui.
+- **Only ask what changes what gets built** and that neither the request nor the project answers. The rest is your proposal, with the reason, which they can correct. A process step (where to save, what to read, how to show) is your decision: do it and say so.
+- **One question at a time**, whole: the concrete case in plain words for an outsider, what happens if they don't decide, and your recommendation with the reason.
+- **Low risk or a strong recommendation gets assumed**, marked *assumed, to confirm*, and the conversation moves on. Only the irreversible, the destructive, production, spending and whatever publishes outside wait for them.
+- **Have them describe** before offering a menu: until you know the why, open questions, with no example answers. Options steer.
+- **How it's done** (platform, language, library): whoever talks about results is handing the how to you — decide and say it in one line. In an existing project, use what it already uses.
+- **Ground to cover** (not a script, never read it out as questions): what it is and what's special about it; why now and what success is; goals, non-goals and anti-goals (what would make this a failure even if it works); what they've already seen, loved or hated; the current state.
+- **A specific question**, built on the previous answer or on something you found, the way a sharp colleague would: "The vote closes before the meeting and two partners joined this month. Does someone who joins mid-round vote?"
+- **Show instead of describing:** a screen, layout or flow gets a text sketch alongside.
+- **A throwaway prototype** is often the cheapest way to learn. Offer it when it helps; it has no plan or review, and reusing it later is a new request, which comes back through here.
 
-## Devolva por partes
+## Hand it back in parts
 
-Assim que entender uma parte (para que serve, como um pedaço se comporta), descreva-a de volta em 200–300 palavras e siga para a próxima. Só o que ele disse entra como dele; o que você preencheu entra como proposta sua, com o motivo. Feche cada parte perguntando o que está errado ou faltando.
+As soon as you understand a part (what it's for, how a piece behaves), describe it back in 200–300 words and move on to the next. Only what they said goes in as theirs; what you filled in goes in as your proposal, with the reason. Close each part asking what's wrong or missing.
 
-## As abordagens
+## The approaches
 
-Entendido o que ele quer, e antes de escrever o desenho, mande uma mensagem só com as abordagens: pense em várias, descarte as fracas (as que contrariam o porquê dele e as que o projeto já exclui) e esboce as duas ou três que sobram, ancoradas no que o projeto faz, com o que cada uma troca. Recomende uma, com o motivo. Se ele entregou o como, diga que segue com a sua. Se só há um caminho sensato, diga isso e por que os outros não servem.
+Once you understand what they want, and before writing the design, send a message with only the approaches: think of several, discard the weak ones (those that go against their why and those the project already rules out) and sketch the two or three that remain, anchored in what the project does, with what each one trades. Recommend one, with the reason. If they handed you the how, say you're going with yours. If there's only one sensible path, say so and why the others don't fit.
 
-Decisão de arquitetura que restringe escolhas futuras (banco, biblioteca central, contrato entre sistemas) merece ADR: ver `orquestracao:adr`.
+An architecture decision that constrains future choices (database, core library, contract between systems) deserves an ADR: see `orchestration:adr`.
 
-## O desenho
+## The design
 
-Diga o tamanho do trabalho em palavras simples; ele pode discordar.
+State the size of the work in plain words; they may disagree.
 
-| Tamanho | O desenho |
+| Size | The design |
 |---|---|
-| Mudança pequena | curto: o que já foi conversado, por escrito, uma ou duas linhas por ponto |
-| Projeto | completo: o suficiente para alguém competente planejar sem voltar ao operador |
+| Small change | short: what was already discussed, in writing, one or two lines per point |
+| Project | complete: enough for a competent person to plan without going back to the operator |
 
-Os dois cobrem: a intenção e o porquê; objetivos, não-objetivos, anti-objetivos; restrições; **Abordagens** (as consideradas, o que cada uma troca, a escolhida e por quê); o que ele decidiu, como decidiu; o que fica a critério de quem constrói; e as *assumidas, a confirmar*.
+Both cover: the intent and the why; goals, non-goals, anti-goals; constraints; **Approaches** (the ones considered, what each trades, the chosen one and why); what they decided, as they decided it; what is left to the builder's judgment; and the *assumed, to confirm* ones.
 
-**Onde mora:** na seção `## Desenho` no topo do plano, `docs/planos/AAAA-MM-DD-slug.md` (a data é a de São Paulo). Um arquivo por trabalho: o desenho e o plano andam juntos e o executor lê os dois. Preferência do projeto ou do operador vence.
+**Where it lives:** in the `## Design` section at the top of the plan, `docs/plans/YYYY-MM-DD-slug.md` (the date in the operator's time zone). One file per piece of work: the design and the plan travel together and the executor reads both. The project's or the operator's preference wins.
 
-**Conferência de quem constrói** (só para projeto): antes de entregar, releia o desenho como alguém que vai planejar sem poder perguntar nada (ou mande um subagente de contexto limpo fazer isso). Separe o que surgir em: **já respondido** (ponha a resposta no texto), **menor** (decida, marque como decisão sua) e **dele** (só ele responde e muda o que se constrói). Leve as "dele" numa mensagem só, a mais importante primeiro.
+**The builder's check** (only for a project): before handing it over, reread the design as someone who will plan without being able to ask anything (or send a clean-context subagent to do it). Sort what comes up into: **already answered** (put the answer in the text), **minor** (decide, mark it as your decision) and **theirs** (only they can answer and it changes what gets built). Take the "theirs" ones in a single message, the most important first.
 
-## O portão
+## The gate
 
-Nada se constrói antes de o operador aprovar o desenho — o curto ou o completo. Construir inclui código de produto, scaffold, instalar dependência e chamar skill de execução. Ler e explorar pode.
+Nothing gets built before the operator approves the design — the short or the complete one. Building includes product code, scaffolding, installing a dependency and calling an execution skill. Reading and exploring are fine.
 
-Exceções: ele disse para pular as perguntas (aí a skill acaba e o portão vai junto, e você diz em uma linha as escolhas de como-se-faz); ou um protótipo descartável que ele aceitou.
+Exceptions: they said to skip the questions (then the skill ends and the gate goes with it, and you state in one line the how-it's-done choices); or a throwaway prototype they accepted.
 
-Aprovado o desenho, o próximo passo é `orquestracao:planejar`, e nenhuma outra skill.
+With the design approved, the next step is `orchestration:plan`, and no other skill.
 
-## Sinais de que está errando
+## Signs you're getting it wrong
 
-| Pensamento | Realidade |
+| Thought | Reality |
 |---|---|
-| "Ofereço um menu do que ele pode querer" | Opção direciona. Faça-o descrever primeiro. |
-| "Preencho com padrões sensatos" | Bom — diga-os em voz alta. Padrão que ele não ouviu ele não pôde recusar. |
-| "Respondi as dúvidas, escrevo o desenho" | As abordagens vêm antes, numa mensagem só delas. |
-| "Ele disse 'parece bom' para a ideia" | A aprovação cobre o que você mostrou. Desenho não escrito não está aprovado. |
-| "O protótipo funciona, sigo construindo nele" | Aproveitar é pedido novo. Volta pelo portão. |
+| "I'll offer a menu of what they might want" | Options steer. Have them describe first. |
+| "I'll fill in sensible defaults" | Good — say them out loud. A default they didn't hear they couldn't refuse. |
+| "I answered the doubts, now I write the design" | The approaches come first, in a message of their own. |
+| "They said 'sounds good' to the idea" | The approval covers what you showed. An unwritten design isn't approved. |
+| "The prototype works, I'll keep building on it" | Reusing it is a new request. Back through the gate. |

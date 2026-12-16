@@ -123,11 +123,10 @@ test('role records and removes the marker; the lock only applies to the orchestr
   assert.match(orchestratorNoEdit(input), /Orchestrator editing/);
   assert.equal(orchestratorNoEdit({ ...input, tool_input: { file_path: join(homedir(), '.claude', 'x.md') } }), null);
   // The brief the skill says to write can't fall into the lock: the orchestrator writes one per owner.
-  // shortcut: the skill is still in Portuguese; Task 8 translates it and updates this regex.
-  const skill = readFileSync(new URL('../skills/orquestradora/SKILL.md', import.meta.url), 'utf8');
-  const folder = skill.match(/o detalhe vai num arquivo em `~\/\.claude\/([^`]+)`/)?.[1];
+  const skill = readFileSync(new URL('../skills/orchestrator/SKILL.md', import.meta.url), 'utf8');
+  const folder = skill.match(/the detail goes in a file at `~\/\.claude\/([^`]+)`/)?.[1];
   assert.ok(folder, 'the skill says where the brief detail goes, inside ~/.claude');
-  const brief = join(homedir(), '.claude', folder.replace('<projeto>', 'p').replace('<data>', '2026-11-25').replace('<item>', 'P-F1'));
+  const brief = join(homedir(), '.claude', folder.replace('<project>', 'p').replace('<date>', '2026-11-25').replace('<item>', 'P-F1'));
   assert.equal(orchestratorNoEdit({ ...input, tool_input: { file_path: brief } }), null);
   await run('role', 'none', '--session-id', 'session-test-1');
   assert.equal(orchestratorNoEdit(input), null);
@@ -154,8 +153,7 @@ test('a secret leaving for another session is refused by the pattern name, witho
 test('the start brings the rules, away mode and the session id', () => {
   writeFileSync(join(process.env.ICHIKAWA_HOME, 'away.json'), '{"on":true,"since":"now"}');
   const ctx = context({ session_id: 'session-test-2', cwd: tmpdir() });
-  // shortcut: regras.md is still in Portuguese; Task 8 renames it to rules.md and updates this assertion.
-  assert.match(ctx, /Regras do kit/);
+  assert.match(ctx, /Kit rules/);
   assert.match(ctx, /AWAY/);
   assert.match(ctx, /session-test-2/);
 });
@@ -680,10 +678,9 @@ test('hooks.json registers the new hooks', () => {
   assert.ok(hooks.UserPromptSubmit.some((b) => commands(b).some((c) => c.includes('owner-updates.mjs'))));
 });
 
-// shortcut: the orchestrator skill is still in Portuguese with the old hook name; Task 8 translates it and updates this test.
 test('the orchestrator skill says to detach the owner outside away mode', () => {
-  const skill = readFileSync(new URL('../skills/orquestradora/SKILL.md', import.meta.url), 'utf8');
+  const skill = readFileSync(new URL('../skills/orchestrator/SKILL.md', import.meta.url), 'utf8');
   assert.match(skill, /detach_session/);
-  assert.match(skill, /modo ausente/);
-  assert.match(skill, /novidades-das-donas/);
+  assert.match(skill, /away mode/);
+  assert.match(skill, /owner-updates/);
 });

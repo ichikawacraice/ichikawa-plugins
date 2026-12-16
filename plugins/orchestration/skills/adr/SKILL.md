@@ -1,85 +1,87 @@
 ---
 name: adr
-description: Registra uma decisão de arquitetura em docs/adr/AAAA-MM-DD-slug.md — título, Data, Status, Contexto, Decisão, Alternativas consideradas, Consequências — sem número e sem índice escrito à mão; e responde "por que fizemos assim?" lendo os ADRs existentes. Use quando o operador disser "registra essa decisão", "isso merece um ADR", "ADR disso", ao escolher entre frameworks, bancos, bibliotecas centrais ou padrões com trade-off, ao decidir algo que restringe escolhas futuras, ou quando perguntarem por que o código tem tal forma.
+description: Records an architecture decision in docs/adr/YYYY-MM-DD-slug.md — title, Date, Status, Context, Decision, Alternatives considered, Consequences — with no number and no hand-written index; and answers "why did we do it this way?" by reading the existing ADRs. Use when the operator says "record this decision", "this deserves an ADR", "ADR for this", when choosing between frameworks, databases, core libraries or patterns with a trade-off, when deciding something that constrains future choices, or when someone asks why the code has a given shape.
 ---
+
+**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
 # ADR
 
-A decisão que mora só na conversa, no comentário de PR ou na memória de alguém se perde. O ADR guarda **o porquê** e **o que foi descartado** ao lado do código — é exatamente o que alguém vai propor de novo daqui a seis meses.
+A decision that lives only in the conversation, in a PR comment or in someone's memory gets lost. The ADR keeps **the why** and **what was discarded** next to the code — exactly what someone will propose again six months from now.
 
-## Merece ADR?
+## Does it deserve an ADR?
 
-**Sim:** decisão que restringe escolhas futuras ou que alguém razoável questionaria depois — tecnologia (framework, banco, nuvem), padrão de arquitetura, desenho de API e contrato entre sistemas, modelagem de dado, infraestrutura e deploy, estratégia de auth e segredo, estratégia de teste, processo (branches, release).
+**Yes:** a decision that constrains future choices or that a reasonable person would question later — technology (framework, database, cloud), architecture pattern, API design and contract between systems, data modeling, infrastructure and deploy, auth and secrets strategy, test strategy, process (branches, release).
 
-**Não:** nome de variável, formatação, biblioteca escolhida por conveniência que se troca em uma tarde.
+**No:** a variable name, formatting, a library picked for convenience that can be swapped in an afternoon.
 
-**Sinais:** "vamos de X", "melhor X que Y", "o trade-off vale porque…", comparar duas opções e chegar a uma conclusão, a seção Abordagens de um desenho (`orquestracao:brainstorming`) que escolheu algo estrutural.
+**Signals:** "let's go with X", "X is better than Y", "the trade-off is worth it because…", comparing two options and reaching a conclusion, the Approaches section of a design (`orchestration:brainstorming`) that chose something structural.
 
-## Onde e como
+## Where and how
 
-- Arquivo: `docs/adr/AAAA-MM-DD-slug.md` — a data de São Paulo do dia da decisão; slug curto em kebab-case que diz a decisão (`2026-11-13-postgres-em-vez-de-mongo.md`).
-- **Sem número, sem reserva, sem índice escrito à mão.** A data ordena; `ls docs/adr` é o índice. Duas decisões no mesmo dia se distinguem pelo slug.
-- Pasta não existe? Crie ao escrever o primeiro ADR (o próprio ADR é o pedido; não precisa de README nem de modelo separado).
-- Projeto que já tem convenção própria de ADR (numeração, índice gerado, outro modelo) — no `CLAUDE.md` ou num `docs/adr/README.md` — segue a dele.
+- File: `docs/adr/YYYY-MM-DD-slug.md` — the date of the day of the decision, in the operator's time zone; a short kebab-case slug that states the decision (`2026-11-13-postgres-instead-of-mongo.md`).
+- **No number, no reservation, no hand-written index.** The date orders them; `ls docs/adr` is the index. Two decisions on the same day are told apart by the slug.
+- The folder doesn't exist? Create it when writing the first ADR (the ADR itself is the request; no README or separate template needed).
+- A project that already has its own ADR convention (numbering, generated index, another template) — in the `CLAUDE.md` or in a `docs/adr/README.md` — follows its own.
 
-## O modelo
+## The template
 
 ```markdown
-# <Decisão, numa frase>
+# <Decision, in one sentence>
 
-**Data:** AAAA-MM-DD
-**Status:** proposed | accepted | deprecated | superseded por [<título>](AAAA-MM-DD-slug.md)
+**Date:** YYYY-MM-DD
+**Status:** proposed | accepted | deprecated | superseded by [<title>](YYYY-MM-DD-slug.md)
 
-## Contexto
-<2–5 frases: o problema, as restrições e as forças em jogo. Fatos verificáveis — commit,
-arquivo, medição, erro real. "Parecia mais limpo" não é contexto. Mais de 10 linhas, cortou pouco.>
+## Context
+<2–5 sentences: the problem, the constraints and the forces at play. Verifiable facts — commit,
+file, measurement, real error. "It seemed cleaner" is not context. More than 10 lines, you cut too little.>
 
-## Decisão
-<1–3 frases, no presente: "Usamos X para Y.">
+## Decision
+<1–3 sentences, in the present tense: "We use X for Y.">
 
-## Alternativas consideradas
-### <Alternativa 1>
-- **Prós:** …
-- **Contras:** …
-- **Por que não:** <o motivo específico da rejeição>
-### <Alternativa 2>
+## Alternatives considered
+### <Alternative 1>
+- **Pros:** …
+- **Cons:** …
+- **Why not:** <the specific reason for the rejection>
+### <Alternative 2>
 …
 
-## Consequências
-- **Melhora:** …
-- **Piora:** …
-- **Riscos:** <o risco e como se mitiga>
+## Consequences
+- **Better:** …
+- **Worse:** …
+- **Risks:** <the risk and how it's mitigated>
 ```
 
-"Alternativas consideradas" é obrigatória: um ADR que só afirma a escolha não ajuda ninguém. "Escolhemos e pronto" não é motivo.
+"Alternatives considered" is mandatory: an ADR that only states the choice helps no one. "We chose it, period" is not a reason.
 
 ## Status
 
-`proposed` → `accepted` → `deprecated` ou `superseded`.
+`proposed` → `accepted` → `deprecated` or `superseded`.
 
-- **proposed:** em discussão, ainda não vale. É o status do ADR que você escreve por iniciativa própria, numa decisão que é do operador.
-- **accepted:** vale e se segue. Use quando o operador decidiu, ou quando a decisão já estava no desenho que ele aprovou.
-- **deprecated:** deixou de importar (a feature saiu).
-- **superseded:** outro ADR o substituiu — sempre com o link para o novo.
+- **proposed:** under discussion, not in force yet. It's the status of an ADR you write on your own initiative, on a decision that belongs to the operator.
+- **accepted:** in force and followed. Use it when the operator decided, or when the decision was already in the design they approved.
+- **deprecated:** no longer matters (the feature is gone).
+- **superseded:** another ADR replaced it — always with the link to the new one.
 
-**Mergeado, não se reescreve a decisão.** Mudou de ideia? ADR novo que diz qual substitui, e no antigo só a linha de Status muda para `superseded por [...]`. Antes do merge, o ADR ainda é rascunho e se edita à vontade.
+**Once merged, the decision isn't rewritten.** Changed your mind? A new ADR that says which one it replaces, and in the old one only the Status line changes to `superseded by [...]`. Before the merge, the ADR is still a draft and can be edited freely.
 
-## Fluxo
+## Flow
 
-1. Ache a decisão central e o problema que a motivou.
-2. Junte as alternativas de verdade (as que foram consideradas, não inventadas para preencher) e o motivo de cada rejeição.
-3. Escreva as consequências com honestidade: toda decisão tem custo.
-4. Grave o arquivo no PR da mudança que ele explica — ADR e código entram juntos. Decisão registrada depois do fato leva a data original e a nota `Registrado em AAAA-MM-DD.` sob o Status.
-5. Cite o ADR no plano ou na spec que o usa, e o ADR cita de volta.
+1. Find the central decision and the problem that motivated it.
+2. Gather the real alternatives (the ones that were considered, not invented to fill the section) and the reason for each rejection.
+3. Write the consequences honestly: every decision has a cost.
+4. Save the file in the PR of the change it explains — ADR and code go in together. A decision recorded after the fact carries the original date and the note `Recorded on YYYY-MM-DD.` under the Status.
+5. Cite the ADR in the plan or spec that uses it, and the ADR cites it back.
 
-Decisão do operador ainda não tomada (você só propõe): o ADR vai como `proposed`, e a pergunta a ele vem inteira — o caso em palavras de fora, o que acontece se não decidir, a recomendação com motivo.
+An operator decision not yet taken (you only propose): the ADR goes in as `proposed`, and the question to them comes whole — the case in an outsider's words, what happens if undecided, the recommendation with the reason.
 
-## "Por que escolhemos X?"
+## "Why did we choose X?"
 
-1. `ls docs/adr` e `grep -ril "<termo>" docs/adr`.
-2. Achou: leia e responda com o Contexto e a Decisão, citando o arquivo. Se estiver `superseded`, siga o link até o vigente.
-3. Não achou: diga que não há ADR sobre isso e ofereça registrar, se a decisão for das que merecem.
+1. `ls docs/adr` and `grep -ril "<term>" docs/adr`.
+2. Found it: read it and answer with the Context and the Decision, citing the file. If it's `superseded`, follow the link to the one in force.
+3. Didn't find it: say there's no ADR about it and offer to record one, if the decision is the kind that deserves it.
 
-## Bom ADR
+## A good ADR
 
-Específico ("usamos Prisma", não "usamos um ORM"); o porquê acima do quê; curto (lê-se em 2 minutos); no presente; honesto nas consequências; sem citar ADR em texto de interface (rótulo, mensagem de erro) — a rastreabilidade mora no código, no commit e nos docs.
+Specific ("we use Prisma", not "we use an ORM"); the why above the what; short (reads in 2 minutes); in the present tense; honest about the consequences; never cites an ADR in interface text (a label, an error message) — traceability lives in the code, the commit and the docs.

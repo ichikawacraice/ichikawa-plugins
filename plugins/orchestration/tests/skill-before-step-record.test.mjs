@@ -20,17 +20,15 @@ test('skill-on-request is on UserPromptSubmit', () => {
   assert.ok(hooks.UserPromptSubmit.some((g) => uses(g, 'skill-on-request')));
 });
 
-// shortcut: the rules, the owner skill and the README are still in Portuguese with the old names; Task 8/9 translates
-// them and updates these assertions.
 test('rules and owner say to call through the Skill tool, without the summary arrow', () => {
-  assert.match(read('plugins/orchestration/regras.md'), /ferramenta Skill/);
-  const owner = read('plugins/orchestration/skills/dona/SKILL.md');
-  assert.match(owner, /ferramenta Skill/);
-  assert.doesNotMatch(owner, /`orquestracao:planejar` →/);
+  assert.match(read('plugins/orchestration/rules.md'), /Skill tool/);
+  const owner = read('plugins/orchestration/skills/owner/SKILL.md');
+  assert.match(owner, /Skill tool/);
+  assert.doesNotMatch(owner, /`orchestration:plan` →/);
 });
 
 test('README cites both hooks', () => {
   const readme = read('README.md');
-  assert.match(readme, /`skill-antes-do-passo`/);
-  assert.match(readme, /`skill-no-pedido`/);
+  assert.match(readme, /`skill-before-step`/);
+  assert.match(readme, /`skill-on-request`/);
 });

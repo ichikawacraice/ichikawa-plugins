@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { decide } from '../hooks/owner-model.mjs';
 
 const BRIEF = 'You are the owner of item IZA-F7 · Login. Follow the orchestration:owner skill.\nModel: medium Opus — ordinary item, plans and hands off to the executor.';
@@ -39,4 +40,16 @@ test("what doesn't take model/effort passes: an existing proposal, a title-only 
 
 test("a proposal started by proposal_id passes, even with the brief: the app doesn't guarantee model/effort in that call", () => {
   assert.equal(open({ proposal_id: 'task_1', initiation: undefined, prompt: BRIEF }), null);
+});
+
+test("the orchestrator skill's brief template passes the hook, and the owner skill reads the same Model: line", () => {
+  const skill = readFileSync(new URL('../skills/orchestrator/SKILL.md', import.meta.url), 'utf8');
+  const template = skill.slice(skill.indexOf('**Owner brief**')).match(/```\n([\s\S]*?)```/)?.[1];
+  assert.ok(template, 'the orchestrator skill has the brief template');
+  assert.match(template, /^Model:\s*\S/m);
+  const input = { tool_name: 'mcp__ccd_session__start_session', tool_input: { model: 'claude-opus-5-5', effort: 'medium', prompt: template } };
+  assert.equal(decide(input), null);
+  const owner = readFileSync(new URL('../skills/owner/SKILL.md', import.meta.url), 'utf8');
+  assert.match(owner, /^- \*\*Model:\*\*/m);
+  assert.match(owner, /`Orchestrator:` line/);
 });
