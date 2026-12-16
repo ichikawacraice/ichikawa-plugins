@@ -1,43 +1,45 @@
 ---
-name: plano-de-padronizacao
-description: Transforma a auditoria de um app React existente no plano de padronização para a base — fatias em ordem fixa (entrada no sistema, Tailwind v4 quando o projeto está em v3, tokens com ponte e catraca, primitivas, casco e navegação, tela a tela por arquétipo, remover a ponte), cada uma um PR que não muda a lógica do produto, com critério de pronto medido. Use depois do `auditar-projeto` ("monta o plano de padronização", "como trazer este app para o padrão Wicomm", "padroniza o projeto", `/design-wicomm:padronizar`). Escreve só o plano; cada fatia é executada depois, uma por vez.
+name: standardization-plan
+description: Turns the audit of an existing React app into the plan to standardize it on the base — slices in a fixed order (entry into the system, Tailwind v4 when the project is on v3, tokens with a bridge and a ratchet, primitives, shell and navigation, screen by screen by archetype, removing the bridge), each one a PR that doesn't change product logic, with a measured definition of done. Use after `audit-project` ("build the standardization plan", "how do we bring this app to the Wicomm standard", "standardize the project", `/design-wicomm:standardize`). It writes only the plan; each slice is executed later, one at a time.
 ---
 
-> **O arquivo do projeto** é o `design/design-system.json`; no projeto que já tem o `design/wicomm.json` (o nome antigo) e não o novo, é o `design/wicomm.json`. Abaixo, `design/design-system.json` quer dizer esse arquivo: leia e grave nele, e nunca crie o outro nome ao lado (`node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" <raiz>` diz qual vale).
+**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
-# Plano de padronização
+> **The project file** is `design/design-system.json`; in a project that already has `design/wicomm.json` (the old name) and not the new one, it is `design/wicomm.json`. Below, `design/design-system.json` means that file: read and write to it, and never create the other name next to it (`node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" <root>` says which one counts).
 
-Da auditoria às fatias. **Pré-requisito:** uma auditoria gravada pelo `auditar-projeto`: o caminho que a pessoa der (argumento do `/design-wicomm:padronizar`, ou dito no pedido — a auditoria pode morar em outra pasta, como `docs/padronizacao-wicomm/auditoria.md`); sem caminho, a mais recente em `docs/design/auditoria-*.md`; sem nenhuma, rode a auditoria antes — não planeje de memória. O plano vai para a pasta da auditoria: `plano.md` com a ordem e a situação, e **uma fatia por arquivo** em `fatias/` (`fatias/E-entrada.md`, `fatias/0-tailwind-v4.md`…), cada uma com o que entra, o critério de pronto e o que fica de fora — é o arquivo que a sessão que executar a fatia lê. Sem pasta própria, `docs/design/plano-de-padronizacao-AAAA-MM-DD.md` com as fatias como seções.
+# Standardization plan
 
-## As regras do plano
+From the audit to the slices. **Prerequisite:** an audit saved by `audit-project`: the path the person gives (the argument of `/design-wicomm:standardize`, or stated in the request — the audit may live in another folder, like `docs/padronizacao-wicomm/auditoria.md`); with no path, the most recent in `docs/design/audit-*.md` (or the older `docs/design/auditoria-*.md`); with none, run the audit first — don't plan from memory. The plan goes to the audit's folder: `plan.md` with the order and the status, and **one slice per file** in `slices/` (`slices/E-entry.md`, `slices/0-tailwind-v4.md`…), each with what goes in, the definition of done and what stays out — it's the file the session executing the slice reads. With no folder of its own, `docs/design/standardization-plan-YYYY-MM-DD.md` with the slices as sections.
 
-- **Cada fatia é um PR**, e **nenhuma muda a lógica do produto**: o que muda é a aparência, a anatomia e o código de tela.
-- **A ordem é fixa** (abaixo, de E a 5); fatia pulada diz por quê (ex.: o projeto já está em Tailwind v4, e a fatia 0 não existe).
-- **Toda fatia tem critério de pronto medido** (número da auditoria que cai, crítica no teto, build verde) e a captura **antes/depois** das telas mais usadas: mudança visual que não estava pretendida é defeito.
-- **Nada de reescrever tela sem revisão:** a partir da fatia 4, cada tela passa por `designer` → `critico-de-ui` → código → `critico-de-ui`.
-- **Dependência do sistema:** tokens, registro e guardas são pacotes do sistema Wicomm. Fatia que depende de pacote ainda não publicado fica marcada *bloqueada: <pacote>* e o plano segue com as que não dependem.
+## The plan's rules
 
-## As fatias, nesta ordem
+- **Each slice is a PR**, and **none changes product logic**: what changes is the look, the anatomy and the screen code.
+- **The order is fixed** (below, from E to 5); a skipped slice says why (e.g. the project is already on Tailwind v4, and slice 0 doesn't exist).
+- **Every slice has a measured definition of done** (an audit number that drops, a critique at the threshold, a green build) and the **before/after** capture of the most used screens: a visual change that wasn't intended is a defect.
+- **No rewriting a screen without a review:** from slice 4 on, each screen goes through `designer` → `ui-critic` → code → `ui-critic`.
+- **System dependency:** tokens, registry and guards are packages of the Wicomm system. A slice that depends on a package not yet published is marked *blocked: <package>* and the plan carries on with the ones that don't.
 
-E. **Entrada no sistema** (sempre a primeira; não muda nada visível). Faz as três perguntas do passo 2 do `novo-projeto` (quem usa, em que tela e largura, com que frequência), escreve o `design/PRODUCT.md` e decide a **densidade** com elas (DENS-01, DENS-02: ela muda o teto da crítica). App misto (instrumento por dentro, site no link público para o cliente) decide por rota e grava `densidadePorRota` no `design/design-system.json` (`{ "/p/*": "site" }`), com `densidade` valendo para o resto. Depois estampa a base e escreve a configuração: `node "${CLAUDE_PLUGIN_ROOT}/scripts/project-base.mjs" stamp <raiz> --density <a decidida> --folder <front>`, completa o `design/design-system.json` (`fontes`, `kit`, `revisoes`, `largura`) e liga o plugin no `.claude/settings.json` do projeto (o mesmo passo 3 do `novo-projeto`). Se o `estampar` disser que **manteve** um documento (o projeto já tinha um `design/DESIGN.md` próprio, por exemplo), pare e leve à pessoa como decisão, com a recomendação de renomear o antigo (`design/legado/`) e estampar de novo: senão o designer lê o documento antigo no lugar da base. A partir daqui a guarda cobra a crítica de toda tela que mudar, e o `/design-wicomm:estado` mede o projeto. *Pronto:* `estado` mostra a versão e a densidade; nenhum arquivo de tela mudou.
-0. **Tailwind v4** (só se a auditoria diz `tailwindV3`; vem logo depois da E e antes de qualquer token ou peça). O sistema Wicomm é só Tailwind v4: não há preset v3 dos tokens, e as peças do registro usam classes de v4 (`shadow-xs`, `outline-hidden`, `bg-(--x)`) que em v3 falham caladas. Codemod oficial (`npx @tailwindcss/upgrade@<versão fixada>`), revisão do diff e captura antes/depois das telas mais usadas. Nada de tokens nem peças antes dela. *Pronto:* build verde, zero diferença visual não pretendida.
-1. **Tokens com ponte.** Instala `@wicomm/tokens` e `@wicomm/guardas` do npm público, pelo nome (`npm install @wicomm/tokens @wicomm/guardas`, sem `.npmrc` nem token; detalhe em `design-system/docs/instalar-pacotes.md` do repositório do kit); os tokens são o CSS de tema para Tailwind v4, e mapeia as variáveis antigas do projeto para as novas por *alias* (nada quebra no dia); liga as guardas de `@wicomm/guardas` **com catraca** (a linha de base da auditoria: violação nova reprova, contagem que desce exige a base regravada). *Pronto:* build verde, captura antes/depois sem diferença não pretendida, CI com a catraca ligada.
-2. **Primitivas.** Troca botão, campo, select, diálogo, menu, toast (e as peças marcadas *igual* ou *equivalente* na auditoria) pelas do registro, com o `peca-do-kit`: codemod onde a API bate, à mão onde não bate. *Pronto:* a pasta ui só tem peças do registro (ou *sem par* justificadas), contagem de valor solto das primitivas zerada.
-3. **Casco e navegação.** Barra lateral, cabeçalho, trilha e título de página da base (CASCO-01 a CASCO-03, TIPO-04). É aqui que o cliente sente que é a mesma empresa. *Pronto:* crítica do casco no teto, nos dois temas.
-4. **Tela a tela, por arquétipo**, as mais usadas primeiro (a tabela de rotas da auditoria). Uma fatia por tela ou por grupo pequeno do mesmo arquétipo, cada uma com revisão e crítica. *Pronto:* crítica no teto em cada tela; a contagem da catraca daquela tela, zerada.
-5. **Remover a ponte.** Apaga os *aliases* da fatia 1 e zera o que restou na catraca (ou justifica cada resto). *Pronto:* nenhuma variável antiga, catraca zerada, `design/design-system.json` na versão corrente (`/design-wicomm:estado`).
+## The slices, in this order
 
-## A entrega
+E. **Entry into the system** (always the first; changes nothing visible). Asks the three questions from step 2 of `new-project` (who uses it, on what screen and width, how often), writes `design/PRODUCT.md` and decides the **density** with them (DENS-01, DENS-02: it changes the critique threshold). A mixed app (instrumento inside, site on the public link for the customer) decides per route and writes `densidadePorRota` to `design/design-system.json` (`{ "/p/*": "site" }`), with `densidade` applying to the rest. Then it stamps the base and writes the configuration: `node "${CLAUDE_PLUGIN_ROOT}/scripts/project-base.mjs" stamp <root> --density <the decided one> --folder <front>`, completes `design/design-system.json` (`fontes`, `kit`, `revisoes`, `largura`) and switches the plugin on in the project's `.claude/settings.json` (the same step 3 as `new-project`). If `stamp` says it **kept** a document (the project already had its own `design/DESIGN.md`, for example), stop and take it to the person as a decision, recommending to rename the old one (`design/legado/`) and stamp again: otherwise the designer reads the old document instead of the base. From here on the guard asks for the critique of every screen that changes, and `/design-wicomm:status` measures the project. *Done:* `status` shows the version and the density; no screen file changed.
+0. **Tailwind v4** (only if the audit says `tailwindV3`; it comes right after E and before any token or component). The Wicomm system is Tailwind v4 only: there's no v3 preset of the tokens, and the registry components use v4 classes (`shadow-xs`, `outline-hidden`, `bg-(--x)`) that fail silently on v3. Official codemod (`npx @tailwindcss/upgrade@<pinned version>`), review of the diff and a before/after capture of the most used screens. No tokens or components before it. *Done:* green build, zero unintended visual difference.
+1. **Tokens with a bridge.** Installs `@wicomm/tokens` and `@wicomm/guardas` from the public npm, by name (`npm install @wicomm/tokens @wicomm/guardas`, without `.npmrc` or a token; details in `design-system/docs/instalar-pacotes.md` in the kit repository); the tokens are the theme CSS for Tailwind v4, and it maps the project's old variables to the new ones through an *alias* (nothing breaks on the day); switches on the guards of `@wicomm/guardas` **with a ratchet** (the audit's baseline: a new violation fails, a count that drops requires rewriting the baseline). *Done:* green build, before/after capture with no unintended difference, CI with the ratchet on.
+2. **Primitives.** Replaces button, field, select, dialog, menu, toast (and the components marked *same* or *equivalent* in the audit) with the registry's, through `kit-component`: codemod where the API matches, by hand where it doesn't. *Done:* the ui folder has only registry components (or justified *no match* ones), the loose-value count of the primitives at zero.
+3. **Shell and navigation.** The base's sidebar, header, breadcrumb and page title (CASCO-01 to CASCO-03, TIPO-04). This is where the customer feels it's the same company. *Done:* the shell's critique at the threshold, in both themes.
+4. **Screen by screen, by archetype**, the most used first (the audit's route table). One slice per screen or per small group of the same archetype, each with a review and a critique. *Done:* critique at the threshold on each screen; that screen's ratchet count at zero.
+5. **Remove the bridge.** Deletes the *aliases* from slice 1 and zeroes what's left in the ratchet (or justifies each remainder). *Done:* no old variable, ratchet at zero, `design/design-system.json` at the current version (`/design-wicomm:status`).
+
+## The delivery
 
 ```markdown
-# Plano de padronização — <projeto> (AAAA-MM-DD)
-Auditoria: <caminho> · Base: <versão>
+# Standardization plan — <project> (YYYY-MM-DD)
+Audit: <path> · Base: <version>
 
-## Onde estamos   (os números da auditoria que o plano vai derrubar)
-## Fatias         (tabela: # · fatia · arquivo em fatias/ · o que entra · critério de pronto · depende de · situação)
-## Telas da fatia 4 (tabela: tela · arquétipo · nota hoje · ordem)
-## Riscos         (o que pode quebrar e como a captura antes/depois pega)
-## Decisões ao operador (cada uma: o caso · se não decidir · recomendação)
+## Where we are   (the audit numbers the plan will bring down)
+## Slices         (table: # · slice · file in slices/ · what goes in · definition of done · depends on · status)
+## Slice 4 screens (table: screen · archetype · score today · order)
+## Risks          (what can break and how the before/after capture catches it)
+## Decisions for the operator (each one: the case · if nobody decides · recommendation)
 ```
 
-O plano **pronto** é o critério da padronização inteira: catraca zerada (ou com o resto justificado), todas as telas com crítica no teto, `design/design-system.json` na versão corrente.
+The plan being **done** is the criterion for the whole standardization: ratchet at zero (or with the remainder justified), every screen with a critique at the threshold, `design/design-system.json` at the current version.

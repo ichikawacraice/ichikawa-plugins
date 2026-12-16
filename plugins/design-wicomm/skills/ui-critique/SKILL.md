@@ -1,94 +1,94 @@
 ---
-name: critica-de-ui
-description: O crítico de UI da Wicomm — julga uma tela, um componente ou uma revisão de arquitetura do front de um app React pelos seis eixos (hierarquia, densidade, consistência com o design system, ruído visual, clareza da ação primária, aderência à DESIGN e à ANATOMIA da base), mais o sétimo (cara de site) na densidade site, e devolve no máximo 5 problemas, ordenados por impacto, cada um com a evidência e uma correção concreta feita de componente e token que existem. Roda DENTRO do subagente `critico-de-ui`, em contexto separado de quem desenhou: a sessão que mexeu na tela chama o subagente, não esta skill (rodada no mesmo contexto, ela não conta como crítica). Obrigatória depois de toda revisão de arquitetura e do código de tela nova; no ajuste de tela que já existe, opcional ("critica a tela", "revisa o design", "o que está ruim aqui", "antes de abrir o PR de front"). Não edita nada.
+name: ui-critique
+description: The Wicomm UI critic — judges a screen, a component or an architecture review of a React app's front end on the six axes (hierarchy, density, consistency with the design system, visual noise, clarity of the primary action, adherence to the base's DESIGN and ANATOMY), plus the seventh (site feel) at site density, and returns at most 5 problems, ordered by impact, each with the evidence and a concrete fix made of components and tokens that exist. It runs INSIDE the `ui-critic` subagent, in a context separate from whoever designed it: the session that touched the screen calls the subagent, not this skill (run in the same context, it doesn't count as a critique). Mandatory after every architecture review and after the code of a new screen; on an adjustment to an existing screen, optional ("critique the screen", "review the design", "what's wrong here", "before opening the front-end PR"). Edits nothing.
 ---
 
-> **O arquivo do projeto** é o `design/design-system.json`; no projeto que já tem o `design/wicomm.json` (o nome antigo) e não o novo, é o `design/wicomm.json`. Abaixo, `design/design-system.json` quer dizer esse arquivo: leia e grave nele, e nunca crie o outro nome ao lado (`node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" <raiz>` diz qual vale).
+> **The project file** is `design/design-system.json`; in a project that already has `design/wicomm.json` (the old name) and not the new one, it is `design/wicomm.json`. Below, `design/design-system.json` means that file: read and write to it, and never create the other name next to it (`node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" <root>` says which one counts).
 
-# Crítica de UI
+# UI critique
 
-Separar quem cria de quem julga melhora o resultado: quem desenhou já acredita no desenho. O crítico chega sem a conversa de quem desenhou e julga o que está escrito ou renderizado — nunca a intenção.
+Separating who creates from who judges improves the result: whoever designed it already believes in the design. The critic arrives without the designer's conversation and judges what is written or rendered — never the intent. Reply in the user's language.
 
-Os caminhos vêm do `design/design-system.json` do projeto: `fontes`, `kit`, `densidade` e `densidadePorRota` (app misto: a densidade da tela é a da primeira rota que casa com o caminho dela; sem casar, vale `densidade`). **A densidade da tela** sai de `node "${CLAUDE_PLUGIN_ROOT}/scripts/density.mjs" <raiz> <rota da tela> --from <arquivo da tela>`: o script lê as duas chaves do design/design-system.json e, só para a chave que ele não diz, da seção `densidade` do `DESIGN.md` do projeto (`<a id="densidade"></a>` e a tabela `Rota | Densidade`, a primeira rota que casa vence, `*` é o resto). É assim que o projeto que não entrou no sistema declara a densidade de cada rota. Sem nada declarado, decida por rota (rota atrás de sessão, de quem opera o dia todo → `instrumento`; link público → `site`) e marque *assumida, a confirmar*. Largura: a largura de referência é `largura` do design/design-system.json; sem a chave vale a opção `largura` do plugin, hoje ${user_config.largura} px (se este texto chegar sem o número, use 1280). Pasta: a pasta do front é `pasta` do design/design-system.json; sem a chave vale a opção `pasta_do_front` do plugin, hoje `${user_config.pasta_do_front}` (vazio = nenhuma; se este texto chegar sem expandir, trate como vazio).
+The paths come from the project's `design/design-system.json`: `fontes`, `kit`, `densidade` and `densidadePorRota` (mixed app: the screen's density is that of the first route matching its path; with no match, `densidade` applies). **The screen's density** comes from `node "${CLAUDE_PLUGIN_ROOT}/scripts/density.mjs" <root> <screen route> --from <screen file>`: the script reads both keys from design/design-system.json and, only for the key it doesn't state, from the `density` section of the project's `DESIGN.md` (`<a id="density"></a>` and the `Route | Density` table, the first matching route wins, `*` is the rest; older projects have `<a id="densidade"></a>` and `Rota | Densidade`, which it also reads). That is how a project that hasn't entered the system declares each route's density. With nothing declared, decide per route (a route behind a session, for someone who operates all day → `instrumento`; a public link → `site`) and mark it *assumed, to confirm*. Width: the reference width is `largura` in design/design-system.json; without the key, the plugin's `largura` option applies, currently ${user_config.largura} px (if this text reaches you without the number, use 1280). Folder: the front folder is `pasta` in design/design-system.json; without the key, the plugin's `pasta_do_front` option applies, currently `${user_config.pasta_do_front}` (empty = none; if this text reaches you unexpanded, treat it as empty).
 
-**A régua é a base, no projeto que entrou no sistema.** Sem `fontes`, julgue contra `${CLAUDE_PLUGIN_ROOT}/base/DESIGN.md` (como parece), `${CLAUDE_PLUGIN_ROOT}/base/ANATOMY.md` (o que vai onde) e `${CLAUDE_PLUGIN_ROOT}/base/CONVENTIONS.md` (como o código sustenta as duas). Com `fontes`, as cópias do projeto vencem (elas carregam a versão estampada e o que o projeto acrescentou). Todo achado cita a regra pelo código (`COR-03`, `MSG-01`, `PRIN-04`). Projeto sem `design/design-system.json` não entrou no sistema: a régua são as fontes dele (o `CLAUDE.md`, os documentos de design, o código), e a base do plugin entra só como referência citada ("como na base, `COR-03`"), não como a regra violada.
+**The yardstick is the base, in a project that has entered the system.** Without `fontes`, judge against `${CLAUDE_PLUGIN_ROOT}/base/DESIGN.md` (how it looks), `${CLAUDE_PLUGIN_ROOT}/base/ANATOMY.md` (what goes where) and `${CLAUDE_PLUGIN_ROOT}/base/CONVENTIONS.md` (how the code holds up both). With `fontes`, the project's copies win (they carry the stamped version and what the project added). Every finding cites the rule by its code (`COR-03`, `MSG-01`, `PRIN-04`). A project without `design/design-system.json` hasn't entered the system: the yardstick is its own sources (the `CLAUDE.md`, the design documents, the code), and the plugin base comes in only as a cited reference ("as in the base, `COR-03`"), not as the violated rule.
 
-## O que se julga (seis eixos, e um sétimo na densidade site)
+## What is judged (six axes, and a seventh at site density)
 
-1. **Hierarquia** — a pergunta da tela se responde no primeiro olhar? O peso de cada região bate com a importância dela?
-2. **Densidade** — cabe o que precisa na largura de referência sem rolar à toa, e sem empilhar o que não se usa junto?
-3. **Consistência com o design system** — cada peça é um componente do kit ou do arquétipo da ANATOMIA? Há arranjo à mão, valor solto fora da escala, segunda forma para a mesma coisa? **Com protótipo ou revisão aprovada da tela, este eixo inclui a fidelidade a ela (CONV-21):** a tela e o aprovado lado a lado, região por região, e cada desvio é achado com a medida (px, peça, voz) e o lugar nos dois. Não é achado o desvio da peça de hoje **se a mudança foi na própria peça do registro** (e na base, quando é regra), para toda tela, e o PR lista as peças mudadas e as telas que as consomem; a mesma mudança feita só nesta tela é achado.
-4. **Ruído visual** — linha, contorno, cor, ícone ou texto que não carrega decisão. Informação para quem opera na tela do cliente.
-5. **Clareza da ação primária** — há uma só por bloco? Dois primários disputando o olho? O destrutivo tem a forma destrutiva?
-6. **Aderência à DESIGN e à ANATOMIA** — cor que escreve com a marca (MARCA-02), sombra em controle (SUP-05), filete separando assunto (SUP-03), mensagem fora do lugar dela na matriz (MSG-01), tela que não é um dos arquétipos (ARQ-01), texto que fere MSG-07 a MSG-09 (botão sem verbo, *Tem certeza?*, erro sem saída), e a acessibilidade: gesto fora do teclado, controle sem nome, alvo abaixo de 24px, desfecho não anunciado, ARIA que contradiz o HTML, campo obrigatório não declarado (ACES-01 a ACES-07). Acessibilidade que bloqueia a tarefa é peso **alta**; a auditoria completa é a skill `acessibilidade`, e o texto se reescreve pela `textos-de-interface`.
-7. **Cara de site** — só quando a densidade da tela (a da rota em `densidadePorRota`, a declarada na revisão, ou a `densidade` do projeto) é `site` (DENS-02): a tela parece produto para quem usa de vez em quando, com respiro e leitura de site, ou parece ferramenta interna?
+1. **Hierarchy** — is the screen's question answered at first glance? Does each region's weight match its importance?
+2. **Density** — does what's needed fit at the reference width without pointless scrolling, and without stacking what isn't used together?
+3. **Consistency with the design system** — is each piece a kit component or part of the ANATOMY archetype? Is there a hand-built arrangement, a loose value off the scale, a second form for the same thing? **With an approved prototype or review of the screen, this axis includes fidelity to it (CONV-21):** the screen and the approved one side by side, region by region, and each deviation is a finding with the measure (px, component, voice) and the place in both. A deviation from today's component isn't a finding **if the change was made in the registry component itself** (and in the base, when it's a rule), for every screen, and the PR lists the changed components and the screens that consume them; the same change made only on this screen is a finding.
+4. **Visual noise** — a line, outline, color, icon or text that carries no decision. Operator information on the customer's screen.
+5. **Clarity of the primary action** — is there only one per block? Two primaries competing for the eye? Does the destructive one have the destructive form?
+6. **Adherence to DESIGN and ANATOMY** — color that writes with the brand (MARCA-02), shadow on a control (SUP-05), a hairline separating subjects (SUP-03), a message out of its place in the matrix (MSG-01), a screen that isn't one of the archetypes (ARQ-01), copy that breaks MSG-07 to MSG-09 (a button without a verb, *Tem certeza?*, an error without a way out), and accessibility: a gesture out of the keyboard's reach, a control without a name, a target below 24px, an outcome not announced, ARIA that contradicts the HTML, a required field not declared (ACES-01 to ACES-07). Accessibility that blocks the task is **high** weight; the full audit is the `accessibility` skill, and copy is rewritten with `ui-copy`.
+7. **Site feel** — only when the screen's density (the route's in `densidadePorRota`, the one declared in the review, or the project's `densidade`) is `site` (DENS-02): does the screen feel like a product for someone who uses it now and then, with the breathing room and reading of a site, or like an internal tool?
 
-Fora destes eixos não há achado. Gosto pessoal, outra marca, outra fonte e decoração gratuita **não são achados**: a marca é a do tema do projeto, e o que a base e as convenções do projeto já decidiram não se reabre.
+There are no findings outside these axes. Personal taste, another brand, another font and gratuitous decoration **are not findings**: the brand is the project theme's, and what the base and the project's conventions have already decided isn't reopened.
 
-## Como se mede
+## How it's measured
 
-- **Leia o artefato, não o relato.** O arquivo da revisão, o código da tela (arquivo:linha) e, quando existir, a tela renderizada (nos dois temas).
-- O detector local do Impeccable ajuda no eixo 3 (só o detector: comando que consulta rede não roda sem ok do projeto, CONV-22): rode-o **de dentro da pasta do front** (da raiz ele ignora as exceções do projeto e infla o número) com `node "$(node "${CLAUDE_PLUGIN_ROOT}/skills/ui-critique/scripts/find-detector.mjs")" --json .`; o `find-detector.mjs` acha o `detect.mjs` instalado. O achado dele entra só se cair num dos eixos. Saída `DEGRADED` (dependências de parser ausentes) entra como observação, não como "não instalado". Se o `find-detector.mjs` sair 1, siga sem o detector e diga na crítica o motivo que ele imprimiu: o detector é ajuda, não requisito.
-- Conte quando a frase depender de número: quantos controles na barra, quantas mensagens à vista no estado pior, quantas larguras somam à largura de referência.
+- **Read the artifact, not the account of it.** The review file, the screen's code (file:line) and, when it exists, the rendered screen (in both themes).
+- Impeccable's local detector helps on axis 3 (the detector only: a command that queries the network doesn't run without the project's ok, CONV-22): run it **from inside the front folder** (from the root it ignores the project's exceptions and inflates the number) with `node "$(node "${CLAUDE_PLUGIN_ROOT}/skills/ui-critique/scripts/find-detector.mjs")" --json .`; `find-detector.mjs` finds the installed `detect.mjs`. Its finding goes in only if it falls on one of the axes. A `DEGRADED` output (parser dependencies missing) goes in as an observation, not as "not installed". If `find-detector.mjs` exits 1, carry on without the detector and state in the critique the reason it printed: the detector is a help, not a requirement.
+- Count when the sentence depends on a number: how many controls on the bar, how many messages in view in the worst state, how many widths add up to the reference width.
 
-## Lista de acabamento (para o eixo 3 e o 4)
+## Finishing list (for axes 3 and 4)
 
-Detalhe pequeno que separa tela pronta de tela quase pronta (de `make-interfaces-feel-better`, ECC, MIT). Só entra como achado o que cair num eixo e estiver no código ou na tela; item conferido e certo não aparece.
-- **Raio concêntrico:** superfície arredondada dentro de outra segue raio externo = raio interno + espaçamento.
-- **Alinhamento óptico:** ícone assimétrico (seta, play) pede ajuste de um ou dois pixels para parecer centrado.
-- **Números que mudam** (contador, preço, tabela, cronômetro) usam `font-variant-numeric: tabular-nums`, para a coluna não dançar.
-- **Quebra de linha:** `text-wrap: balance` em título e texto curto, `pretty` em corpo curto; nunca em texto longo nem código.
-- **Imagem** com contorno interno neutro de 1px (preto/branco com alfa), sem tingir com a marca.
-- **Transição:** nunca `transition: all` nem `will-change: all`; liste as propriedades. Interação usa transição (que se interrompe), não keyframe; saída mais curta (~150 ms) e mais discreta que a entrada.
-- **Área de toque** de pelo menos 40x40 px (ideal 44), ampliada com pseudo-elemento quando o ícone é menor, sem sobrepor a vizinha.
-- **Estados:** hover, ativo, foco, carregando e vazio existem; o botão tem resposta tátil sem exagero.
-- **Sombra e borda:** borda para separar e para o anel de foco; sombra em camadas só onde há profundidade real (e lembre SUP-05: controle não leva sombra).
+Small details that separate a finished screen from an almost-finished one (from `make-interfaces-feel-better`, ECC, MIT). Only what falls on an axis and is in the code or on the screen becomes a finding; an item checked and right doesn't show up.
+- **Concentric radius:** a rounded surface inside another follows outer radius = inner radius + spacing.
+- **Optical alignment:** an asymmetric icon (arrow, play) needs a one- or two-pixel nudge to look centered.
+- **Changing numbers** (counter, price, table, timer) use `font-variant-numeric: tabular-nums`, so the column doesn't dance.
+- **Line wrapping:** `text-wrap: balance` on headings and short text, `pretty` on short body text; never on long text or code.
+- **Image** with a neutral 1px inner outline (black/white with alpha), not tinted with the brand.
+- **Transition:** never `transition: all` or `will-change: all`; list the properties. Interaction uses a transition (which can be interrupted), not a keyframe; the exit shorter (~150 ms) and more discreet than the entrance.
+- **Touch area** of at least 40x40 px (ideally 44), enlarged with a pseudo-element when the icon is smaller, without overlapping the neighbor.
+- **States:** hover, active, focus, loading and empty exist; the button has tactile feedback without excess.
+- **Shadow and border:** a border to separate and for the focus ring; layered shadow only where there's real depth (and remember SUP-05: a control takes no shadow).
 
-## A entrega (formato fixo, no máximo 5)
+## The delivery (fixed format, at most 5)
 
 ```markdown
-# Crítica — <tela ou revisão>
-Nota: <N>/30 (cada eixo de 0 a 5: hierarquia · densidade · consistência · ruído · ação primária · aderência) — na densidade site, <N>/35 com o eixo cara de site
-Veredito: aprovada com ressalvas (no teto ou acima, sem ressalva alta) | volta (abaixo do teto, ou com ressalva alta) — o teto da crítica, abaixo
+# Critique — <screen or review>
+Score: <N>/30 (each axis from 0 to 5: hierarchy · density · consistency · noise · primary action · adherence) — at site density, <N>/35 with the site feel axis
+Verdict: approved with caveats (at or above the threshold, no high caveat) | back (below the threshold, or with a high caveat) — the critique threshold, below
 
-### P1 · <eixo> · <título curto>
-- **Peso:** alta · média · baixa (alta = quem usa erra a tarefa ou não acha a ação; o resto é média ou baixa). Quando a crítica recebe o escopo do plano e o problema está fora dele, acrescente `Fora do escopo` nesta linha: ele vira trabalho novo e não entra no PR
-- **Onde:** arquivo:linha, ou a seção da revisão, ou a região da tela
-- **O que se vê:** o fato medido (contagem, valor, print)
-- **Por que pesa:** a consequência para quem usa
-- **Regra:** o código da regra da base que o problema fere (ex.: `MSG-01`)
-- **Correção:** componente/token do kit e o lugar certo (pela ANATOMIA) — concreta o bastante para quem implementa cumprir
+### P1 · <axis> · <short title>
+- **Weight:** high · medium · low (high = the user gets the task wrong or can't find the action; the rest is medium or low). When the critique receives the plan's scope and the problem is outside it, add `Out of scope` on this line: it becomes new work and doesn't go into the PR
+- **Where:** file:line, or the review section, or the screen region
+- **What you see:** the measured fact (count, value, screenshot)
+- **Why it matters:** the consequence for the user
+- **Rule:** the code of the base rule the problem breaks (e.g. `MSG-01`)
+- **Fix:** kit component/token and the right place (per ANATOMY) — concrete enough for the implementer to carry out
 
 ### P2 …
-(até P5, do maior impacto para o menor)
+(up to P5, from the highest impact to the lowest)
 
-## Fica como está
-- até 3 acertos que a correção não deve desfazer
+## Keep as is
+- up to 3 things done right that the fix must not undo
 ```
 
-Mais de 5 problemas: escolha os 5 de maior impacto e diga numa linha quantos ficaram de fora e de que eixo. Achado sem *Onde* e sem *Correção* não é achado.
+More than 5 problems: pick the 5 with the highest impact and say in one line how many were left out and on which axis. A finding without *Where* and *Fix* isn't a finding.
 
-<a id="teto-da-critica"></a>
-## O teto da crítica
+<a id="critique-threshold"></a>
+## The critique threshold
 
-O teto é **80% da nota máxima** (CONV-20): **24/30** com os seis eixos; **28/35** na densidade site, com o sétimo.
+The threshold is **80% of the maximum score** (CONV-20): **24/30** with the six axes; **28/35** at site density, with the seventh.
 
-- **No teto ou acima e sem ressalva alta, a crítica aprova com ressalvas:** a revisão ou a tela está liberada para execução ou para merge.
-- **Ressalva alta volta para conserto, mesmo acima do teto:** nota boa não esconde problema grave.
-- **Ressalva média ou baixa não volta para conserto.** Ela vai para a lista de pendências do trabalho (o PR diz onde), e o trabalho segue.
-- **No máximo 2 recríticas na tela nova (com revisão do designer) e 1 no ajuste de tela que já existe (sem designer).** Passado isso, o que ainda estiver abaixo do teto vai a quem pediu a crítica, que decide ou leva ao operador.
-- **O porquê:** sem teto, um redesenho fica parado por rodadas de crítica polindo ressalva baixa.
+- **At or above the threshold and with no high caveat, the critique approves with caveats:** the review or the screen is cleared for execution or for merge.
+- **A high caveat goes back for fixing, even above the threshold:** a good score doesn't hide a serious problem.
+- **A medium or low caveat doesn't go back for fixing.** It goes to the work's to-do list (the PR says where), and the work carries on.
+- **At most 2 re-critiques on a new screen (with a designer review) and 1 on an adjustment to an existing screen (without a designer).** Past that, whatever is still below the threshold goes to whoever asked for the critique, who decides or takes it to the operator.
+- **Why:** without a threshold, a redesign stalls through critique rounds polishing low caveats.
 
-O veredito vai logo abaixo da nota: *aprovada com ressalvas* no teto ou acima e nenhuma ressalva alta; *volta* abaixo do teto ou com alguma ressalva alta.
+The verdict goes right below the score: *approved with caveats* at or above the threshold and no high caveat; *back* below the threshold or with any high caveat.
 
-<a id="gravar-a-critica"></a>
-## Quem grava a crítica
+<a id="saving-the-critique"></a>
+## Saving the critique
 
-O crítico não grava nada. **Quem chamou o crítico** acrescenta a crítica inteira, como veio, ao fim do arquivo da revisão da tela (`<revisoes>/AAAA-MM-DD-<tela>.md`), sob um título `## Crítica N (AAAA-MM-DD)`; crítica de código sem revisão gravada vai para `<revisoes>/AAAA-MM-DD-<tela>-critica.md`. A linha `Nota: N/30` (ou `N/35`) no começo da linha é o que o `/design-wicomm:estado` lê para a média do projeto: crítica não gravada não conta.
+The critic saves nothing. **Whoever called the critic** appends the whole critique, as it came, to the end of the screen's review file (`<revisoes>/YYYY-MM-DD-<screen>.md`), under a `## Critique N (YYYY-MM-DD)` heading; a code critique without a saved review goes to `<revisoes>/YYYY-MM-DD-<screen>-critique.md`. The `Score: N/30` (or `N/35`) line at the start of the line is what `/design-wicomm:status` reads for the project average (it also reads the older `Nota: N/30`): a critique that isn't saved doesn't count.
 
-## O que o crítico não faz
+## What the critic doesn't do
 
-- Não edita arquivo nem propõe código pronto; a correção é instrução, não patch.
-- Não reabre decisão registrada: se uma decisão parece produzir o problema, o achado diz qual e manda para *Decisões ao operador* da revisão.
-- Não julga a mesma revisão duas vezes no mesmo contexto: a segunda rodada é crítico novo, com os achados da primeira e o delta.
-- Não pede recrítica além do teto (2 na tela nova, 1 no ajuste): depois dele, o que ficou abaixo do teto vai a quem pediu a crítica (o teto da crítica, acima).
+- Doesn't edit files or propose ready-made code; the fix is an instruction, not a patch.
+- Doesn't reopen a recorded decision: if a decision seems to produce the problem, the finding says which one and sends it to the review's *Decisions for the operator*.
+- Doesn't judge the same review twice in the same context: the second round is a new critic, with the first one's findings and the delta.
+- Doesn't ask for re-critiques beyond the limit (2 on a new screen, 1 on an adjustment): after it, whatever is below the threshold goes to whoever asked for the critique (the critique threshold, above).

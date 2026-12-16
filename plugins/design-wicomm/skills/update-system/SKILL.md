@@ -1,50 +1,52 @@
 ---
-name: atualizar-sistema
-description: Sobe um projeto para a versão corrente do sistema Wicomm — compara a versão estampada no design/design-system.json com a do plugin, faz o merge de três vias da base (DESIGN, ANATOMIA, CONVENCOES) preservando o que o projeto acrescentou, lê a nota de migração, atualiza os tokens e mostra o diff de cada peça instalada contra o registro. Use quando o `/design-wicomm:estado` disser que o projeto está atrasado, quando a base ou o registro ganharem versão nova ("atualiza o design system", "sobe para a versão nova da base", "o projeto está na versão velha", `/design-wicomm:atualizar`). Não é para instalar o sistema pela primeira vez (isso é o `novo-projeto`).
+name: update-system
+description: Brings a project up to the current version of the Wicomm system — compares the version stamped in design/design-system.json with the plugin's, does the three-way merge of the base (DESIGN, ANATOMY, CONVENTIONS) keeping what the project added, reads the migration note, updates the tokens and shows the diff of each installed component against the registry. Use when `/design-wicomm:status` says the project is outdated, or when the base or the registry get a new version ("update the design system", "move to the new version of the base", "the project is on the old version", `/design-wicomm:update`). Not for installing the system the first time (that's `new-project`).
 ---
 
-> **O arquivo do projeto** é o `design/design-system.json`; no projeto que já tem o `design/wicomm.json` (o nome antigo) e não o novo, é o `design/wicomm.json`. Abaixo, `design/design-system.json` quer dizer esse arquivo: leia e grave nele, e nunca crie o outro nome ao lado (`node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" <raiz>` diz qual vale).
+**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
-# Atualizar o sistema no projeto
+> **The project file** is `design/design-system.json`; in a project that already has `design/wicomm.json` (the old name) and not the new one, it is `design/wicomm.json`. Below, `design/design-system.json` means that file: read and write to it, and never create the other name next to it (`node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" <root>` says which one counts).
 
-Uma versão só amarra base, tokens, registro e guardas (semver: MAJOR quebra tela, MINOR acrescenta peça ou regra com catraca, PATCH conserta). Atualizar é trazer as quatro camadas para a versão corrente sem perder o que o projeto acrescentou.
+# Update the system in the project
 
-## 1. Onde estamos
+A single version ties together base, tokens, registry and guards (semver: MAJOR breaks screens, MINOR adds a component or a rule with a ratchet, PATCH fixes). Updating means bringing the four layers to the current version without losing what the project added.
 
-```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" <raiz>
-```
-
-Mostra a versão do projeto × a do plugin, a base editada no projeto e as peças com deriva. Projeto sem `design/design-system.json` não se atualiza: é o `novo-projeto` (projeto novo) ou o `auditar-projeto` (existente).
-
-## 2. A base — merge de três vias
-
-Antes, a árvore de trabalho limpa (`git status`): o merge escreve em `design/`.
+## 1. Where we are
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/project-base.mjs" update <raiz>
+node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" <root>
 ```
 
-Para cada documento, mescla a cópia do projeto, o ancestral (`design/.base/`, a base que o projeto recebeu) e a base nova do plugin.
-- **Sem conflito:** grava, troca o ancestral e sobe a `versao` no `design/design-system.json`.
-- **Com conflito** (sai 1): o arquivo fica com os marcadores `<<<<<<< projeto` / `>>>>>>> base nova` e a versão **não** sobe. Mostre cada conflito à pessoa com a recomendação (em regra, a base nova vence; o acréscimo do projeto que contradiz a base vira *Decisão ao operador*), resolva os marcadores e rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/project-base.mjs" update <raiz> --resolved` — ele confere que não sobrou marcador, aceita o arquivo como mesclado (inclusive o lado do projeto) e sobe a versão.
+It shows the project's version × the plugin's, the base edited in the project and the components with drift. A project without `design/design-system.json` isn't updated: it's `new-project` (a new project) or `audit-project` (an existing one).
 
-## 3. A nota de migração
+## 2. The base — three-way merge
 
-Leia as notas de release do sistema entre a versão antiga e a nova (o `CHANGELOG.md` do repositório `ichikawacraice/wicomm-atelie`: uma entrada por versão da base, com *O que muda* e *Migração*). MAJOR traz passos de migração de tela: liste-os como trabalho, não os aplique calado.
+First, a clean working tree (`git status`): the merge writes to `design/`.
 
-## 4. Tokens e guardas
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/scripts/project-base.mjs" update <root>
+```
 
-Se o projeto usa `@wicomm/tokens` e `@wicomm/guardas`, suba os dois para a versão nova, do npm público (`npm install @wicomm/tokens@<versão> @wicomm/guardas@<versão>`) e rode as guardas: regra nova entra com catraca, então a contagem atual vira a linha de base e só o que é novo reprova. Pacote não publicado: diga e siga.
+For each document, it merges the project's copy, the ancestor (`design/.base/`, the base the project received) and the plugin's new base. Projects created before this version may have `ANATOMIA.md` and `CONVENCOES.md` instead of `ANATOMY.md` and `CONVENTIONS.md`; the script maps the old names and merges into the file the project has.
+- **No conflict:** it writes, swaps the ancestor and bumps `versao` in `design/design-system.json`.
+- **With conflict** (exits 1): the file keeps the `<<<<<<< project` / `>>>>>>> new base` markers and the version does **not** go up. Show each conflict to the person with your recommendation (as a rule, the new base wins; a project addition that contradicts the base becomes a *Decision for the operator*), resolve the markers and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/project-base.mjs" update <root> --resolved` — it checks that no marker is left, accepts the file as merged (the project's side included) and bumps the version.
 
-**Projeto instalado pelo GitHub Packages** (`package.json` com `npm:@wicomm-projects/…` ou `.npmrc` com `@wicomm-projects:registry`): os pacotes saíram dali para o npm público, e o registro antigo não recebe versão nova. Troque pelo nome, no mesmo `npm install` acima, sempre com a versão (`@<versão>` ou `@latest`: sem ela, o npm reaproveita o alias do `package.json`); tire do `.npmrc` as duas linhas do `npm.pkg.github.com` (o arquivo vazio sai); tire o `NODE_AUTH_TOKEN` e o `packages: read` do CI do projeto, se só serviam aos pacotes. Se o `docs/deploy.md` manda fazer o build na máquina (`vercel build --prebuilt`), diga à pessoa que o motivo acabou (a regra que o pedia foi revogada) e que o deploy pode voltar ao da Vercel: recomende, sem trocar calado, porque mexe no release dela.
+## 3. The migration note
 
-## 5. As peças instaladas
+Read the system's release notes between the old version and the new one (the `CHANGELOG.md` of the `ichikawacraice/wicomm-atelie` repository: one entry per base version, with *What changes* and *Migration*). A MAJOR brings screen migration steps: list them as work, don't apply them silently.
 
-Para cada peça em `pecas` do `design/design-system.json`:
-- **Como instalada** (hash igual): `npx shadcn@<versão fixada> add @wicomm/<peça> --overwrite` na versão nova, e anote o hash novo.
-- **Editada no projeto:** **não sobrescreva.** Mostre o diff (`npx shadcn@<versão fixada> add @wicomm/<peça> --diff`) e recomende: a edição volta ao registro como proposta (skill `peca-do-kit`, passo 4) ou é descartada.
+## 4. Tokens and guards
 
-## 6. Pronto quando
+If the project uses `@wicomm/tokens` and `@wicomm/guardas`, move both to the new version, from the public npm (`npm install @wicomm/tokens@<version> @wicomm/guardas@<version>`) and run the guards: a new rule comes in with a ratchet, so the current count becomes the baseline and only what's new fails. Package not published: say so and carry on.
 
-`/design-wicomm:estado` mostra a versão corrente, nenhum conflito pendente em `design/`, build e guardas verdes. Diga à pessoa o que mudou (versão de → para, documentos mesclados, peças atualizadas, peças com deriva e a recomendação para cada uma).
+**Project installed from GitHub Packages** (`package.json` with `npm:@wicomm-projects/…` or `.npmrc` with `@wicomm-projects:registry`): the packages moved from there to the public npm, and the old registry gets no new versions. Switch to the name, in the same `npm install` above, always with the version (`@<version>` or `@latest`: without it, npm reuses the alias in `package.json`); remove the two `npm.pkg.github.com` lines from `.npmrc` (an empty file goes); remove `NODE_AUTH_TOKEN` and `packages: read` from the project's CI, if they only served the packages. If `docs/deploy.md` says to build on the machine (`vercel build --prebuilt`), tell the person the reason is gone (the rule that asked for it was revoked) and that the deploy can go back to Vercel's: recommend it, without switching silently, because it touches their release.
+
+## 5. The installed components
+
+For each component in `pecas` of `design/design-system.json`:
+- **As installed** (same hash): `npx shadcn@<pinned version> add @wicomm/<component> --overwrite` at the new version, and record the new hash.
+- **Edited in project:** **don't overwrite.** Show the diff (`npx shadcn@<pinned version> add @wicomm/<component> --diff`) and recommend: the edit goes back to the registry as a proposal (skill `kit-component`, step 4) or is discarded.
+
+## 6. Done when
+
+`/design-wicomm:status` shows the current version, no pending conflict in `design/`, build and guards green. Tell the person what changed (version from → to, documents merged, components updated, components with drift and the recommendation for each).

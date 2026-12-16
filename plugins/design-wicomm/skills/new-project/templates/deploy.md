@@ -1,22 +1,22 @@
 # Deploy
 
-> Modelo do `/design-wicomm:novo`. Troque `<app>`, `<pasta>` e `<time>` e o que o projeto tiver além do front; apague o que não se aplica.
+> Template from `/design-wicomm:new`. Replace `<app>`, `<folder>` and `<team>`, and whatever the project has beyond the front; delete what doesn't apply.
 
-## O deploy de produção é o da Vercel
+## The production deploy is Vercel's
 
-O projeto `<app>` na Vercel está ligado a este repositório, com a raiz em `<pasta>`: cada push na `main` monta e publica a produção, e cada PR ganha uma prévia. O `install` baixa `@wicomm/tokens` e `@wicomm/guardas` do npm público, sem token.
+The `<app>` project on Vercel is connected to this repository, with the root at `<folder>`: every push to `main` builds and publishes production, and every PR gets a preview. The `install` downloads `@wicomm/tokens` and `@wicomm/guardas` from the public npm, without a token.
 
-- `vercel.json` e as variáveis de ambiente da Vercel **não** levam `NPM_RC`, `NPM_TOKEN` nem `NODE_AUTH_TOKEN`: nenhum pacote do projeto pede token.
-- Terminar o merge publica; confira que subiu antes de dar o release por feito.
+- `vercel.json` and the Vercel environment variables do **not** carry `NPM_RC`, `NPM_TOKEN` or `NODE_AUTH_TOKEN`: no package in the project needs a token.
+- Finishing the merge publishes; check that it went live before calling the release done.
 
-## Como conferir que subiu
+## How to check it went live
 
 ```bash
-vercel list <app> --scope <time>
+vercel list <app> --scope <team>
 ```
 
-O deploy mais recente deve aparecer como `● Ready` / `Production`. `UNKNOWN` com duração `?` é deployment **bloqueado** antes de buildar (conta ou projeto), não erro de código.
+The latest deploy should show as `● Ready` / `Production`. `UNKNOWN` with a `?` duration is a deployment **blocked** before building (account or project), not a code error.
 
 ## Rollback
 
-Promover o deploy anterior no painel da Vercel (ou `vercel promote <url-do-deploy-anterior> --scope <time>`).
+Promote the previous deploy in the Vercel dashboard (or `vercel promote <previous-deploy-url> --scope <team>`).

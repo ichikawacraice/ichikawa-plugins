@@ -1,72 +1,74 @@
 ---
-name: revisao-de-arquitetura-de-ui
-description: A revisão de arquitetura de UI da Wicomm — antes de desenhar tela nova (ou redesenhar uma) no front de um app React, decide a tarefa da tela, o inventário do que ela mostra (cada dado com a decisão que ele gera), a hierarquia, onde mora cada mensagem e quais componentes DO KIT montam cada região, e entrega no formato fixo para o crítico julgar. Use antes de criar tela, painel, diálogo ou fluxo novo, ou de mudar o desenho decidido de um que existe ("desenha", "redesenha", "reorganiza", "a tela está confusa", "tem informação demais", "onde ponho este aviso"). Ajuste de tela que já existe (texto, ordem, campo, estado, botão) não passa por aqui: vai ao código e a uma crítica (CONV-19). Não escreve código de produto; quem implementa é a sessão que pediu, a partir da revisão aprovada.
+name: ui-architecture-review
+description: The Wicomm UI architecture review — before designing a new screen (or redesigning one) in the front end of a React app, it decides the screen's task, the inventory of what it shows (each piece of data with the decision it drives), the hierarchy, where each message lives and which KIT components build each region, and delivers it in the fixed format for the critic to judge. Use before creating a new screen, panel, dialog or flow, or changing the decided design of an existing one ("design", "redesign", "reorganize", "the screen is confusing", "there's too much information", "where do I put this warning"). An adjustment to an existing screen (text, order, field, state, button) doesn't go through here: it goes to the code and a critique (CONV-19). It doesn't write product code; the implementer is the session that asked, working from the approved review.
 ---
 
-> **O arquivo do projeto** é o `design/design-system.json`; no projeto que já tem o `design/wicomm.json` (o nome antigo) e não o novo, é o `design/wicomm.json`. Abaixo, `design/design-system.json` quer dizer esse arquivo: leia e grave nele, e nunca crie o outro nome ao lado (`node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" <raiz>` diz qual vale).
+**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
-# Revisão de arquitetura de UI
+> **The project file** is `design/design-system.json`; in a project that already has `design/wicomm.json` (the old name) and not the new one, it is `design/wicomm.json`. Below, `design/design-system.json` means that file: read and write to it, and never create the other name next to it (`node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" <root>` says which one counts).
 
-Quem desenha decide **o que a tela é** antes de decidir **como ela parece**. Esta revisão vem antes de qualquer JSX, e o resultado dela é um documento — não um componente. Por quê: decidir o estilo antes da tarefa produz tela bonita que responde pergunta nenhuma.
+# UI architecture review
 
-## Onde estão os caminhos
+Whoever designs decides **what the screen is** before deciding **how it looks**. This review comes before any JSX, and its result is a document — not a component. Why: deciding the style before the task produces a pretty screen that answers no question.
 
-Leia o `design/design-system.json` do projeto: `fontes` (lista de arquivos; padrão `design/PRODUCT.md`, `design/ANATOMIA.md`, `design/DESIGN.md`, `design/CONVENCOES.md`), `kit` (pasta dos componentes), `revisoes` (padrão `docs/design/revisoes`), `densidade` (`instrumento` ou `site`) e `densidadePorRota` (app misto: a densidade da tela é a da primeira rota que casa com o caminho dela, como `{ "/p/*": "site" }`; sem casar, vale `densidade`). **A densidade da tela** sai de `node "${CLAUDE_PLUGIN_ROOT}/scripts/density.mjs" <raiz> <rota da tela> --from <arquivo da tela>`: o script lê as duas chaves do design/design-system.json e, só para a chave que ele não diz, da seção `densidade` do `DESIGN.md` do projeto (`<a id="densidade"></a>` e a tabela `Rota | Densidade`, a primeira rota que casa vence, `*` é o resto). É assim que o projeto que não entrou no sistema declara a densidade de cada rota. Sem nada declarado, decida por rota (rota atrás de sessão, de quem opera o dia todo → `instrumento`; link público → `site`), marque *assumida, a confirmar* e ponha a decisão em *Decisões ao operador*. Fora dessas chaves: a largura de referência é `largura` do design/design-system.json; sem a chave vale a opção `largura` do plugin, hoje ${user_config.largura} px (se este texto chegar sem o número, use 1280); a pasta do front é `pasta` do design/design-system.json; sem a chave vale a opção `pasta_do_front` do plugin, hoje `${user_config.pasta_do_front}` (vazio = nenhuma; se este texto chegar sem expandir, trate como vazio).
+## Where the paths are
 
-**A base é a norma do projeto que entrou no sistema** (tem o `design/design-system.json`). Nele, fonte que o projeto não tem cai na base do plugin: `${CLAUDE_PLUGIN_ROOT}/base/ANATOMY.md`, `${CLAUDE_PLUGIN_ROOT}/base/DESIGN.md` e `${CLAUDE_PLUGIN_ROOT}/base/CONVENTIONS.md`. Só o PRODUCT é do projeto: sem ele, pergunte quem usa e com que frequência antes de opinar (ou proponha rodar o `/design-wicomm:novo`, que o escreve). Projeto sem `design/design-system.json`: as fontes são as dele (o `CLAUDE.md`, os documentos de design, o código), e a base do plugin entra só como referência citada; sem pasta do front também, pergunte ao operador onde está o front; não invente caminho.
+Read the project's `design/design-system.json`: `fontes` (a list of files; default `design/PRODUCT.md`, `design/ANATOMY.md`, `design/DESIGN.md`, `design/CONVENTIONS.md` — older projects have `design/ANATOMIA.md` and `design/CONVENCOES.md`), `kit` (the components folder), `revisoes` (default `docs/design/revisoes`), `densidade` (`instrumento` or `site`) and `densidadePorRota` (mixed app: the screen's density is that of the first route matching its path, like `{ "/p/*": "site" }`; with no match, `densidade` applies). **The screen's density** comes from `node "${CLAUDE_PLUGIN_ROOT}/scripts/density.mjs" <root> <screen route> --from <screen file>`: the script reads both keys from design/design-system.json and, only for the key it doesn't state, from the `density` section of the project's `DESIGN.md` (`<a id="density"></a>` and the `Route | Density` table, the first matching route wins, `*` is the rest; older projects have `<a id="densidade"></a>` and `Rota | Densidade`, which it also reads). That is how a project that hasn't entered the system declares each route's density. With nothing declared, decide per route (a route behind a session, for someone who operates all day → `instrumento`; a public link → `site`), mark it *assumed, to confirm* and put the decision in *Decisions for the operator*. Beyond those keys: the reference width is `largura` in design/design-system.json; without the key, the plugin's `largura` option applies, currently ${user_config.largura} px (if this text reaches you without the number, use 1280); the front folder is `pasta` in design/design-system.json; without the key, the plugin's `pasta_do_front` option applies, currently `${user_config.pasta_do_front}` (empty = none; if this text reaches you unexpanded, treat it as empty).
 
-## As fontes, nesta ordem (leia antes de opinar)
+**The base is the norm of a project that has entered the system** (it has `design/design-system.json`). There, a source the project doesn't have falls back to the plugin base: `${CLAUDE_PLUGIN_ROOT}/base/ANATOMY.md`, `${CLAUDE_PLUGIN_ROOT}/base/DESIGN.md` and `${CLAUDE_PLUGIN_ROOT}/base/CONVENTIONS.md`. Only PRODUCT belongs to the project: without it, ask who uses it and how often before giving an opinion (or propose running `/design-wicomm:new`, which writes it). A project without `design/design-system.json`: the sources are its own (the `CLAUDE.md`, the design documents, the code), and the plugin base comes in only as a cited reference; without a front folder as well, ask the operator where the front is; don't invent a path.
 
-1. **PRODUCT** — quem usa, em que tela, para quê.
-2. **ANATOMIA** — **o que vai onde**: arquétipos de tela, regiões, o lugar de cada mensagem, o componente de cada função.
-3. **DESIGN** — **como parece**: tokens, tipo, cor, raio, sombra, movimento, a densidade.
-4. **CONVENCOES** da base e as convenções do front no `CLAUDE.md` do projeto (as que têm teste).
-5. A spec da tela (pasta de specs do projeto, quando houver).
-6. **O código de hoje** da tela, e não a captura antiga: o código vence a captura quando os dois divergem.
+## The sources, in this order (read before giving an opinion)
 
-Conflito entre fontes: a decisão registrada (ADR, spec aprovada, convenção com teste) vence a sua preferência. Se ela parece errada, a revisão diz isso numa linha em *Decisões ao operador* — não a contorna.
+1. **PRODUCT** — who uses it, on what screen, what for.
+2. **ANATOMY** — **what goes where**: screen archetypes, regions, the place of each message, the component for each function.
+3. **DESIGN** — **how it looks**: tokens, type, color, radius, shadow, motion, the density.
+4. The base's **CONVENTIONS** and the front-end conventions in the project's `CLAUDE.md` (the ones with tests).
+5. The screen's spec (the project's specs folder, when there is one).
+6. **Today's code** of the screen, not the old capture: the code wins over the capture when the two diverge.
 
-## Os seis princípios (ANATOMIA, PRIN-01 a PRIN-06 — cada um é um critério, não um enfeite)
+Conflict between sources: the recorded decision (ADR, approved spec, convention with a test) wins over your preference. If it seems wrong, the review says so in one line under *Decisions for the operator* — it doesn't work around it.
 
-1. **Uma tela, uma tarefa** (PRIN-01). A tela responde uma pergunta só. Configuração, histórico, analytics e publicação que não são a tarefa vão para outra tela, gaveta ou diálogo.
-2. **O canvas é sagrado** (PRIN-02). Onde há um objeto central (canvas, documento, tabela), ele domina; estrutura de um lado, inspetor e conversa do outro, e nada cresce por cima ou por dentro dele.
-3. **Avançado não é ausente** (PRIN-03). A ação rara pode morar no menu do objeto dela (`⋯`, `▾`), nunca numa dobra fechada; o informativo raro pode ir para dobra, aba ou gaveta — e os dois continuam alcançáveis e dizem o motivo quando está bloqueado.
-4. **Dado sem ação é ruído** (PRIN-04). Se a informação não muda o que a pessoa faz agora, ela não tem espaço permanente.
-5. **Componente antes de layout** (PRIN-05). Cada região é montada com peças que existem no kit do projeto ou no registro `@wicomm` (ou as do arquétipo, na ANATOMIA). Falta peça? A revisão propõe a peça nova **para o registro**, nunca um arranjo à mão na tela (PECA-02).
-6. **Token ou não existe** (PRIN-06). Cor, espaço, tipo, raio, sombra e duração saem da escala da DESIGN. Valor solto (`h-[34px]`, `text-[15px]`, hex) é defeito, não detalhe.
+## The six principles (ANATOMY, PRIN-01 to PRIN-06 — each one is a criterion, not an ornament)
 
-## O procedimento
+1. **One screen, one task** (PRIN-01). The screen answers a single question. Settings, history, analytics and publishing that aren't the task go to another screen, a drawer or a dialog.
+2. **The canvas is sacred** (PRIN-02). Where there's a central object (canvas, document, table), it dominates; structure on one side, inspector and conversation on the other, and nothing grows over it or inside it.
+3. **Advanced isn't absent** (PRIN-03). The rare action may live in its object's menu (`⋯`, `▾`), never in a closed fold; rare information may go into a fold, tab or drawer — and both stay reachable and state the reason when blocked.
+4. **Data without action is noise** (PRIN-04). If the information doesn't change what the person does now, it gets no permanent space.
+5. **Component before layout** (PRIN-05). Each region is built from components that exist in the project kit or in the `@wicomm` registry (or the archetype's, in ANATOMY). A component missing? The review proposes the new component **for the registry**, never a hand-built arrangement on the screen (PECA-02).
+6. **A token or it doesn't exist** (PRIN-06). Color, space, type, radius, shadow and duration come from the DESIGN scale. A loose value (`h-[34px]`, `text-[15px]`, hex) is a defect, not a detail.
 
-1. **A tarefa e o arquétipo.** Uma frase com um verbo: *"quem atende muda o status de um pedido e vê o histórico"*. Quem usa (papel do PRODUCT), em que largura (a de referência é o pior caso real), com que frequência, em que densidade (DENS-01 instrumento, DENS-02 site). E qual dos arquétipos da ANATOMIA (ARQ-01) a tela é — o arquétipo dá as regiões.
-2. **O inventário.** Toda informação, controle e mensagem que a tela mostra HOJE (ou que a proposta mostraria), numa tabela: *o quê* · *onde está* · *que decisão gera* · *frequência de uso* · *veredito*. O veredito é um de: **fica** (permanente), **sob demanda** (`⋯`, dobra, popover, gaveta — diga qual), **outra tela**, **sai**. Linha sem decisão que ela gere é **sai**, salvo motivo escrito.
-3. **A hierarquia.** Uma ação primária por tela (e por bloco), as secundárias, as terciárias. Para cada região: **peso visual** (largura relativa ou altura em px na largura de referência), o que ela mostra primeiro, e o que cabe sem rolar.
-4. **Onde mora cada mensagem.** Para cada mensagem do inventário, o lugar pela matriz da ANATOMIA (*no campo · no bloco · chip da barra · faixa abaixo da barra · conversa · diálogo*), a duração (enquanto vale · até a pessoa fechar · some sozinha) e o tom (`ok`, `espera`, `ruim`, `neutro`, `alheio`). Mensagem para quem opera não aparece para o cliente.
-5. **Os componentes.** Para cada região, os componentes do kit que a montam, pelo nome do arquivo. Lacuna = proposta de componente novo para o kit, com a anatomia dele (partes, estados, variantes).
-6. **Os estados.** Carregando, vazio, andando, erro, recusa, sucesso, sem permissão — o que cada região mostra em cada um. Ação assíncrona dispara, diz sobre o quê, tem desfecho sempre e sobrevive ao recarregar.
-7. **O movimento.** O que entra, o que sai, por qual token de duração e curva, e o que acontece com `prefers-reduced-motion`.
-8. **O corte.** O que **sai** da tela, em lista. Uma revisão que só acrescenta não terminou.
+## The procedure
 
-## A entrega (formato fixo — o crítico lê por estes títulos)
+1. **The task and the archetype.** One sentence with one verb: *"the support agent changes an order's status and sees its history"*. Who uses it (PRODUCT role), at what width (the reference one is the real worst case), how often, at what density (DENS-01 instrumento, DENS-02 site). And which of the ANATOMY archetypes (ARQ-01) the screen is — the archetype gives the regions.
+2. **The inventory.** Every piece of information, control and message the screen shows TODAY (or that the proposal would show), in a table: *what* · *where it is* · *what decision it drives* · *frequency of use* · *verdict*. The verdict is one of: **stays** (permanent), **on demand** (`⋯`, fold, popover, drawer — say which), **another screen**, **goes**. A row with no decision it drives is **goes**, unless a reason is written.
+3. **The hierarchy.** One primary action per screen (and per block), the secondary ones, the tertiary ones. For each region: **visual weight** (relative width or height in px at the reference width), what it shows first, and what fits without scrolling.
+4. **Where each message lives.** For each message in the inventory, the place from the ANATOMY matrix (*on the field · in the block · chip on the bar · band below the bar · conversation · dialog*), the duration (while it holds · until the person closes it · disappears on its own) and the tone (`ok`, `espera`, `ruim`, `neutro`, `alheio`). A message for the operator doesn't appear to the customer.
+5. **The components.** For each region, the kit components that build it, by file name. A gap = a proposal for a new kit component, with its anatomy (parts, states, variants).
+6. **The states.** Loading, empty, in progress, error, refusal, success, no permission — what each region shows in each. An async action fires, says what it's about, always has an outcome and survives a reload.
+7. **The motion.** What enters, what leaves, with which duration and curve token, and what happens with `prefers-reduced-motion`.
+8. **The cut.** What **goes** from the screen, as a list. A review that only adds isn't finished.
+
+## The delivery (fixed format — the critic reads by these headings)
 
 ```markdown
-# Revisão de arquitetura — <tela>
-## Tarefa
-## Quem e onde          (papel, largura, frequência, densidade, arquétipo)
-## Inventário            (tabela: o quê · onde · decisão que gera · frequência · veredito)
-## Hierarquia e peso     (primária, secundárias; peso de cada região na largura de referência)
-## Mensagens             (tabela: mensagem · lugar · duração · tom · quem vê)
-## Regiões e componentes (região → componentes do kit; lacunas → peça nova do kit)
-## Estados
-## Movimento
-## O que sai
-## Decisões ao operador  (cada uma: o caso · se não decidir · recomendação)
+# Architecture review — <screen>
+## Task
+## Who and where          (role, width, frequency, density, archetype)
+## Inventory              (table: what · where · decision it drives · frequency · verdict)
+## Hierarchy and weight   (primary, secondary; weight of each region at the reference width)
+## Messages               (table: message · place · duration · tone · who sees it)
+## Regions and components (region → kit components; gaps → new kit component)
+## States
+## Motion
+## What goes
+## Decisions for the operator (each one: the case · if nobody decides · recommendation)
 ```
 
-Grave em `<revisoes>/AAAA-MM-DD-<tela>.md` quando a revisão sustenta trabalho; rascunho fica no scratchpad. Depois dela vem o **crítico** (`critico-de-ui`), em contexto separado: quem desenhou já acredita no desenho (CONV-19). Achado do crítico volta para esta revisão antes de qualquer código, até o teto (CONV-20): com 24/30 ou mais (28/35 na densidade site) e sem ressalva alta, a revisão está liberada para execução, e a ressalva média ou baixa vai para a lista de pendências (a alta volta para conserto); no máximo 2 recríticas, e na terceira o que estiver abaixo do teto vai a quem pediu a revisão (skill `critica-de-ui`, seção *O teto da crítica*). Implementada a tela, ela é como a revisão aprovou (CONV-21), e o crítico julga de novo o código. **Cada crítica é gravada por quem a pediu**, ao fim do arquivo da revisão (skill `critica-de-ui`, seção *Quem grava a crítica*): é a linha `Nota:` dela que o `/design-wicomm:estado` lê.
+Save it to `<revisoes>/YYYY-MM-DD-<screen>.md` when the review backs work; a draft stays in the scratchpad. After it comes the **critic** (`ui-critic`), in a separate context: whoever designed it already believes in the design (CONV-19). A finding from the critic goes back into this review before any code, up to the threshold (CONV-20): with 24/30 or more (28/35 at site density) and no high caveat, the review is cleared for execution, and a medium or low caveat goes to the to-do list (a high one goes back for fixing); at most 2 re-critiques, and on the third whatever is below the threshold goes to whoever asked for the review (skill `ui-critique`, section *The critique threshold*). Once implemented, the screen is as the review approved it (CONV-21), and the critic judges the code again. **Each critique is saved by whoever asked for it**, at the end of the review file (skill `ui-critique`, section *Saving the critique*): its `Score:` line is what `/design-wicomm:status` reads.
 
-## O que esta revisão não faz
+## What this review doesn't do
 
-- Não escreve componente, JSX nem CSS de produto.
-- Não escolhe outra marca, fonte ou paleta: a marca é sempre a Wicomm e o estilo é o da DESIGN (catálogo de estilos de terceiros não entra: propõe outra marca, CONV-22).
-- Não reabre decisão registrada sem dizer qual e por quê, em *Decisões ao operador*.
-- Não cita spec nem ADR em texto que vai para a tela: o texto de UI fala com quem usa, não com quem mantém (CONV-11).
+- Doesn't write product components, JSX or CSS.
+- Doesn't pick another brand, font or palette: the brand is always Wicomm and the style is DESIGN's (third-party style catalogs don't come in: they propose another brand, CONV-22).
+- Doesn't reopen a recorded decision without saying which one and why, under *Decisions for the operator*.
+- Doesn't cite a spec or ADR in text that goes on the screen: UI copy speaks to the user, not to the maintainer (CONV-11).

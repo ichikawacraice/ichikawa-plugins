@@ -1,27 +1,29 @@
 ---
-name: aplicar-tema
-description: Liga um projeto React ao tema Wicomm do design system — copia o tema (cores da marca, fonte Archivo, nome, logotipo, prefixo do registro @wicomm) para design/tema/, onde as medidas do plugin o leem, e confere que o components.json, o CSS e o layout usam o registro, os tokens e a fonte do tema. Use no fim do novo-projeto ou ao trazer um projeto da Wicomm para o sistema ("aplica o tema Wicomm", "liga o tema", `/design-wicomm:aplicar-tema`). Não muda cor nem fonte: o tema é dado, e mudá-lo é mudar o tema no repositório do sistema (`design-system/temas/wicomm/` do `kit-de-orquestracao`) e a cópia em `tema/` deste plugin.
+name: apply-theme
+description: Connects a React project to the Wicomm design system theme — copies the theme (brand colors, the Archivo font, name, logo, the @wicomm registry prefix) to design/theme/, where the plugin's measures read it, and checks that components.json, the CSS and the layout use the theme's registry, tokens and font. Use at the end of new-project or when bringing a Wicomm project into the system ("apply the Wicomm theme", "connect the theme", `/design-wicomm:apply-theme`). It doesn't change color or font: the theme is given, and changing it means changing the theme in the system repository (`design-system/temas/wicomm/` in `kit-de-orquestracao`) and the copy in this plugin's `theme/`.
 ---
 
-# Aplicar o tema Wicomm num projeto
+**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
-O tema é dado: a marca, a fonte, o nome e o prefixo do registro. Aplicar é deixar o projeto apontando para ele. Nada aqui gera token nem muda cor.
+# Apply the Wicomm theme to a project
 
-## 1. Copiar o tema
+The theme is given: the brand, the font, the name and the registry prefix. Applying it means pointing the project at it. Nothing here generates a token or changes a color.
+
+## 1. Copy the theme
 
 ```bash
-mkdir -p design/tema && cp "${CLAUDE_PLUGIN_ROOT}/theme/theme.json" "${CLAUDE_PLUGIN_ROOT}/theme/theme.tokens.json" design/tema/
+mkdir -p design/theme && cp "${CLAUDE_PLUGIN_ROOT}/theme/theme.json" "${CLAUDE_PLUGIN_ROOT}/theme/theme.tokens.json" design/theme/
 ```
 
-É a cópia que o `medir-contraste` do plugin lê (`--theme design/tema`): a marca e a razão aceita sobre ela (MARCA-01). Se o projeto já tem `design/tema/` com outro `id`, pare e leve à pessoa: um projeto tem um tema só.
+This is the copy the plugin's `measure-contrast` reads (`--theme design/theme`): the brand and the accepted ratio over it (MARCA-01). Projects set up before this version may have it in `design/tema/`; the measures read either folder, so leave it where it is. If the project already has `design/theme/` (or `design/tema/`) with a different `id`, stop and take it to the person: a project has a single theme.
 
-## 2. Conferir o que o projeto usa (só lendo; o que falta vira passo para a pessoa)
+## 2. Check what the project uses (read only; what's missing becomes a step for the person)
 
-- **Registro:** o `components.json` declara o prefixo do tema (`registro.prefixo` do `tema.json`, hoje `@wicomm`) em `registries`, com a URL do registro do sistema.
-- **Tokens:** a folha de estilo importa `@wicomm/tokens/tailwind-v4.css` (o CSS já sai com o tema Wicomm).
-- **Fonte:** o layout raiz carrega a família do tema (`fonte.familia`, Archivo) com o eixo de largura e declara a variável do tema (`fonte.variavel`, `--font-archivo`) no `<html>` (no Next, `next/font` com `variable: "--font-archivo"`). Sem ela o texto cai na fonte do sistema e o `t-rotulo` não estreita.
-- **Arquivo do projeto:** grave `"tema": "wicomm"` no `design/design-system.json` (ou no `design/wicomm.json`, se for o que o projeto tem).
+- **Registry:** `components.json` declares the theme's prefix (`registro.prefixo` in `theme.json`, currently `@wicomm`) in `registries`, with the URL of the system registry.
+- **Tokens:** the stylesheet imports `@wicomm/tokens/tailwind-v4.css` (the CSS already ships with the Wicomm theme).
+- **Font:** the root layout loads the theme's family (`fonte.familia`, Archivo) with the width axis and declares the theme's variable (`fonte.variavel`, `--font-archivo`) on `<html>` (in Next, `next/font` with `variable: "--font-archivo"`). Without it the text falls back to the system font and `t-rotulo` doesn't narrow.
+- **Project file:** write `"tema": "wicomm"` to `design/design-system.json` (or to `design/wicomm.json`, if that's what the project has).
 
-## 3. Pronto
+## 3. Done
 
-`design/tema/` igual ao do plugin, o projeto declarando o tema, e os três itens da conferência certos ou listados para a pessoa com o arquivo e a linha.
+`design/theme/` the same as the plugin's, the project declaring the theme, and the three checks right or listed for the person with the file and line.

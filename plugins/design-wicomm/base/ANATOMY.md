@@ -1,414 +1,414 @@
 ---
 name: design-system
-versao: 0.32.0
-description: A anatomia dos apps React do sistema — o que vai onde na tela, com a regra, o porquê e como cada regra se confere.
+version: 0.32.0
+description: The anatomy of the system's React apps — what goes where on the screen, with the rule, the why and how each rule is checked.
 ---
 
-# Anatomia — o que vai onde
+# Anatomy — what goes where
 
-> A [`DESIGN.md`](DESIGN.md) diz **como** a tela parece: token, cor, tipo, raio, sombra, movimento. Este arquivo diz **o que** vai **onde**: os tipos de tela, as regiões de cada um, o lugar de cada mensagem e a peça do kit para cada função. Valor de token aqui é defeito (está na DESIGN); regra de aparência aqui também.
+> [`DESIGN.md`](DESIGN.md) says **how** the screen looks: token, color, type, radius, shadow, motion. This file says **what** goes **where**: the screen types, the regions of each one, the place of each message and the kit component for each function. A token value here is a defect (it belongs in DESIGN); so is an appearance rule.
 >
-> Quem desenha lê os dois antes de tela nova ou de mudar um desenho decidido: o agente `designer` (revisão de arquitetura) e o `critico-de-ui` (crítica), que julga pelos dois. O formato de cada regra — **Regra · Por quê · Confere** — está explicado na [DESIGN](DESIGN.md#como-ler-uma-regra).
+> Whoever designs reads both before a new screen or before changing a decided design: the `designer` agent (architecture review) and the `ui-critic` (critique), who judges by both. The format of each rule — **Rule · Why · Check** — is explained in [DESIGN](DESIGN.md#how-to-read-a-rule).
 >
-> Os nomes de peça são os do registro do sistema (em português, com o nome shadcn equivalente na descrição da peça). Enquanto o registro não existe, a peça que falta no projeto se cria no kit do projeto, com o mesmo nome e a mesma função.
+> Component names are the ones in the system registry (in Portuguese, with the equivalent shadcn name in the component's description). Until the registry exists, a component missing from the project is created in the project's kit, with the same name and the same function. UI copy examples are in Brazilian Portuguese, the locale of Wicomm apps.
 
-<a id="principios"></a>
-## 1. Os seis princípios
+<a id="principles"></a>
+## 1. The six principles
 
-Cada princípio é um critério da revisão de arquitetura e da crítica.
+Each principle is a criterion of the architecture review and of the critique.
 
-### PRIN-01 · Uma tela, uma tarefa
-- **Regra.** A tela responde a **uma** pergunta. Configuração, histórico, análise e publicação que não são a tarefa dela vão para outra tela, gaveta ou diálogo.
-- **Por quê.** Duas tarefas na mesma tela dividem o primário e a pessoa não sabe por onde começar.
-- **Confere.** `crítica:hierarquia` · `crítica:ação primária`.
+### PRIN-01 · One screen, one task
+- **Rule.** The screen answers **one** question. Settings, history, analysis and publishing that are not its task go to another screen, drawer or dialog.
+- **Why.** Two tasks on the same screen split the primary, and the person doesn't know where to start.
+- **Check.** `critique:hierarchy` · `critique:primary action`.
 
-### PRIN-02 · O canvas é sagrado
-- **Regra.** No arquétipo Editor, o preview domina: estrutura à esquerda, inspector ou conversa à direita, e nada cresce por cima ou por dentro do canvas. Exceção escrita por projeto, com motivo.
-- **Por quê.** O que cresce sobre o canvas esconde justamente o que a pessoa está editando.
-- **Confere.** `crítica:hierarquia`.
+### PRIN-02 · The canvas is sacred
+- **Rule.** In the Editor archetype, the preview dominates: structure on the left, inspector or conversation on the right, and nothing grows over or into the canvas. Exceptions are written per project, with a reason.
+- **Why.** What grows over the canvas hides precisely what the person is editing.
+- **Check.** `critique:hierarchy`.
 
-### PRIN-03 · Avançado não é ausente
-- **Regra.** A **ação** rara mora no menu do objeto dela (o `⋯`, o `▾`), nunca numa dobra fechada. O **informativo** raro pode ir para a dobra, a aba ou a gaveta. Os dois continuam alcançáveis; o bloqueado segue PESO-03.
-- **Por quê.** Ação escondida em dobra é ação que ninguém acha.
-- **Confere.** `crítica:clareza da ação`.
+### PRIN-03 · Advanced doesn't mean absent
+- **Rule.** A rare **action** lives in its object's menu (the `⋯`, the `▾`), never in a closed fold. A rare piece of **information** may go into a fold, tab or drawer. Both stay reachable; a blocked one follows PESO-03.
+- **Why.** An action hidden in a fold is an action nobody finds.
+- **Check.** `critique:action clarity`.
 
-### PRIN-04 · Dado sem ação é ruído
-- **Regra.** Informação que não muda o que a pessoa faz agora não tem espaço permanente. Se importa em algum momento, vira chip com detalhe sob demanda.
-- **Por quê.** Cada dado fixo na tela compete com o que pede decisão.
-- **Confere.** `crítica:ruído` · revisão de arquitetura (o inventário diz a decisão que cada dado gera).
+### PRIN-04 · Data without an action is noise
+- **Rule.** Information that doesn't change what the person does now gets no permanent space. If it matters at some point, it becomes a chip with detail on demand.
+- **Why.** Every fixed piece of data on the screen competes with what asks for a decision.
+- **Check.** `critique:noise` · architecture review (the inventory states the decision each piece of data drives).
 
-### PRIN-05 · Componente antes de layout
-- **Regra.** Toda região é montada com peças do kit (o registro do sistema). Se falta peça, a peça nova entra **no kit** — com partes, estados e variantes, e no ateliê — antes de entrar na tela. Arranjo à mão na tela é defeito.
-- **Por quê.** O arranjo à mão vira a próxima variante que diverge, e é assim que dois apps deixam de parecer da mesma empresa.
-- **Confere.** `guarda:componente-que-ninguem-monta` · `crítica:consistência`.
+### PRIN-05 · Component before layout
+- **Rule.** Every region is built with kit components (the system registry). If a component is missing, the new one goes **into the kit** — with parts, states and variants, and in the atelier — before it goes onto the screen. A hand-built arrangement on the screen is a defect.
+- **Why.** A hand-built arrangement becomes the next variant that diverges, and that is how two apps stop looking like they come from the same company.
+- **Check.** `guard:componente-que-ninguem-monta` · `critique:consistency`.
 
-### PRIN-06 · Token ou não existe
-- **Regra.** Cor, espaço, tipo, raio, sombra e duração saem da escala da DESIGN. Valor solto (`#hex`, `text-[15px]`, `h-[34px]`, `duration-200`) é defeito.
-- **Por quê.** Valor solto não acompanha o próximo ajuste de escala nem o tema.
-- **Confere.** `guarda` de valor arbitrário (aviso na escrita, reprova no CI).
+### PRIN-06 · A token or it doesn't exist
+- **Rule.** Color, space, type, radius, shadow and duration come from the DESIGN scale. A loose value (`#hex`, `text-[15px]`, `h-[34px]`, `duration-200`) is a defect.
+- **Why.** A loose value doesn't follow the next scale adjustment or the theme.
+- **Check.** Arbitrary value `guard` (warning on write, fails in CI).
 
 ---
 
-<a id="casco"></a>
-## 2. O casco
+<a id="shell"></a>
+## 2. The shell
 
-O casco é o que faz dois apps da mesma empresa parecerem um só: é a primeira coisa que o cliente vê e a que ele mais repete.
+The shell is what makes two apps from the same company look like one: it is the first thing the client sees and the one they repeat the most.
 
-### CASCO-01 · Regiões do casco
-- **Regra.** Todo app autenticado tem o mesmo casco:
-  | região | o que mora | o que NÃO mora |
+### CASCO-01 · Shell regions
+- **Rule.** Every authenticated app has the same shell:
+  | region | what lives there | what does NOT live there |
   |---|---|---|
-  | **Barra lateral** (esquerda, recolhível) | o logotipo do tema, os destinos do app (item com ícone **e** rótulo), a conta e o tema ao pé | ação de tela, aviso, filtro |
-  | **Topo da página** | a trilha (em tela de detalhe), o título (`h1`, um só), o estado do objeto quando a tela é de um objeto, os valores que o classificam (na linha de baixo, CASCO-04), o primário da tela; na Lista, os filtros que valem para a tela inteira e, abaixo deles, os recortes contados (ARQ-05) | ação rara (vai ao `⋯`) |
-  | **Conteúdo** | o arquétipo da tela, em superfície | conteúdo solto no fundo |
-  O **cabeçalho**, grudado acima do topo, é opcional e só leva o que vale **igual em todas as telas** e muda o app inteiro: a troca de contexto, a busca global, a conexão com um serviço de fora — nunca título, primário, conta ou tema. O **topo da página** leva o que muda quando a tela muda. Para um caso novo, o teste é: *a coisa continua valendo depois de trocar de destino?* Se sim, é do cabeçalho; se não, é do topo. O topo não rola (LAY-01). Os arquétipos **Entrada e Editor ficam fora do casco**; no Editor, a barra (ARQ-03) faz o papel dele e leva a volta, o nome do objeto e a conta.
-- **Por quê.** Navegação, título e primário no mesmo lugar em todo app é o que o cliente reconhece como "a mesma empresa".
-- **Confere.** Bloco do casco (registro, `@wicomm/casco`) · bloco do Editor (registro, `@wicomm/editor`) · `guarda:o-titulo-da-pagina-e-um-so` · `crítica:consistência`.
+  | **Sidebar** (left, collapsible) | the theme logo, the app's destinations (item with an icon **and** a label), the account and the theme at the foot | screen action, notice, filter |
+  | **Page top** | the breadcrumb (on a detail screen), the title (`h1`, a single one), the object's state when the screen is about an object, the values that classify it (on the line below, CASCO-04), the screen's primary; in the List, the filters that apply to the whole screen and, below them, the counted segments (ARQ-05) | a rare action (goes to the `⋯`) |
+  | **Content** | the screen's archetype, on a surface | loose content on the background |
+  The **header**, sticky above the top, is optional and only carries what holds **the same on every screen** and changes the whole app: the context switch, the global search, the connection to an outside service — never the title, primary, account or theme. The **page top** carries what changes when the screen changes. For a new case, the test is: *does the thing still hold after switching destinations?* If so, it belongs to the header; if not, to the top. The top doesn't scroll (LAY-01). The **Entry and Editor** archetypes stay **outside the shell**; in the Editor, the bar (ARQ-03) plays its role and carries the way back, the object's name and the account.
+- **Why.** Navigation, title and primary in the same place in every app is what the client recognizes as "the same company".
+- **Check.** Shell block (registry, `@wicomm/casco`) · Editor block (registry, `@wicomm/editor`) · `guard:o-titulo-da-pagina-e-um-so` · `critique:consistency`.
 
-### CASCO-02 · Um menu só, o do kit
-- **Regra.** Todo menu de ações é a peça `Menu` do kit (`ItemDoMenu`, `SubmenuDoMenu`). Nenhum arquivo de tela escreve a própria linha de menu nem separa grupos de menu por filete (`<hr>`).
-- **Por quê.** Menus escritos à mão divergem em altura, foco e item bloqueado, e a pessoa aprende um comportamento por tela.
-- **Confere.** `guarda:um-menu-so`.
+### CASCO-02 · A single menu, the kit's
+- **Rule.** Every action menu is the kit's `Menu` component (`ItemDoMenu`, `SubmenuDoMenu`). No screen file writes its own menu row or separates menu groups with a hairline (`<hr>`).
+- **Why.** Hand-written menus diverge in height, focus and blocked item, and the person learns one behavior per screen.
+- **Check.** `guard:um-menu-so`.
 
-### CASCO-03 · Tela de detalhe tem trilha
-- **Regra.** Toda tela de um objeto (detalhe, edição) abre com a trilha até a lista de onde veio. No Editor, fora do casco, a volta e o nome da `BarraDoEditor` cumprem a trilha: a volta é obrigatória na peça. A lista das telas que existem e a das que montam a trilha são forçadas a concordar por teste.
-- **Por quê.** A tela onde mais se passava tempo não tinha volta nenhuma, e a peça de trilha já existia.
-- **Confere.** `guarda:toda-tela-de-detalhe-tem-trilha`.
+### CASCO-03 · A detail screen has a breadcrumb
+- **Rule.** Every screen about an object (detail, edit) opens with the breadcrumb back to the list it came from. In the Editor, outside the shell, the way back and the name in `BarraDoEditor` fulfill the breadcrumb: the way back is mandatory in the component. The list of screens that exist and the list of those that build the breadcrumb are forced to agree by a test.
+- **Why.** The screen where people spent the most time had no way back at all, and the breadcrumb component already existed.
+- **Check.** `guard:toda-tela-de-detalhe-tem-trilha`.
 
-### CASCO-04 · Estado na linha do título, valor na linha de baixo
-- **Regra.** Na tela de um objeto, o topo leva o **estado** do objeto na linha do título (`estado`, um `ChipDeEstado` com voz) e os **valores que o classificam** — a categoria, o nível, a origem — numa linha própria logo abaixo (`valores` do `TopoDaPagina`, só `Badge` neutro — o de marca não entra no topo, onde disputaria a voz com o estado —, numa linha que quebra no estreito). Sem valores, a linha não existe; enquanto carregam, a peça desenha a espera já na altura final (`valores="carregando"`). Valor na linha do título, valor no `estado` e linha de valores montada à mão na tela são defeito.
-- **Por quê.** O título é a única coisa da linha que encolhe: cada valor posto ao lado dele tira largura do nome, e com quatro valores e as ações o título some em tela larga e corta na comum. Estado tem voz e decide o que a pessoa faz; valor só situa, e não deve disputar o lugar do estado.
-- **Confere.** Peça `TopoDaPagina` (registro, slot `valores`) · `crítica:consistência` · `crítica:hierarquia`.
+### CASCO-04 · State on the title line, values on the line below
+- **Rule.** On an object's screen, the top carries the object's **state** on the title line (`estado`, a `ChipDeEstado` with a voice) and the **values that classify it** — the category, the level, the origin — on a line of their own right below (`valores` of `TopoDaPagina`, only neutral `Badge` — the brand one doesn't go on the top, where it would compete with the state's voice —, on a line that wraps when narrow). Without values, the line doesn't exist; while they load, the component draws the placeholder already at the final height (`valores="carregando"`). A value on the title line, a value in `estado` and a values line built by hand on the screen are defects.
+- **Why.** The title is the only thing on the line that shrinks: each value placed next to it takes width from the name, and with four values and the actions the title disappears on a wide screen and gets cut on a regular one. A state has a voice and decides what the person does; a value only situates, and shouldn't compete for the state's place.
+- **Check.** `TopoDaPagina` component (registry, `valores` slot) · `critique:consistency` · `critique:hierarchy`.
 
-### CASCO-05 · A barra da família de apps vem do registro
-- **Regra.** App de uma família de apps (os produtos da mesma empresa que a pessoa alterna no dia) leva a barra da família, do registro (`@wicomm/barra-das-ias`), em volta do casco, no layout raiz: a moldura por fora do site, os apps da família na borda esquerda com o atual marcado e sem link, quem está logado ao pé e o botão que a recolhe à aba do canto. A barra se instala, não se redesenha nem se copia: classe, medida, movimento e texto são os do registro. O app só diz qual é ele (`atual`), quem pode vê-la (`comBarra`) e as rotas de tela inteira em que ela some (`foraDaBarra`), o Editor entre elas. Aberta ou oculta é preferência de vista: mora num cookie, lido no servidor, para a página nascer no estado certo, sem animar na carga.
-- **Por quê.** Cada app com a própria cópia da barra é cada app com uma barra um pouco diferente: a pessoa que alterna entre eles vê a moldura mudar de medida e de comportamento, e é isso que faz dois apps da mesma empresa parecerem dois.
-- **Confere.** Bloco da barra (registro, `@wicomm/barra-das-ias`, com os testes do comportamento) · `crítica:consistência`.
+### CASCO-05 · The app-family bar comes from the registry
+- **Rule.** An app in a family of apps (the same company's products that the person switches between during the day) carries the family bar, from the registry (`@wicomm/barra-das-ias`), around the shell, in the root layout: the frame outside the site, the family's apps on the left edge with the current one marked and not linked, who is signed in at the foot, and the button that collapses it to the corner tab. The bar is installed, not redesigned or copied: class, size, motion and text are the registry's. The app only says which one it is (`atual`), who may see it (`comBarra`) and the full-screen routes where it disappears (`foraDaBarra`), the Editor among them. Open or hidden is a view preference: it lives in a cookie, read on the server, so the page is born in the right state, without animating on load.
+- **Why.** Each app with its own copy of the bar is each app with a slightly different bar: the person switching between them sees the frame change size and behavior, and that is what makes two apps from the same company look like two.
+- **Check.** Bar block (registry, `@wicomm/barra-das-ias`, with the behavior tests) · `critique:consistency`.
 
-### CASCO-06 · A conta e o *Sair* moram num lugar só
-- **Regra.** O que é da conta de quem está logado — o nome, a conta, trocar de conta, *Sair* — mora num lugar só: o menu da pessoa (`MenuDaConta`, aberto pelo monograma), onde o casco o põe (o pé da barra lateral; com a barra da família, o pé dela, CASCO-05). Repetir a conta ou o *Sair* em outra região — no topo e no pé, na barra do app e na da família, como item solto da navegação — é defeito.
-- **Por quê.** Duas portas para a mesma conta fazem a pessoa perguntar se são contas diferentes, e o *Sair* repetido é o gesto destrutivo do casco posto duas vezes ao alcance do clique.
-- **Confere.** Peça `MenuDaConta` e bloco da barra lateral (registro) · `crítica:consistência`.
+### CASCO-06 · The account and *Sair* live in a single place
+- **Rule.** What belongs to the signed-in person's account — the name, the account, switching accounts, *Sair* (sign out) — lives in a single place: the person's menu (`MenuDaConta`, opened from the monogram), where the shell puts it (the foot of the sidebar; with the family bar, its foot, CASCO-05). Repeating the account or *Sair* in another region — at the top and at the foot, on the app bar and on the family bar, as a loose navigation item — is a defect.
+- **Why.** Two doors to the same account make the person wonder whether they are different accounts, and a repeated *Sair* is the shell's destructive gesture placed twice within click reach.
+- **Check.** `MenuDaConta` component and the sidebar block (registry) · `critique:consistency`.
 
 ---
 
-<a id="arquetipos"></a>
-## 3. Os arquétipos de tela
+<a id="archetypes"></a>
+## 3. The screen archetypes
 
-### ARQ-01 · Toda tela é um de cinco
-- **Regra.** Toda tela é um destes arquétipos. A que não cabe em nenhum vira **arquétipo novo, aqui, antes do código** (proposta à base, não exceção local).
-  | Arquétipo | Pergunta | Exemplos | Regiões |
+### ARQ-01 · Every screen is one of five
+- **Rule.** Every screen is one of these archetypes. One that fits none becomes a **new archetype, here, before the code** (a proposal to the base, not a local exception).
+  | Archetype | Question | Examples | Regions |
   |---|---|---|---|
-  | **Lista** | *o que pede a minha atenção?* | a fila de pedidos, os clientes, as novidades | topo (título + filtro global + primário; os recortes contados abaixo dos filtros, quando a atenção se divide em situações que se sobrepõem, ARQ-05) · lista ou quadro (no quadro, a coluna mora no chão e o cartão é a peça; a coluna vazia recolhe) · vazio |
-  | **Mesa** | *em que pé está isto, e o que eu faço agora?* | o detalhe de um pedido, uma conferência | topo (nome + estado + primário) · trilho do percurso · conteúdo da etapa |
-  | **Editor** | *como fica se eu mudar isto?* | editor de página, construtor de formulário | barra · estrutura · canvas · inspector ou conversa |
-  | **Entrada** | *qual é o único passo?* | login, senha nova, conectar uma conta | cartão sozinho no fundo, uma ação (`xl`) |
-  | **Formulário** | *o que eu preciso dizer para disparar?* | novo pedido, nova conferência | casco de formulário (largura de LAY-02) · um `Bloco` por grupo de campos (`fieldset`/`legend` por dentro, como semântica) · um primário no fim |
-  A **Mesa pode não ter primário** quando a tela é de leitura e o gesto mora noutra: o topo é só nome + estado, e o caminho de ação é uma linha com link, nunca um segundo lugar para o mesmo gesto. A **Mesa com abas** põe as abas no lugar do trilho, sem apoio à direita.
-  **A espera tem a forma do que vai chegar** (EST-01): a tela com mais de uma vista (abas, `BarraDeModos`) espera na forma da vista que está aberta, não na de outra — a Mesa com abas espera em abas; a lista corrida, em linhas (`EsperaDaLista`); a lista agrupada, em grupos (`EsperaDosGrupos`); o quadro, em colunas (`EsperaDoQuadro`); a peça com o título dentro, na mesma superfície com o nome já escrito (`EsperaDaPeca`). A troca de vista troca a espera junto. Em toda espera, a altura da linha é a da linha real com o conteúdo de verdade; na lista agrupada, o degrau, o ar, o recuo e o vão também são os da peça que vem e saem dela (`EsperaDosGrupos`), não da tela, com o grupo fechado esperando fechado.
-- **Por quê.** Cinco formas conhecidas deixam a pessoa saber onde está o primário antes de ler a tela. A espera de outra forma promete uma tela que não vem, e a de medidas escritas à mão faz a lista pular quando os dados chegam.
-- **Confere.** Revisão de arquitetura (declara o arquétipo) · auditoria de projeto (classifica cada rota) · `crítica:hierarquia` · `crítica:aderência` (a espera de cada vista, no ateliê, contra a vista que chega).
+  | **List** | *what needs my attention?* | the order queue, the clients, the updates | top (title + global filter + primary; the counted segments below the filters, when attention splits into overlapping situations, ARQ-05) · list or board (on the board, the column lives on the floor and the card is the component; the empty column collapses) · empty |
+  | **Desk** | *where does this stand, and what do I do now?* | the detail of an order, a reconciliation | top (name + state + primary) · journey rail · content of the stage |
+  | **Editor** | *what does it look like if I change this?* | page editor, form builder | bar · structure · canvas · inspector or conversation |
+  | **Entry** | *what is the only step?* | sign-in, new password, connecting an account | a card alone on the background, one action (`xl`) |
+  | **Form** | *what do I need to say to trigger it?* | new order, new reconciliation | form shell (width from LAY-02) · one `Bloco` per group of fields (`fieldset`/`legend` inside, as semantics) · one primary at the end |
+  The **Desk may have no primary** when the screen is for reading and the gesture lives elsewhere: the top is just name + state, and the path to the action is a row with a link, never a second place for the same gesture. The **Desk with tabs** puts the tabs in place of the rail, with no support column on the right.
+  **The placeholder has the shape of what is coming** (EST-01): a screen with more than one view (tabs, `BarraDeModos`) waits in the shape of the open view, not another one — the Desk with tabs waits in tabs; the flat list, in rows (`EsperaDaLista`); the grouped list, in groups (`EsperaDosGrupos`); the board, in columns (`EsperaDoQuadro`); the component with the title inside, on the same surface with the name already written (`EsperaDaPeca`). Switching views switches the placeholder too. In every placeholder, the row height is that of the real row with real content; in the grouped list, the step, the air, the indent and the gap also come from the component that is coming and from it alone (`EsperaDosGrupos`), not from the screen, with a closed group waiting closed.
+- **Why.** Five known shapes let the person know where the primary is before reading the screen. A placeholder of another shape promises a screen that doesn't come, and one with hand-written sizes makes the list jump when the data arrives.
+- **Check.** Architecture review (declares the archetype) · project audit (classifies each route) · `critique:hierarchy` · `critique:adherence` (each view's placeholder, in the atelier, against the view that arrives).
 
-### ARQ-02 · Painel de análise é Lista com medidores
-- **Regra.** Tela de análise (custo, uso, cota) é **Lista**: filtros globais no topo valendo para a tela inteira; cada medidor com largura pelo peso da pergunta, não por grade igual.
-- **Por quê.** Grade igual dá o mesmo peso a perguntas de pesos diferentes.
-- **Confere.** `crítica:hierarquia`.
+### ARQ-02 · An analysis dashboard is a List with meters
+- **Rule.** An analysis screen (cost, usage, quota) is a **List**: global filters at the top applying to the whole screen; each meter's width set by the weight of its question, not by an even grid.
+- **Why.** An even grid gives the same weight to questions of different weights.
+- **Check.** `critique:hierarchy`.
 
 <a id="editor"></a>
-### ARQ-03 · O Editor, região por região
-- **Regra.** Larguras em **1280px**, o pior caso:
-  | Região | Largura | O que mora | O que NÃO mora |
+### ARQ-03 · The Editor, region by region
+- **Rule.** Widths at **1280px**, the worst case:
+  | Region | Width | What lives there | What does NOT live there |
   |---|---|---|---|
-  | **Barra** — uma linha | 100%, altura de um controle + respiro | à esquerda: voltar, onde estou, o estado do rascunho (chip), desfazer/refazer; ao centro: vista e zoom; à direita: a conversa, o **primário**, o `⋯` e a conta | aviso longo, frase, segundo primário, ação rara |
-  | **Estrutura** — esquerda | 240–288px, recolhível | a árvore do que existe e em que ordem, e o "adicionar" | o formulário do item (é do inspector) |
-  | **Canvas** — centro | o resto, **nunca menos de 60%** | o preview e a barra flutuante do item selecionado (nome, mover, `⋯`) | aviso, faixa, painel, cartão de ajuda |
-  | **Inspector** — direita | 320–340px | os campos do item selecionado, agrupados por dobra | histórico, publicação |
-  | **Conversa** — direita | 320–340px, **no lugar do inspector** | o pedido à IA e o desfecho de cada pedido | os passos da máquina e o porquê técnico (vão numa dobra *Detalhes*) |
-  Inspector e conversa disputam a mesma coluna: abre um, o outro dá lugar. Abaixo de 1280px a coluna da direita vira gaveta lateral. A estrutura recolhe para o trilho de ícones quando, aberta, deixaria o canvas abaixo de 60% — a regra é medida, não um ponto fixo.
-- **Por quê.** Com estrutura, inspector e conversa abertos ao mesmo tempo, o canvas cai abaixo de 60% em 1280px.
-- **Confere.** Bloco do arquétipo Editor (registro) · `crítica:densidade`.
+  | **Bar** — one line | 100%, the height of a control + padding | on the left: back, where I am, the draft state (chip), undo/redo; in the center: view and zoom; on the right: the conversation, the **primary**, the `⋯` and the account | a long notice, a sentence, a second primary, a rare action |
+  | **Structure** — left | 240–288px, collapsible | the tree of what exists and in what order, and "add" | the item's form (it belongs to the inspector) |
+  | **Canvas** — center | the rest, **never less than 60%** | the preview and the floating bar of the selected item (name, move, `⋯`) | notice, band, panel, help card |
+  | **Inspector** — right | 320–340px | the fields of the selected item, grouped by fold | history, publishing |
+  | **Conversation** — right | 320–340px, **in place of the inspector** | the request to the AI and the outcome of each request | the machine's steps and the technical why (they go in a *Detalhes* fold) |
+  Inspector and conversation compete for the same column: when one opens, the other gives way. Below 1280px the right column becomes a side drawer. The structure collapses to the icon rail when, open, it would leave the canvas below 60% — the rule is measured, not a fixed breakpoint.
+- **Why.** With structure, inspector and conversation open at the same time, the canvas drops below 60% at 1280px.
+- **Check.** Editor archetype block (registry) · `critique:density`.
 
-### ARQ-04 · Linha de lista que se reordena
-- **Regra.** A linha começa pelo botão de selecionar (ícone + nome); a alça de arrastar fica **no fim**, à esquerda do `⋯`, com `gap-1`, aparece no hover, no foco e na linha ativa, e tem a dica *Arrastar para mudar a ordem*.
-- **Por quê.** No início, a alça fica sob o ícone do trilho quando a lista abre por cima dele, e o clique vira arrasto.
-- **Confere.** `crítica:clareza da ação`.
+### ARQ-04 · A list row that can be reordered
+- **Rule.** The row starts with the select button (icon + name); the drag handle goes **at the end**, to the left of the `⋯`, with `gap-1`, appears on hover, on focus and on the active row, and has the tooltip *Arrastar para mudar a ordem*.
+- **Why.** At the start, the handle sits under the rail's icon when the list opens over it, and the click turns into a drag.
+- **Check.** `critique:action clarity`.
 
-### ARQ-05 · O que pede atenção em situações que se sobrepõem é uma fileira de recortes contados
-- **Regra.** Quando a pergunta da Lista se responde por situações que **se sobrepõem** (atrasado, sem responsável, parado: um item pode estar em várias), o topo leva uma fileira de recortes contados no `resumo` do `TopoDaPagina`, **abaixo dos filtros**: o nome da fileira e um botão por situação, com o nome e a contagem. É **um recorte por vez**: clicar de novo desliga, e sem recorte a lista mostra tudo o que os filtros mostram. O recorte vale junto com os filtros, mora no endereço (CONV-06) e conta como filtro ativo: o *limpar* o leva, e a lista vazia diz `filtro` (EST-02); chave desconhecida no endereço vale como sem recorte. Cada número conta o que os filtros mostram e cai no recorte, pelo **mesmo predicado** que recorta a lista (CONV-15), e não muda com o recorte ativo. Todos os recortes do papel aparecem, o zero inclusive (EST-04), e o nome do recorte não muda no zero: aqui o zero informa. O recorte ativo que cai a zero continua ativo. **Não há total:** as partes se sobrepõem e não somam. O tom do número é a voz que a situação pede (COR-03), só acima de zero, e `ok` não entra. A linha mostra, numa célula dela (o prazo, a pessoa, o estado), o sinal de cada recorte em que entra. A situação que **reparte** o conjunto é a `BarraDeModos` em `abas` dos filtros, e o recorte que coincide com uma aba não se repete. O peso vem da posição e da voz do número, não do tamanho: nada de cartão de indicador, número grande ou gráfico (PRIN-04, COR-10), e *quanto* e *como evoluiu* são de outra tela (ARQ-02). A fileira cabe numa linha na largura de referência com a barra lateral aberta; se não cabe, são recortes demais.
-- **Por quê.** Sem lugar na base, a fileira é montada à mão, com o rótulo à vista e o nome do grupo em duas strings que podem divergir. O número fora do predicado da lista promete uma quantidade e entrega outra; o total de situações que se sobrepõem conta o mesmo item duas vezes; e o cartão de indicador dá peso de análise a um gesto que só recorta.
-- **Confere.** Peça `TopoDaPagina` (registro, slot `resumo`: a alternância, o zero, o `‒` e o nome do grupo em teste) · `crítica:hierarquia` · `crítica:aderência`.
+### ARQ-05 · What needs attention across overlapping situations is a row of counted segments
+- **Rule.** When the List's question is answered by situations that **overlap** (late, unassigned, stalled: an item can be in several), the top carries a row of counted segments in the `resumo` of `TopoDaPagina`, **below the filters**: the row's name and one button per situation, with the name and the count. It is **one segment at a time**: clicking again turns it off, and with no segment the list shows everything the filters show. The segment applies together with the filters, lives in the address (CONV-06) and counts as an active filter: *limpar* (clear) removes it, and the empty list says `filtro` (EST-02); an unknown key in the address counts as no segment. Each number counts what the filters show and falls in the segment, by the **same predicate** that cuts the list (CONV-15), and doesn't change with the active segment. All of the role's segments appear, zero included (EST-04), and the segment's name doesn't change at zero: here zero informs. The active segment that drops to zero stays active. **There is no total:** the parts overlap and don't add up. The number's tone is the voice the situation calls for (COR-03), only above zero, and `ok` doesn't go in. The row shows, in one of its cells (the deadline, the person, the state), the sign of each segment it falls in. A situation that **partitions** the set is the filters' `BarraDeModos` in `abas`, and a segment that matches a tab isn't repeated. Weight comes from the position and from the number's voice, not from size: no indicator card, big number or chart (PRIN-04, COR-10), and *how much* and *how it evolved* belong to another screen (ARQ-02). The row fits on one line at the reference width with the sidebar open; if it doesn't fit, there are too many segments.
+- **Why.** Without a place in the base, the row gets built by hand, with the label in view and the group's name in two strings that can diverge. A number outside the list's predicate promises one quantity and delivers another; a total of overlapping situations counts the same item twice; and an indicator card gives analytical weight to a gesture that only filters.
+- **Check.** `TopoDaPagina` component (registry, `resumo` slot: the toggle, the zero, the `‒` and the group name in tests) · `critique:hierarchy` · `critique:adherence`.
 
 ---
 
-<a id="mensagens"></a>
-## 4. Onde mora cada mensagem
+<a id="messages"></a>
+## 4. Where each message lives
 
-A pergunta que decide o lugar: **a quem a mensagem diz respeito, e por quanto tempo ela vale?** Ela mora o mais perto possível da coisa de que fala, e dura o tempo que vale.
+The question that decides the place: **whom does the message concern, and for how long does it hold?** It lives as close as possible to the thing it talks about, and lasts as long as it holds.
 
-### MSG-01 · A matriz das mensagens
-- **Regra.**
-  | Lugar | Para quê | Duração | Peça | Exemplo |
+### MSG-01 · The message matrix
+- **Rule.**
+  | Place | What for | Duration | Component | Example |
   |---|---|---|---|---|
-  | **No campo** | validação de um campo, e a ajuda que gera decisão | enquanto vale | `aria-describedby` + texto em legenda abaixo do campo | "Este link leva para fora do site" |
-  | **No ⓘ do campo** | ajuda que não gera decisão (formato, limite, o que o vazio significa) | enquanto o foco ou o mouse estiver nele | `DicaDeAjuda`, ao lado do controle, com o texto no `aria-describedby` dele | "JPG, PNG ou GIF até 8 MB" |
-  | **No bloco** | o desfecho de uma ação daquele bloco | até a próxima ação | texto no fim do bloco, com `tom` | "Nada mudou." |
-  | **No item, no canvas** | estado de UM item (trabalhando, oculto, alterado e não publicado) | enquanto vale | `Estado` (ponto/play) na barra flutuante ou na linha da árvore | o item que a IA está editando |
-  | **No cabeçalho do inspector** | o pedido em andamento sobre o item aberto, e o desfecho ainda não visto | enquanto anda; o desfecho até ser visto | `ChipQueAbre`; o clique abre a conversa no pedido | "editando" |
-  | **Chip da barra** | estado do conjunto inteiro, em uma palavra e com número | enquanto vale | `ChipDeEstado`; o clique abre o detalhe | "3 mudanças" |
-  | **Faixa abaixo do topo** | **só** quando a tela inteira mente se a pessoa não souber (está editando algo que não está no ar, ou num escopo diferente do normal) | enquanto vale, **com a saída na própria faixa**; sem X | `Faixa` (uma só): no casco, entre o `TopoDaPagina` e a região que rola; no Editor, abaixo da barra | "Você está vendo uma versão que não está no ar" + "Voltar à versão no ar" |
-  | **Conversa** | o que a IA fez, o que ela pergunta e o desfecho | o histórico do pedido | a bolha do desfecho em uma frase; o técnico na dobra *Detalhes* | "Preciso de uma escolha sua." |
-  | **Diálogo** | confirmação de ação irreversível ou cara | até a pessoa responder; com `onConfirmar`, até a ação terminar, e a falha fica no diálogo | `useConfirm`, com a variante destrutiva | "Publicar agora?" |
-  | **Diálogo que bloqueia** | a tela não serve até uma condição de fora mudar | até a condição mudar; a saída no rodapé | `DialogLongo` com `bloqueia` (`alertdialog`, sem X, sem Esc, sem clique fora) | "A sua conexão com o serviço venceu" |
-  | **Toast** | desfecho de ação cujo bloco **sumiu** (fechou, navegou) | some sozinho | `useToast`, só `ok`/`ruim`/`neutro` | "Agendamento cancelado" |
-  | **Carregando por cima** | troca de contexto: o que está na região deixou de valer até o novo chegar | enquanto dura, a partir de 120ms | `CarregandoPorCima` em volta da região que mente, nunca do casco | "Abrindo a versão" |
-- **Por quê.** Mensagem longe da coisa de que fala não é lida; mensagem que dura mais do que vale vira ruído permanente.
-- **Confere.** `crítica:aderência` (o crítico confere o lugar de cada mensagem da revisão contra esta matriz).
+  | **In the field** | validation of a field, and help that drives a decision | while it holds | `aria-describedby` + caption text below the field | "Este link leva para fora do site" |
+  | **In the field's ⓘ** | help that doesn't drive a decision (format, limit, what empty means) | while focus or the mouse is on it | `DicaDeAjuda`, next to the control, with the text in its `aria-describedby` | "JPG, PNG ou GIF até 8 MB" |
+  | **In the block** | the outcome of an action in that block | until the next action | text at the end of the block, with `tom` | "Nada mudou." |
+  | **On the item, on the canvas** | the state of ONE item (working, hidden, changed and not published) | while it holds | `Estado` (dot/play) on the floating bar or on the tree row | the item the AI is editing |
+  | **In the inspector header** | the request in progress on the open item, and the outcome not yet seen | while it runs; the outcome until it's seen | `ChipQueAbre`; the click opens the conversation at the request | "editando" |
+  | **Bar chip** | the state of the whole set, in one word and with a number | while it holds | `ChipDeEstado`; the click opens the detail | "3 mudanças" |
+  | **Band below the top** | **only** when the whole screen lies if the person doesn't know (they are editing something that isn't live, or in a scope different from the usual) | while it holds, **with the exit on the band itself**; no X | `Faixa` (a single one): in the shell, between `TopoDaPagina` and the scrolling region; in the Editor, below the bar | "Você está vendo uma versão que não está no ar" + "Voltar à versão no ar" |
+  | **Conversation** | what the AI did, what it asks and the outcome | the request's history | the outcome bubble in one sentence; the technical part in the *Detalhes* fold | "Preciso de uma escolha sua." |
+  | **Dialog** | confirmation of an irreversible or costly action | until the person answers; with `onConfirmar`, until the action ends, and the failure stays in the dialog | `useConfirm`, with the destructive variant | "Publicar agora?" |
+  | **Blocking dialog** | the screen is unusable until an outside condition changes | until the condition changes; the exit in the footer | `DialogLongo` with `bloqueia` (`alertdialog`, no X, no Esc, no click outside) | "A sua conexão com o serviço venceu" |
+  | **Toast** | outcome of an action whose block **is gone** (closed, navigated away) | disappears by itself | `useToast`, only `ok`/`ruim`/`neutro` | "Agendamento cancelado" |
+  | **Loading overlay** | context switch: what is in the region no longer holds until the new one arrives | while it lasts, from 120ms | `CarregandoPorCima` around the region that lies, never the shell | "Abrindo a versão" |
+- **Why.** A message far from the thing it talks about isn't read; a message that lasts longer than it holds becomes permanent noise.
+- **Check.** `critique:adherence` (the critic checks the place of each message in the review against this matrix).
 
-### MSG-02 · No máximo uma faixa
-- **Regra.** Uma faixa por tela. A segunda condição vira linha da mesma faixa.
-- **Por quê.** Duas faixas empilhadas empurram o conteúdo e competem; a pessoa para de ler as duas.
-- **Confere.** `crítica:ruído`.
+### MSG-02 · At most one band
+- **Rule.** One band per screen. A second condition becomes a line in the same band.
+- **Why.** Two stacked bands push the content down and compete; the person stops reading both.
+- **Check.** `critique:noise`.
 
-### MSG-03 · Mensagem para quem opera não aparece para quem usa
-- **Regra.** Detalhe de máquina — fila, processo, credencial de integração, erro técnico cru, identificador interno — é de quem opera. Para quem usa o app (inclusive o cliente), o mesmo fato vira **o que ele pode fazer** ("não deu para publicar agora; tente em alguns minutos"). Exceção é declarada no projeto, com motivo, e lista exatamente o que passa.
-- **Por quê.** Termo técnico na tela do cliente é ruído para ele e exposição para a empresa.
-- **Confere.** `crítica:aderência` · revisão de texto.
+### MSG-03 · A message for operators doesn't appear to users
+- **Rule.** Machine detail — queue, process, integration credential, raw technical error, internal identifier — belongs to whoever operates. For people who use the app (the client included), the same fact becomes **what they can do** ("não deu para publicar agora; tente em alguns minutos"). An exception is declared in the project, with a reason, and lists exactly what gets through.
+- **Why.** A technical term on the client's screen is noise for them and exposure for the company.
+- **Check.** `critique:adherence` · copy review.
 
-### MSG-04 · Erro mora no bloco que o disparou
-- **Regra.** O erro aparece **no bloco** da ação que falhou — nunca só no `title` nativo, nunca só no toast.
-- **Por quê.** Toast diz que falhou e não diz onde consertar.
-- **Confere.** `guarda:o-erro-de-submissao-alcanca-os-olhos`.
+### MSG-04 · An error lives in the block that triggered it
+- **Rule.** The error appears **in the block** of the action that failed — never only in the native `title`, never only in a toast.
+- **Why.** A toast says it failed and doesn't say where to fix it.
+- **Check.** `guard:o-erro-de-submissao-alcanca-os-olhos`.
 
-### MSG-05 · Texto de interface não cita documento
-- **Regra.** Nada de `SPEC-014`, `ADR 0014`, `§3` em rótulo, dica, erro, e-mail — inclusive no texto que nasce no servidor e chega à tela. Escreva o que a coisa É.
-- **Por quê.** Rastreabilidade vive em código, commit e docs; na tela, é ruído que ninguém pode abrir.
-- **Confere.** `guarda:o-texto-da-tela-nao-cita-documento` (varredura de padrões `ADR \d`, `SPEC-\d`, `§`).
+### MSG-05 · Interface text doesn't cite documents
+- **Rule.** No `SPEC-014`, `ADR 0014`, `§3` in a label, tooltip, error or email — including text that originates on the server and reaches the screen. Write what the thing IS.
+- **Why.** Traceability lives in code, commits and docs; on the screen, it is noise nobody can open.
+- **Check.** `guard:o-texto-da-tela-nao-cita-documento` (scan for the patterns `ADR \d`, `SPEC-\d`, `§`).
 
-### MSG-06 · A mensagem que pede uma ação traz a saída
-- **Regra.** Toda mensagem que pede uma ação (a faixa, a recusa de um primário) traz a saída consigo e chama **a mesma ação** do menu, não uma cópia. O andamento dela mora no botão que a disparou; disparada de um menu, que fecha, mora no chip da barra. Numa faixa com vários assuntos, uma linha por assunto, na ordem: erro, desfecho de gesto, conexão, prévia, versão, escopo.
-- **Por quê.** A mensagem sem saída manda a pessoa caçar o gesto; duas cópias da mesma ação divergem.
-- **Confere.** `crítica:clareza da ação`.
+### MSG-06 · A message that asks for an action brings the exit
+- **Rule.** Every message that asks for an action (the band, the refusal of a primary) brings the exit with it and calls **the same action** as the menu, not a copy. Its progress lives on the button that triggered it; when triggered from a menu, which closes, it lives on the bar chip. In a band with several subjects, one line per subject, in this order: error, gesture outcome, connection, preview, version, scope.
+- **Why.** A message with no exit sends the person hunting for the gesture; two copies of the same action diverge.
+- **Check.** `critique:action clarity`.
 
-### MSG-07 · O botão diz o que acontece
-- **Regra.** Rótulo de botão e de item de menu **que faz algo** é verbo no infinitivo, com o objeto quando o verbo sozinho não diz qual (*Salvar alterações*, *Publicar página*, *Excluir 3 arquivos*); nunca *OK*, *Sim*, *Enviar* ou *Confirmar* sozinhos. O botão que confirma um diálogo repete o verbo do título dele (`confirmar` passado ao `useConfirm`, nunca o padrão). O que só fecha sem fazer nada é *Cancelar*; a alternativa que também faz algo nomeia o que faz. O item que **leva a um lugar** ou **escolhe uma opção** (destino de navegação, tema, vista, filtro) diz o nome do lugar ou da opção (*Minha conta*, *Escuro*). Sem reticências (CTRL-07).
-- **Por quê.** *OK* obriga a reler a pergunta para saber o que se aceita; o verbo no botão é a última chance de a pessoa ver o que vai acontecer antes de acontecer.
-- **Confere.** `crítica:clareza da ação` · skill `textos-de-interface` (busca por `>OK<`, `"Confirmar"` e `pedir(` sem `confirmar`).
+### MSG-07 · The button says what happens
+- **Rule.** The label of a button or menu item **that does something** is a verb in the infinitive (the Portuguese UI convention), with the object when the verb alone doesn't say which (*Salvar alterações*, *Publicar página*, *Excluir 3 arquivos*); never *OK*, *Sim*, *Enviar* or *Confirmar* on their own. The button that confirms a dialog repeats the verb of its title (`confirmar` passed to `useConfirm`, never the default). What only closes without doing anything is *Cancelar*; an alternative that also does something names what it does. An item that **takes you somewhere** or **picks an option** (navigation destination, theme, view, filter) says the name of the place or option (*Minha conta*, *Escuro*). No ellipsis (CTRL-07).
+- **Why.** *OK* forces you to reread the question to know what you are accepting; the verb on the button is the person's last chance to see what will happen before it happens.
+- **Check.** `critique:action clarity` · skill `ui-copy` (search for `>OK<`, `"Confirmar"` and `pedir(` without `confirmar`).
 
-### MSG-08 · A confirmação pergunta a ação e diz o que não volta
-- **Regra.** O título do diálogo de confirmação é a **ação como pergunta**, com o objeto e a quantidade (*Excluir 3 arquivos?*, *Publicar agora?*), nunca *Tem certeza?*. O corpo diz, numa frase, a consequência que a pessoa não vê na tela: o que some, quem é avisado, o que não dá para desfazer. Sem consequência a dizer, não há corpo.
-- **Por quê.** *Tem certeza?* pede atenção sem dizer a quê: a pessoa clica por hábito e a confirmação vira um clique a mais, que não protege nada.
-- **Confere.** `crítica:aderência` · skill `textos-de-interface` (busca por *Tem certeza*).
+### MSG-08 · The confirmation asks the action and says what can't be undone
+- **Rule.** The title of a confirmation dialog is the **action as a question**, with the object and the quantity (*Excluir 3 arquivos?*, *Publicar agora?*), never *Tem certeza?*. The body says, in one sentence, the consequence the person doesn't see on the screen: what disappears, who gets notified, what can't be undone. With no consequence to state, there is no body.
+- **Why.** *Tem certeza?* (are you sure?) asks for attention without saying to what: the person clicks out of habit and the confirmation becomes one more click that protects nothing.
+- **Check.** `critique:adherence` · skill `ui-copy` (search for *Tem certeza*).
 
-### MSG-09 · O erro diz o que não aconteceu e o que fazer agora
-- **Regra.** Mensagem de erro tem duas partes, nas palavras de quem usa: **o que não aconteceu** e **o que a pessoa pode fazer agora** (*Não deu para salvar: já existe uma página com este nome. Escolha outro nome.*). Sem culpar quem usa, sem código, sem *Erro:* no começo e sem *Ocorreu um erro* sozinho. Quando a saída é um gesto, ele vem junto (MSG-06); quando não há o que fazer, a mensagem diz quando tentar de novo ou a quem recorrer.
-- **Por quê.** *Ocorreu um erro* diz que falhou e não diz o que fazer: a pessoa repete o mesmo gesto, falha de novo e desiste.
-- **Confere.** `crítica:aderência` · skill `textos-de-interface` (busca por *Ocorreu um erro*, *Erro:* e mensagem crua do servidor repassada à tela).
+### MSG-09 · The error says what didn't happen and what to do now
+- **Rule.** An error message has two parts, in the user's words: **what didn't happen** and **what the person can do now** (*Não deu para salvar: já existe uma página com este nome. Escolha outro nome.*). No blaming the user, no code, no *Erro:* at the start and no *Ocorreu um erro* on its own. When the exit is a gesture, it comes along (MSG-06); when there is nothing to do, the message says when to try again or whom to turn to.
+- **Why.** *Ocorreu um erro* (an error occurred) says it failed and doesn't say what to do: the person repeats the same gesture, fails again and gives up.
+- **Check.** `critique:adherence` · skill `ui-copy` (search for *Ocorreu um erro*, *Erro:* and a raw server message passed to the screen).
 
-### MSG-10 · *Tirar* o que não foi gravado, *Remover* o que pede confirmação
-- **Regra.** Tirar um item de uma lista local que ainda não foi gravada (o × de um critério, de um anexo escolhido, de um filtro) diz *Tirar*, sem `variant="destructive"` e sem confirmação: nada se perde que a pessoa não refaça no mesmo gesto. *Remover* (e *Excluir*) fica para o que some de algo já gravado, e esse pede confirmação (MSG-08) com a variante destrutiva (PESO-02).
-- **Por quê.** O mesmo verbo para os dois ensina a pessoa a clicar *Remover* sem ler; e o *Remover* sem confirmação, posto ao lado de um que confirma, vira a exceção que a guarda do irreversível tem de listar uma a uma.
-- **Confere.** `guarda:composicao-tem-grau` (verbo destrutivo sem a variante) · `crítica:clareza da ação` · skill `textos-de-interface`.
+### MSG-10 · *Tirar* what wasn't saved, *Remover* what asks for confirmation
+- **Rule.** Taking an item out of a local list that hasn't been saved yet (the × on a criterion, on a chosen attachment, on a filter) says *Tirar*, without `variant="destructive"` and without confirmation: nothing is lost that the person can't redo with the same gesture. *Remover* (and *Excluir*) are for what disappears from something already saved, and that asks for confirmation (MSG-08) with the destructive variant (PESO-02).
+- **Why.** The same verb for both teaches the person to click *Remover* without reading; and a *Remover* without confirmation, placed next to one that confirms, becomes the exception the irreversibility guard has to list one by one.
+- **Check.** `guard:composicao-tem-grau` (destructive verb without the variant) · `critique:action clarity` · skill `ui-copy`.
 
 ---
 
-<a id="pecas"></a>
-## 5. A peça de cada função
+<a id="components"></a>
+## 5. The component for each function
 
-### PECA-01 · Tabela da peça por função
-- **Regra.** Cada função tem **uma** peça, e a coluna "Não use" é defeito:
-  | Função | Peça | Não use |
+### PECA-01 · Table of the component per function
+- **Rule.** Each function has **one** component, and the "Don't use" column is a defect:
+  | Function | Component | Don't use |
   |---|---|---|
-  | Superfície de um assunto | `Card` / `Painel` / `Bloco` | `div` com borda à mão |
-  | Assunto que é uma peça inteira (formulário, ficha) | `Bloco voz="peca"`: o título dentro da superfície, como primeiro filho, em `t-peca`, com a `contagem` e a `acao` na linha dele; dentro de um diálogo, `semSuperficie` (o diálogo já é a superfície). Dentro da peça, nenhum filete, nem nas linhas da tabela (`Table moldura="dentro"`); as subseções são `Dobra gatilho="titulo"` (com `nivel`, para entrarem na estrutura da tela) | o nome solto sobre o fundo com a ficha num cartão separado, filete entre campos ou linhas, cartão dentro da peça |
-  | Agrupar dentro da peça | `BlocoDeTinta` (degrau de tinta) | segunda superfície, filete |
-  | Título de bloco | `Secao`, `TopoDoPainel` | `h3` com classe à mão |
-  | Esconder o informativo | `Dobra` (dentro de uma peça; a subseção da peça é `gatilho="titulo"`; numa linha de lista, a própria frase abre), `PainelDobravel` (a peça inteira) | esconder ação disponível |
-  | Assunto da janela ou do item, antes da leitura | `MedalhaoDoIcone` (`md` no cabeçalho, `sm` no item; neutro por padrão, `tom` quando a tela diz erro ou recusa — a ausência é neutra, COR-10) | disco com ícone feito à mão |
-  | Estado em uma palavra | `ChipDeEstado` (declara `tom`) | `span` colorido |
-  | Estado que abre o detalhe | `ChipQueAbre` | `button` à mão em volta do chip |
-  | Valor rotulado (um valor que classifica, não um estado) | `Badge`: neutro por padrão; `variant="marca"` explícito, na tinta neutra com texto em tinta e o filete da marca (CTRL-05) | chip para valor, `Badge` com `tom`, `ChipDeEstado` para valor, `Badge` de marca em tinta rosa |
-  | Marcador mínimo de voz | `Estado` (`ponto`, `play`; `selo` — o círculo na tinta da voz com o glifo de cada voz, que se distingue sem cor, em quatro tamanhos) | círculo à mão |
-  | O percurso de um objeto (na Mesa) | `TrilhoDoPercurso`: as etapas em ordem, só a atual com `Estado` e `tom`, a feita com o ícone de feito, a que vem sem ponto; a cor de etapa, quando o projeto a declara, entra como `PontoDaEtapa` dentro da estação | `Estado` com `tom` em toda etapa, cor da etapa à mão, `Passos` ou `Progress` para o percurso |
-  | Região sem itens | `Vazio`, declarando a causa (`nada-ainda`, `filtro`, `nao-se-aplica`, `nao-informado`) e a saída quando há | ✓ sobre nada, cartão de voz, texto solto |
-  | Lista de objetos | `Table`, que declara a `densidade`: a linha cresce com o conteúdo e guarda o ar da DESIGN (SUP-03); o filete-guia entre linhas e a régua do cabeçalho são da peça; cabeçalho `t-coluna` de 40px, grudado, sem fundo; a linha inteira abre por `LinkDaLinha`; o hover tem a forma do foco e apaga o filete; a coluna que some no celular é `esconderNoCelular`; mora numa superfície (`Painel`, `Card`) | linha escrita pela tela (`divide-y`, `border-b` na linha), filete de ponta a ponta, zebra, fundo no cabeçalho, borda em volta da tabela, altura fixa na célula que espreme a segunda linha, grade de `div` à mão |
-  | Grupo de linhas numa lista (etapa, semana, assunto) | `LinhaDoGrupo`: o próprio `<tbody>`, com a linha do grupo em `th scope="rowgroup"` no degrau de tinta e raio de agrupador, o vão antes do grupo (grande só depois de grupo aberto, curto entre fechados) e o ar curto depois do topo, que só existe com o grupo aberto (SUP-03), o nome um degrau acima do corpo (TIPO-02), as linhas recuadas até o nome do grupo (e, quando algum grupo da tabela tem identidade, até depois do ponto: todo grupo reserva o lugar dele), com o filete delas começando no recuo e nenhum entre o topo e a primeira linha nem depois da última, 8px (12 no site) da régua do cabeçalho ao primeiro grupo, a contagem em `t-medida` — a fração (*7 de 10*) ou a quantidade com a unidade (*3 entregas*), esta sem trilha —, a trilha compacta da marca ou o `Medidor compacto` opcionais encostados no fim, em lugar fixo (as barras de uma coluna começam no mesmo x), e as células alinhadas às colunas, que esvaziam no celular quando a coluna some (`esconderNoCelular`, a mesma prop do `TableHead` e da `TableCell`); no estreito o nome fica e o fim cede; o grupo vazio fica inerte sem opacidade e diz a causa (`semLinhas`), com ou sem contagem; a linha do grupo não acende no hover | linha de grupo à mão em cada tela, `tr` com fundo e `colSpan` à mão, filete entre grupos, opacidade no grupo vazio, barra que começa logo depois do nome, classe de coluna escondida copiada à mão, zebra, recuo à mão nas linhas, linha acesa com a mesma silhueta do degrau, fração fingida (*0 de 0*) para dizer que o grupo está vazio |
-  | Lista agrupada por período (semana, mês) | `Table` com uma `LinhaDoGrupo` por período, na ordem do tempo: o nome do grupo é o período por extenso (o atual pode levar o nome relativo antes: *Esta semana · 2 a 8 de nov*), a contagem é a quantidade com a unidade (*3 entregas*); o período sem itens fica no lugar, como grupo vazio que diz a causa (*Nenhuma entrega*); períodos vazios em sequência viram um grupo só, com o intervalo no nome (*7 de dez a 10 de jan*) e a extensão na causa (*Nenhuma entrega em 5 semanas*); o período atual nunca se junta e abre de início; a espera é a `EsperaDosGrupos` | período vazio que some, um degrau por período vazio em sequência, fração no lugar da quantidade, a data repetida em cada linha no lugar do grupo, cabeçalho de período escrito à mão |
-  | Quadro de tarefas (colunas de etapa com cartões que se movem) | `Quadro`, `ColunaDoQuadro` (com `CabecalhoDaColuna`, `ContagemDaColuna` e `PilhaDaColuna`), `FitaDaColuna`, `CartaoDoQuadro` com as duas zonas, o pedido (`PedidoDoCartao`: `CabecaDoCartao`, `TituloDoCartao`, `MiniaturaDoCartao`, `IdentidadeDoCartao`) e a vida (`VidaDoCartao`, a bandeja, com o `InformativoDoCartao`), `VagaDoCartao`, `EsperaDoQuadro`: a coluna mora no chão (sem superfície) e o cartão é a peça (`superficie`, `rounded-cartao`); a bandeja no pé do cartão aparece sempre, cinza em repouso e tingida pela voz só quando o item pede algo; o alvo de soltar na tinta da marca com o tracejado; a coluna vazia recolhe na fita; as medidas do frontmatter `quadro`; o arrastar é do app | `Painel` como coluna, `BlocoDeTinta` como cartão, fundo colorido no cartão inteiro, `div` com `role="button"` como cartão, coluna vazia com o `Vazio` alto |
-  | Prioridade de um item | `Prioridade`: o carimbo neutro com o glifo de barras e a palavra, o glifo e a palavra na cor declarada do nível (COR-09); só a urgente fala, na voz de espera; o nível comum não se mostra; com `onAbrir`, o carimbo aplica o recorte pelo nível, com o gesto do `ChipQueAbre` (o sublinhado do link, o anel de foco, o alvo de 24px) e a palavra visível como nome; `ativo` marca o recorte ligado (`aria-pressed`, o sublinhado cheio e mais grosso, sem contorno) e o clique no ativo o desliga (`onDesligar`); na contagem, quem chama escreve o número e a palavra (*3 altas*), e o zero é `zerada`: a forma do nível, sem a cor e sem gesto | tinta do carimbo por nível, filete colorido, cor de nível fora da `Prioridade`, prioridade em texto corrido, `button` à mão em volta da `Prioridade`, `nivel={0}` para a contagem zero, `aria-label` que diga outra coisa que a palavra, `onAbrir` dentro da linha ou do cartão que já abre o item |
-  | A pessoa numa linha | `Pessoa`: o `Monograma` de 20px na cor da pessoa pelo id (COR-09) e o nome na tinta de texto, o papel na legenda; a ausência no círculo tracejado com a frase de quem chama; o id sem nome é *Pessoa sem nome*; várias pessoas, `PilhaDePessoas` (até 3 monogramas e *+N*; com uma a mais que o limite, a pessoa no lugar do *+1*; a frase inteira na dica e no nome acessível) | a cor da pessoa pelo nome ou passada à mão, o nome na cor da pessoa fora da conversa, a cor da pessoa no fundo da linha (COR-09), o id cru no lugar do nome, pilha sem a frase inteira |
-  | Conversa entre pessoas (comentários, mensagens de um item) | `Conversa` (rotulada por quem chama) com `BalaoDaConversa`: o meu à direita na tinta da marca, o do outro à esquerda no `muted`, `rounded-xl` e, no primeiro do grupo, o canto de quem fala menos redondo; a frase inteira (quem, de onde, quando) escondida para o leitor de tela, e nome, selo (`AutorDaConversa`) e hora (`<time>`) como enfeite; o dia em `DiaDaConversa`; só o balão que chegou com a conversa aberta entra com o fade, e o anúncio dele é do app, numa região `role="status"` que já existe (ACES-05), porque só o app sabe que a mensagem é de outra pessoa. O corpo em `TextoComLinks`: o `http(s)` vira link em nova aba, tinta com sublinhado (MARCA-02), e o resto segue texto. A cor da pessoa (COR-09) no monograma, como em todo lugar, e no nome do autor (`AutorDaConversa`, pela mesma chave); a `PilhaDePessoas` `decorativa` quando a frase ao lado já diz os nomes | o corpo como HTML cru, balão com tinta de voz (o erro de envio é texto abaixo do campo), balão na cor da pessoa, rabicho desenhado, a conversa com a IA (essa é a coluna do Editor) |
-  | Prazo numa linha | `Prazo`: a data ou o intervalo em `t-medida` (o intervalo de um dia escreve o dia uma vez) e a legenda relativa embaixo (*em 12 dias*), ou ao lado (`emLinha`); só a data (`relativo={false}`) onde quem lê não deve ver a contagem; a voz só com o `tom` que quem chama declara (o limiar é do projeto); `forma="chip"` quando o prazo é o estado do objeto da linha; *Sem data* quando não há | data crua sem legenda, prazo que se pinta sozinho, uma célula de prazo diferente por tela |
-  | Intervalo de dois valores (de, até: datas, valores) | `IntervaloDeCampos`: o `fieldset` com a legenda da grandeza (e a unidade) e um campo por linha, com o rótulo visível à esquerda (*De*, *Até*); as pontas amarradas no seletor; o erro abaixo do campo do lado; cabe no popover | dois campos lado a lado com *e* no meio, `fieldset` sem `min-w-0`, `aria-label` no lugar do rótulo visível, intervalo montado à mão |
-  | Trocar um valor na própria célula | `EscolhaNaCelula`: a leitura no peso dela e o chevron de 14px sempre à vista; o menu (a escolha é a ação) ou o popover com o formulário (*Salvar* e Enter gravam, *Cancelar* fecha; o que impede salvar fica escrito no formulário, ligado ao *Salvar*); sem valor, a leitura vazia da peça com o chevron; gravando inerte com o valor novo na hora, a recusa desfaz e diz *Não mudou*; quem não pode trocar vê só a leitura | `Select` com contorno na célula, controle que só aparece no hover, gatilho que esconde o valor, chevron sozinho na célula vazia, *Salvar* que fecha o que o formulário recusou |
-  | Coluna que rola | `RolagemDoPainel`, numa das densidades da LAY-06 | `ScrollArea`, `overflow-y-auto` com respiro à mão |
-  | A moldura da família de apps, em volta do casco | `CascoComBarra` pela cola `BarraDasIasNoNext` (`@wicomm/barra-das-ias`, no layout raiz; CASCO-05) | barra da família copiada no app, lista das IAs e bonecos em `public/`, a medida ou o texto ajustados à mão |
-  | O topo da tela dentro do casco | `PaginaDoApp` + `TopoDaPagina` (o único que escreve o `h1`; os valores que classificam o objeto no slot `valores`, CASCO-04) | `h1` e linha de ações à mão em cada tela, `Badge` no `estado` ou ao lado do título |
-  | A marca no casco e na Entrada | `Logotipo` | imagem ou texto da marca à mão |
-  | Conta e tema | `MenuDaConta`, `MenuDoTema` (no pé da barra lateral) | conta ou tema no cabeçalho, `Select` de tema |
-  | De quem é o menu, quando o gatilho só tem ícone | `TopoDoMenu`, primeiro filho do menu | repetir o que o gatilho já mostra; rótulo de menu em caixa alta |
-  | A IA trabalhando com a conversa fechada | o contorno que corre a borda do botão de IA (`ContornoDaIa`; anel inteiro parado com movimento reduzido) e um `role="status"` escondido que diz começo e fim | ponto ou play ao lado da escrita |
-  | Pares rótulo/valor | `Ficha`, `ParDaFicha` | tabela de duas colunas |
-  | Número contra teto | `Medidor` (o número em `t-medida` primeiro, a barra neutra depois; `tom` pinta só o número; sem teto, `—` e sem barra), `Medidas` | `Progress` para cota, porcentagem sozinha, barra pintada pela voz |
-  | Progresso de etapa | `Progress`, com o valor escrito (`3 de 8`) e o indicador no gradiente; `LinhaDeAndamento` para espera de uma linha só, sem etapas conhecidas | indicador girando sem texto, `Progress` sem valor escrito ou pintado pela voz |
-  | Escolha com mais de dois desfechos e estado no servidor | `DialogLongo` (com `icone`) com o fato num parágrafo e a consequência de cada saída numa lista curta acima do rodapé (`Consequencias`), cada item encabeçado pelo termo do botão; as saídas lado a lado no rodapé (`AcoesDoDialogo`), o terciário como link | `useConfirm` com alternativa |
-  | Troca de vista | `BarraDeModos` / `TrilhaDoSeletor` (`seletor-de-vista`; `abas` quando reparte o conjunto; o recorte que se sobrepõe é a linha abaixo) | botões `secondary`/`ghost` alternados, `Tabs`, `ToggleGroup` |
-  | Recortes contados da lista (situações que se sobrepõem) | `resumo` do `TopoDaPagina` (a peça monta a `BarraDeModos` em `modos`, com `numero` e `tom`, e o clicar de novo que desliga; ARQ-05) | cartão de indicador, número grande, gráfico, total, `BarraDeModos` com recortes solta no topo ou no corpo, chip clicável à mão |
-  | Escolha com imagem | `EscolhaVisual` | radio com imagem à mão |
-  | Marcar itens de uma lista, ou o sim/não de um formulário que se grava com *Salvar* | `Checkbox`; com o texto ao lado, `OpcaoDeMarcar`; na lista, a primeira coluna, com *Marcar todos* indeterminado no cabeçalho | caixa à mão, botão que alterna com ✓, `Select` sim/não |
-  | Escolher um valor de uma lista num formulário (vale com *Salvar*) | `Select` | `Command` (a escolha com busca ainda não tem regra) |
-  | Ajuda curta | `Ajuda` (tooltip) no controle; `AjudaNoTexto` no texto que explica | `title` nativo para coisa importante |
-  | Ajuda que não gera decisão | `DicaDeAjuda` (abre no foco e no toque) | texto escondido em hover, `HoverCard` |
-  | Motivo do desabilitado | `ComMotivo` | `title` nativo, botão que some (salvo o gesto recusado pelo estado, PESO-03) |
-  | Barra de topo do Editor | `BarraDoEditor`, `GrupoDaBarra`, `GrupoDaPessoa` | linha com `flex-wrap`, barra de duas linhas |
-  | Colunas do Editor | `ColunasDoEditor`, `ItemDaEstrutura`, `ItemDoTrilho` (a regra dos 60% medida pela peça) | larguras escritas na tela, estrutura e inspector abertos abaixo do piso |
-  | Primário com alternativas | `BotaoDividido` | dois botões soltos, menu sem o primário |
-  | Menu de ações | `Menu`, `ItemDoMenu`, `SubmenuDoMenu`, `AncoraDoMenu` | `Popover` com linhas à mão |
-  | Trocar de contexto num gesto (o tema, a versão) | `GrupoDeEscolhaDoMenu`: a escolha JÁ é a ação | `Select`, que só vale com *Salvar* |
-  | A tela inteira mente se a pessoa não souber (versão, escopo, prévia, conexão) | `Faixa`, uma por tela: uma linha por assunto, na ordem da MSG-06, cada uma com `tom` e a saída; no casco, entre o `TopoDaPagina` e a região que rola; no Editor, entre a `BarraDoEditor` e as colunas | faixas empilhadas, parágrafo vermelho solto, aviso com X, faixa dentro da região que rola ou sobre o canvas |
-  | Ícone de IA | `IconeDaIa`; em botão com cor, `IconeDaIa sobrePreenchido` (branco, sem disco) | ícone cru, disco atrás do ícone, `✦` escrito |
-  | Instrução numerada | `Passos` / `Passo`, com a falha dentro do passo | `ol` à mão |
-  | Detalhe sob demanda | `Popover`, numa das três larguras (`largura`: padrão, larga, a do conteúdo) | faixa permanente, `HoverCard`, largura à mão no conteúdo (`className="w-…"`), conteúdo mais largo que o popover (ele corta, sem rolagem lateral) |
-  | Coluna lateral sob demanda (consultar ao lado do trabalho) | `DialogLateral`; clicar fora não fecha, salvo com `fechaAoClicarFora` (o que abre a coluna, menu, outro diálogo e o rascunho digitado nela a seguram) | painel `fixed` à mão, `Sheet` (o trabalho que pede janela é `DialogLongo`), fechar ao clicar fora à mão |
-  | Conteúdo alto em janela | `DialogLongo`; tela cheia é `DialogLongo` com `tamanho="tela"` | imagem com teto de altura; camada `fixed inset-0` à mão |
-  | Confirmação | `useConfirm` (`confirm-dialog`); com `onConfirmar`, a ação roda com o diálogo aberto e a falha aparece nele | `window.confirm`, rodar a ação depois de fechar sem dizer a falha, segundo diálogo para o erro |
-  | Bloquear a tela até uma condição de fora | `DialogLongo` com `bloqueia` (exige o rodapé com a saída) | faixa, cartão no lugar do conteúdo |
-  | Rota sem o que mostrar (erro, não encontrado, sem permissão) | `TelaDeErro` (`error.tsx`, `not-found.tsx`), com a saída de quem chama | cartão tracejado |
-  | Uma região que falhou, com a tela de pé | `TelaDeErro escala="bloco"` dentro do bloco: sem título nem saída, *Tentar de novo* em `outline sm` | cartão tracejado (tracejada é ausência), a tela de erro de rota no meio da tela |
-  | Desfecho depois que o bloco sumiu | `useToast` | toast para erro de formulário |
-  | Carregando | `Skeleton` (lugar), na espera da vista aberta (`EsperaDaLista`, `EsperaDosGrupos`, `EsperaDoQuadro`, ARQ-01); `CarregandoPorCima` (troca de contexto: cobre a região que mente, nunca o casco) | indicador solto, véu `fixed inset-0` à mão, esqueleto de outra vista, degrau ou recuo de esqueleto à mão |
-- **Por quê.** Uma função com duas peças é a origem de toda deriva visual medida no produto de origem.
-- **Confere.** `crítica:consistência` · `guarda:componente-que-ninguem-monta` · `guarda:o-irreversivel-pede-confirmacao`.
+  | Surface of a subject | `Card` / `Painel` / `Bloco` | a hand-made `div` with a border |
+  | A subject that is a whole component (form, record) | `Bloco voz="peca"`: the title inside the surface, as the first child, in `t-peca`, with the `contagem` and the `acao` on its line; inside a dialog, `semSuperficie` (the dialog is already the surface). Inside the component, no hairline, not even on the table rows (`Table moldura="dentro"`); the subsections are `Dobra gatilho="titulo"` (with `nivel`, so they enter the screen's outline) | the name loose on the background with the record in a separate card, a hairline between fields or rows, a card inside the component |
+  | Grouping inside the component | `BlocoDeTinta` (tint step) | a second surface, a hairline |
+  | Block title | `Secao`, `TopoDoPainel` | `h3` with a hand-written class |
+  | Hiding informational content | `Dobra` (inside a component; the component's subsection is `gatilho="titulo"`; on a list row, the sentence itself opens it), `PainelDobravel` (the whole component) | hiding an available action |
+  | Subject of the window or the item, before reading | `MedalhaoDoIcone` (`md` in the header, `sm` on the item; neutral by default, `tom` when the screen states an error or refusal — absence is neutral, COR-10) | a hand-made disc with an icon |
+  | State in one word | `ChipDeEstado` (declares `tom`) | a colored `span` |
+  | State that opens the detail | `ChipQueAbre` | a hand-made `button` around the chip |
+  | Labeled value (a value that classifies, not a state) | `Badge`: neutral by default; `variant="marca"` explicit, in the neutral tint with ink text and the brand hairline (CTRL-05) | a chip for a value, `Badge` with `tom`, `ChipDeEstado` for a value, a brand `Badge` in a pink tint |
+  | Minimal voice marker | `Estado` (`ponto`, `play`; `selo` — the circle in the voice's tint with each voice's glyph, distinguishable without color, in four sizes) | a hand-made circle |
+  | An object's journey (on the Desk) | `TrilhoDoPercurso`: the stages in order, only the current one with `Estado` and `tom`, the done ones with the done icon, the upcoming ones with no dot; the stage color, when the project declares it, goes in as `PontoDaEtapa` inside the station | `Estado` with `tom` on every stage, a hand-made stage color, `Passos` or `Progress` for the journey |
+  | A region with no items | `Vazio`, declaring the cause (`nada-ainda`, `filtro`, `nao-se-aplica`, `nao-informado`) and the exit when there is one | ✓ over nothing, a voice card, loose text |
+  | List of objects | `Table`, which declares the `densidade`: the row grows with the content and keeps the DESIGN air (SUP-03); the guide hairline between rows and the header rule line belong to the component; a 40px `t-coluna` header, sticky, no background; the whole row opens through `LinkDaLinha`; hover has the shape of focus and erases the hairline; a column that disappears on mobile is `esconderNoCelular`; it lives on a surface (`Painel`, `Card`) | a line written by the screen (`divide-y`, `border-b` on the row), an edge-to-edge hairline, zebra striping, a header background, a border around the table, a fixed height on a cell that squeezes the second line, a hand-made `div` grid |
+  | Row group in a list (stage, week, subject) | `LinhaDoGrupo`: the `<tbody>` itself, with the group row in `th scope="rowgroup"` on the tint step with the grouping radius, the gap before the group (large only after an open group, short between closed ones) and the short air after the top, which only exists with the group open (SUP-03), the name one step above the body (TIPO-02), the rows indented up to the group name (and, when any group in the table has an identity, past the dot: every group reserves its place), with their hairline starting at the indent and none between the top and the first row nor after the last, 8px (12 at site) from the header rule line to the first group, the count in `t-medida` — the fraction (*7 de 10*) or the quantity with the unit (*3 entregas*), the latter without a track —, the compact brand track or the optional `Medidor compacto` pushed to the end, in a fixed place (the bars of a column start at the same x), and the cells aligned to the columns, emptying on mobile when the column disappears (`esconderNoCelular`, the same prop as `TableHead` and `TableCell`); when narrow, the name stays and the end gives way; an empty group stays inert without opacity and states the cause (`semLinhas`), with or without a count; the group row doesn't light up on hover | a group row made by hand on each screen, a `tr` with a background and a hand-written `colSpan`, a hairline between groups, opacity on the empty group, a bar that starts right after the name, a hidden-column class copied by hand, zebra striping, hand-written indent on the rows, a lit row with the same silhouette as the step, a fake fraction (*0 de 0*) to say the group is empty |
+  | List grouped by period (week, month) | `Table` with one `LinhaDoGrupo` per period, in time order: the group name is the period written out (the current one may carry the relative name first: *Esta semana · 2 a 8 de nov*), the count is the quantity with the unit (*3 entregas*); a period with no items stays in place, as an empty group stating the cause (*Nenhuma entrega*); consecutive empty periods become a single group, with the range in the name (*7 de dez a 10 de jan*) and the extent in the cause (*Nenhuma entrega em 5 semanas*); the current period never merges and starts open; the placeholder is `EsperaDosGrupos` | an empty period that disappears, one step per consecutive empty period, a fraction instead of the quantity, the date repeated on each row instead of the group, a period header written by hand |
+  | Task board (stage columns with cards that move) | `Quadro`, `ColunaDoQuadro` (with `CabecalhoDaColuna`, `ContagemDaColuna` and `PilhaDaColuna`), `FitaDaColuna`, `CartaoDoQuadro` with its two zones, the request (`PedidoDoCartao`: `CabecaDoCartao`, `TituloDoCartao`, `MiniaturaDoCartao`, `IdentidadeDoCartao`) and the life (`VidaDoCartao`, the tray, with `InformativoDoCartao`), `VagaDoCartao`, `EsperaDoQuadro`: the column lives on the floor (no surface) and the card is the component (`superficie`, `rounded-cartao`); the tray at the foot of the card always appears, gray at rest and tinted by the voice only when the item asks for something; the drop target in the brand tint with the dashed line; the empty column collapses into the strip; the sizes from the `quadro` frontmatter; dragging belongs to the app | `Painel` as a column, `BlocoDeTinta` as a card, a colored background on the whole card, a `div` with `role="button"` as a card, an empty column with a tall `Vazio` |
+  | An item's priority | `Prioridade`: the neutral badge with the bars glyph and the word, the glyph and the word in the level's declared color (COR-09); only the urgent one speaks, in the `espera` voice; the normal level isn't shown; with `onAbrir`, the badge applies the segment by level, with the `ChipQueAbre` gesture (the link underline, the focus ring, the 24px target) and the visible word as the name; `ativo` marks the segment that is on (`aria-pressed`, the solid and thicker underline, no outline) and a click on the active one turns it off (`onDesligar`); in a count, the caller writes the number and the word (*3 altas*), and zero is `zerada`: the level's shape, with no color and no gesture | a badge tint per level, a colored hairline, a level color outside `Prioridade`, priority in running text, a hand-made `button` around `Prioridade`, `nivel={0}` for the zero count, an `aria-label` that says something other than the word, `onAbrir` inside the row or card that already opens the item |
+  | The person on a row | `Pessoa`: the 20px `Monograma` in the person's color from the id (COR-09) and the name in the text ink, the role in the caption; absence in the dashed circle with the caller's sentence; an id with no name is *Pessoa sem nome*; several people, `PilhaDePessoas` (up to 3 monograms and *+N*; with one more than the limit, the person in place of the *+1*; the full sentence in the tooltip and in the accessible name) | the person color from the name or passed by hand, the name in the person color outside the conversation, the person color on the row background (COR-09), the raw id instead of the name, a stack without the full sentence |
+  | Conversation between people (comments, messages on an item) | `Conversa` (labeled by the caller) with `BalaoDaConversa`: mine on the right in the brand tint, the other's on the left in `muted`, `rounded-xl` and, on the first of the group, the speaker's corner less rounded; the full sentence (who, from where, when) hidden for the screen reader, and name, seal (`AutorDaConversa`) and time (`<time>`) as decoration; the day in `DiaDaConversa`; only a bubble that arrived with the conversation open comes in with the fade, and its announcement belongs to the app, in a `role="status"` region that already exists (ACES-05), because only the app knows the message is from another person. The body in `TextoComLinks`: `http(s)` becomes a link in a new tab, ink with an underline (MARCA-02), and the rest stays text. The person color (COR-09) on the monogram, as everywhere, and on the author's name (`AutorDaConversa`, by the same key); `PilhaDePessoas` `decorativa` when the sentence next to it already says the names | the body as raw HTML, a bubble with a voice tint (the sending error is text below the field), a bubble in the person color, a drawn tail, the conversation with the AI (that is the Editor's column) |
+  | Deadline on a row | `Prazo`: the date or the range in `t-medida` (a one-day range writes the day once) and the relative caption below (*em 12 dias*), or beside it (`emLinha`); only the date (`relativo={false}`) where the reader shouldn't see the countdown; the voice only with the `tom` the caller declares (the threshold is the project's); `forma="chip"` when the deadline is the state of the row's object; *Sem data* when there is none | a raw date without a caption, a deadline that paints itself, a different deadline cell per screen |
+  | Range of two values (from, to: dates, amounts) | `IntervaloDeCampos`: the `fieldset` with the legend of the quantity (and the unit) and one field per line, with the visible label on the left (*De*, *Até*); the ends tied together in the picker; the error below the field on that side; fits in the popover | two fields side by side with *e* in between, a `fieldset` without `min-w-0`, `aria-label` instead of the visible label, a hand-built range |
+  | Changing a value in the cell itself | `EscolhaNaCelula`: the reading at its own weight and the 14px chevron always in view; the menu (the choice is the action) or the popover with the form (*Salvar* and Enter save, *Cancelar* closes; what prevents saving is written in the form, tied to *Salvar*); with no value, the component's empty reading with the chevron; while saving, inert with the new value at once, a refusal undoes and says *Não mudou*; whoever can't change it sees only the reading | a `Select` with an outline in the cell, a control that only appears on hover, a trigger that hides the value, a chevron alone in the empty cell, a *Salvar* that closes what the form refused |
+  | A scrolling column | `RolagemDoPainel`, in one of the LAY-06 densities | `ScrollArea`, `overflow-y-auto` with hand-written padding |
+  | The app-family frame, around the shell | `CascoComBarra` through the `BarraDasIasNoNext` glue (`@wicomm/barra-das-ias`, in the root layout; CASCO-05) | the family bar copied into the app, the list of AIs and the figures in `public/`, the size or the text adjusted by hand |
+  | The screen's top inside the shell | `PaginaDoApp` + `TopoDaPagina` (the only one that writes the `h1`; the values that classify the object in the `valores` slot, CASCO-04) | a hand-written `h1` and action row on each screen, a `Badge` in `estado` or next to the title |
+  | The brand in the shell and on Entry | `Logotipo` | a hand-placed brand image or text |
+  | Account and theme | `MenuDaConta`, `MenuDoTema` (at the foot of the sidebar) | account or theme in the header, a theme `Select` |
+  | Whose menu it is, when the trigger only has an icon | `TopoDoMenu`, first child of the menu | repeating what the trigger already shows; an uppercase menu label |
+  | The AI working with the conversation closed | the contour that runs along the edge of the AI button (`ContornoDaIa`; a full ring standing still with reduced motion) and a hidden `role="status"` that says start and end | a dot or play next to the writing |
+  | Label/value pairs | `Ficha`, `ParDaFicha` | a two-column table |
+  | A number against a ceiling | `Medidor` (the number in `t-medida` first, the neutral bar after; `tom` paints only the number; without a ceiling, `—` and no bar), `Medidas` | `Progress` for a quota, a percentage on its own, a bar painted by the voice |
+  | Stage progress | `Progress`, with the value written out (`3 de 8`) and the indicator in the gradient; `LinhaDeAndamento` for a one-line wait, with no known stages | a spinning indicator without text, `Progress` without a written value or painted by the voice |
+  | A choice with more than two outcomes and state on the server | `DialogLongo` (with `icone`) with the fact in a paragraph and each exit's consequence in a short list above the footer (`Consequencias`), each item headed by the button's term; the exits side by side in the footer (`AcoesDoDialogo`), the tertiary as a link | `useConfirm` with an alternative |
+  | Switching views | `BarraDeModos` / `TrilhaDoSeletor` (`seletor-de-vista`; `abas` when it partitions the set; the overlapping segment is the row below) | alternating `secondary`/`ghost` buttons, `Tabs`, `ToggleGroup` |
+  | The list's counted segments (overlapping situations) | `resumo` of `TopoDaPagina` (the component builds `BarraDeModos` in `modos`, with `numero` and `tom`, and the click-again that turns it off; ARQ-05) | an indicator card, a big number, a chart, a total, a `BarraDeModos` with segments loose on the top or in the body, a hand-made clickable chip |
+  | A choice with an image | `EscolhaVisual` | a hand-made radio with an image |
+  | Checking items in a list, or the yes/no of a form saved with *Salvar* | `Checkbox`; with text next to it, `OpcaoDeMarcar`; in the list, the first column, with an indeterminate *Marcar todos* in the header | a hand-made box, a button that toggles with ✓, a yes/no `Select` |
+  | Choosing a value from a list in a form (applies on *Salvar*) | `Select` | `Command` (choice with search has no rule yet) |
+  | Short help | `Ajuda` (tooltip) on the control; `AjudaNoTexto` in the text that explains | native `title` for something important |
+  | Help that doesn't drive a decision | `DicaDeAjuda` (opens on focus and on tap) | text hidden on hover, `HoverCard` |
+  | Reason for the disabled state | `ComMotivo` | native `title`, a button that disappears (except the gesture refused by the state, PESO-03) |
+  | Editor top bar | `BarraDoEditor`, `GrupoDaBarra`, `GrupoDaPessoa` | a row with `flex-wrap`, a two-line bar |
+  | Editor columns | `ColunasDoEditor`, `ItemDaEstrutura`, `ItemDoTrilho` (the 60% rule measured by the component) | widths written on the screen, structure and inspector open below the floor |
+  | Primary with alternatives | `BotaoDividido` | two loose buttons, a menu without the primary |
+  | Action menu | `Menu`, `ItemDoMenu`, `SubmenuDoMenu`, `AncoraDoMenu` | a `Popover` with hand-made rows |
+  | Switching context in one gesture (the theme, the version) | `GrupoDeEscolhaDoMenu`: the choice IS the action | `Select`, which only applies with *Salvar* |
+  | The whole screen lies if the person doesn't know (version, scope, preview, connection) | `Faixa`, one per screen: one line per subject, in the MSG-06 order, each with `tom` and the exit; in the shell, between `TopoDaPagina` and the scrolling region; in the Editor, between `BarraDoEditor` and the columns | stacked bands, a loose red paragraph, a notice with an X, a band inside the scrolling region or over the canvas |
+  | AI icon | `IconeDaIa`; on a colored button, `IconeDaIa sobrePreenchido` (white, no disc) | a raw icon, a disc behind the icon, a typed `✦` |
+  | Numbered instructions | `Passos` / `Passo`, with the failure inside the step | a hand-made `ol` |
+  | Detail on demand | `Popover`, in one of three widths (`largura`: default, wide, content width) | a permanent band, `HoverCard`, a hand-set width on the content (`className="w-…"`), content wider than the popover (it clips, with no sideways scroll) |
+  | Side column on demand (look something up next to the work) | `DialogLateral`; clicking outside doesn't close it, except with `fechaAoClicarFora` (whatever opens the column, a menu, another dialog and a draft typed in it hold it open) | a hand-made `fixed` panel, `Sheet` (work that needs a window is `DialogLongo`), hand-made close-on-click-outside |
+  | Tall content in a window | `DialogLongo`; full screen is `DialogLongo` with `tamanho="tela"` | an image with a height cap; a hand-made `fixed inset-0` layer |
+  | Confirmation | `useConfirm` (`confirm-dialog`); with `onConfirmar`, the action runs with the dialog open and the failure shows in it | `window.confirm`, running the action after closing without stating the failure, a second dialog for the error |
+  | Blocking the screen until an outside condition | `DialogLongo` with `bloqueia` (requires the footer with the exit) | a band, a card in place of the content |
+  | A route with nothing to show (error, not found, no permission) | `TelaDeErro` (`error.tsx`, `not-found.tsx`), with the caller's exit | a dashed card |
+  | A region that failed, with the screen still standing | `TelaDeErro escala="bloco"` inside the block: no title or exit, *Tentar de novo* in `outline sm` | a dashed card (dashed means absence), the route error screen in the middle of the screen |
+  | Outcome after the block is gone | `useToast` | a toast for a form error |
+  | Loading | `Skeleton` (place), in the open view's placeholder (`EsperaDaLista`, `EsperaDosGrupos`, `EsperaDoQuadro`, ARQ-01); `CarregandoPorCima` (context switch: covers the region that lies, never the shell) | a loose indicator, a hand-made `fixed inset-0` veil, a skeleton of another view, a hand-made skeleton step or indent |
+- **Why.** One function with two components is the origin of all the visual drift measured in the source product.
+- **Check.** `critique:consistency` · `guard:componente-que-ninguem-monta` · `guard:o-irreversivel-pede-confirmacao`.
 
-### PECA-02 · De onde a peça nova parte
-- **Regra.** Peça nova parte do componente equivalente do **shadcn oficial** quando existe (menu ← `DropdownMenu`, botão dividido ← `ButtonGroup`, faixa ← `Alert`, colunas ← `Resizable`; as colunas do Editor são a exceção: `ColunasDoEditor` mede a regra da ARQ-03 e não se redimensiona à mão até um projeto pedir), adaptada aos tokens e à escala da DESIGN e à forma do kit (nome em português, `tom`, motivo no desabilitado). Entra pelo **registro do sistema**; o projeto a instala com `shadcn add @wicomm/<peça>` (o prefixo é o do tema). As peças que o kit já tem não são trocadas pelas do catálogo oficial: já são shadcn por baixo e estão ajustadas à escala. Catálogo de terceiros serve só de referência visual: não se copia nem se instala. O crítico julga a peça antes de ela chegar a uma tela.
-- **Por quê.** O shadcn já resolveu acessibilidade e comportamento; o que é do sistema é a forma. Peça de catálogo de terceiros traz outra marca, outra fonte e padrão de landing page.
-- **Confere.** Revisão de arquitetura · `crítica:consistência`.
+### PECA-02 · Where a new component starts from
+- **Rule.** A new component starts from the equivalent **official shadcn** component when there is one (menu ← `DropdownMenu`, split button ← `ButtonGroup`, band ← `Alert`, columns ← `Resizable`; the Editor columns are the exception: `ColunasDoEditor` measures the ARQ-03 rule and isn't resized by hand until a project asks for it), adapted to the DESIGN tokens and scale and to the kit's shape (Portuguese name, `tom`, reason on the disabled state). It enters through the **system registry**; the project installs it with `shadcn add @wicomm/<component>` (the prefix is the theme's). The components the kit already has are not swapped for the official catalog's: they are already shadcn underneath and tuned to the scale. Third-party catalogs serve only as a visual reference: they are neither copied nor installed. The critic judges the component before it reaches a screen.
+- **Why.** shadcn has already solved accessibility and behavior; what belongs to the system is the shape. A component from a third-party catalog brings another brand, another font and landing-page patterns.
+- **Check.** Architecture review · `critique:consistency`.
 
-### PECA-03 · O gráfico desenha a forma que o dado tem
-- **Regra.** O gráfico entra só quando responde uma pergunta que o número escrito não responde (comparar muitas partes de um todo, ver uma tendência) e quando o dado tem a forma que o desenho afirma. Contagens que se sobrepõem não viram pizza nem barra empilhada: as partes não somam o todo. Tendência só se desenha com o histórico gravado; a série não se reconstrói para trás a partir do estado de hoje. Número contra teto é o `Medidor`. O kit ainda não tem peça de gráfico: o primeiro entra pelo registro (PECA-02), julgado por esta regra.
-- **Por quê.** A pizza de partes sobrepostas passa de 100% ou esconde a sobreposição, e a curva reconstruída inventa o passado. Os dois desenhos parecem dado e não são.
-- **Confere.** Revisão de arquitetura · `crítica:aderência`.
-
----
-
-<a id="peso"></a>
-## 6. Peso e hierarquia
-
-### PESO-01 · Um primário por tela, e por bloco
-- **Regra.** Um primário por tela e um por bloco. A ação que fecha o trabalho de outra região (a conversa) tem o primário dela **dentro** dela, não na barra.
-- **Por quê.** Dois primários dividem o olho e nenhum vence.
-- **Confere.** `crítica:ação primária`.
-
-### PESO-02 · O peso cresce com a gravidade
-- **Regra.** Preenchido conclui; `secondary`/`outline` acompanha; `ghost` não grava; destrutivo é contorno (DESIGN, MARCA-05). O destrutivo não fica ao lado do primário na mesma linha: vai ao menu do objeto de que fala e pede confirmação. O gesto que só **abre** a confirmação destrutiva pode ser `ghost`; quem grava é o botão da confirmação.
-- **Por quê.** Destrutivo ao lado do primário disputa o olho e o clique.
-- **Confere.** `guarda:o-irreversivel-pede-confirmacao` · `crítica:ação primária`.
-
-### PESO-03 · Gesto recusado não é desenhado; bloqueado à vista é linha com motivo
-- **Regra.** O gesto que o servidor **recusa pelo estado do objeto** não é desenhado — nem apagado, nem como linha com o motivo: aparece só o que a função que decide o gesto libera. Fora disso, o gesto bloqueado que fica à vista é **linha com o motivo** (`ComMotivo`), nunca botão grande desabilitado.
-- **Por quê.** Oito gestos com sete recusados eram sete controles mortos empurrando para baixo o que funciona; a lista de motivos que veio no lugar o dono do produto recusou ("só aparecer os botões do que dá pra fazer"). Os documentos de origem disseram o contrário por semanas e induziram uma revisão ao erro.
-- **Confere.** `crítica:clareza da ação`.
-
-### PESO-04 · Largura é peso
-- **Regra.** Coluna que não é a tarefa da tela não passa de **25%** da largura em 1280px.
-- **Por quê.** A largura diz ao olho o que importa antes de qualquer leitura.
-- **Confere.** `crítica:hierarquia`.
-
-### PESO-05 · Gesto que não grava não disputa o gesto que grava
-- **Regra.** Em superfície de **conferência**, a imagem abre inteira — sem teto de altura, sem pan, sem zoom — e quem rola é a página (dentro do casco, a região do arquétipo — LAY-01). Arrastar fica só na **edição**, onde grava valor. Onde a tela empilha outros assuntos, a conferência pode morar numa janela (`DialogLongo`) aberta pela miniatura.
-- **Por quê.** Com os dois gestos no mesmo pixel, quem é expulso para outra superfície é o que grava; e teto de altura deixou ~91% de uma imagem alcançável só arrastando.
-- **Confere.** `crítica:clareza da ação` · guarda por projeto quando houver componente de conferência.
+### PECA-03 · The chart draws the shape the data has
+- **Rule.** A chart goes in only when it answers a question the written number doesn't (comparing many parts of a whole, seeing a trend) and when the data has the shape the drawing asserts. Overlapping counts don't become a pie or a stacked bar: the parts don't add up to the whole. A trend is only drawn from recorded history; the series isn't rebuilt backwards from today's state. A number against a ceiling is the `Medidor`. The kit has no chart component yet: the first one goes in through the registry (PECA-02), judged by this rule.
+- **Why.** A pie of overlapping parts goes over 100% or hides the overlap, and a rebuilt curve invents the past. Both drawings look like data and aren't.
+- **Check.** Architecture review · `critique:adherence`.
 
 ---
 
-<a id="estados"></a>
-## 7. Os estados que toda região declara
+<a id="weight"></a>
+## 6. Weight and hierarchy
 
-### EST-01 · Sete estados por região
-- **Regra.** A revisão de arquitetura diz o que **cada região** mostra em cada um: **carregando · vazio · andando · erro · recusa · sucesso · sem permissão**.
-- **Por quê.** O estado não desenhado é o que aparece em produção como tela em branco ou spinner eterno.
-- **Confere.** Revisão de arquitetura (seção de estados) · `crítica:aderência` · `guarda:a-espera-nao-e-texto-solto` (a espera de imagem tem caixa, não texto solto).
+### PESO-01 · One primary per screen, and per block
+- **Rule.** One primary per screen and one per block. The action that closes the work of another region (the conversation) has its primary **inside** that region, not on the bar.
+- **Why.** Two primaries split the eye and neither wins.
+- **Check.** `critique:primary action`.
 
-### EST-02 · Vazio diz a causa
-- **Regra.** Célula ou região vazia diz **por quê**: *não se aplica*, *não informado*, *não carregou* são três coisas com donos diferentes. Conjunto vazio nunca vira ✓.
-- **Por quê.** Um ✓ sobre nada afirma uma conferência que não aconteceu.
-- **Confere.** `crítica:aderência`.
+### PESO-02 · Weight grows with severity
+- **Rule.** Filled completes; `secondary`/`outline` accompanies; `ghost` doesn't save; destructive is an outline (DESIGN, MARCA-05). The destructive doesn't sit next to the primary on the same row: it goes to the menu of the object it talks about and asks for confirmation. The gesture that only **opens** the destructive confirmation may be `ghost`; what saves is the confirmation's button.
+- **Why.** A destructive next to the primary competes for the eye and the click.
+- **Check.** `guard:o-irreversivel-pede-confirmacao` · `critique:primary action`.
 
-### EST-03 · Ação assíncrona tem estado visível
-- **Regra.** Todo botão que dispara trabalho mostra: (1) que disparou — vira "rodando", sem clique duplo; (2) sobre **o quê** — os itens marcados na própria lista; (3) o desfecho **sempre**, inclusive "nada mudou" e a falha real; (4) a rodada sobrevive ao F5 (estado no servidor, não em variável de módulo), e rodada cujo processo morreu vira desfecho, não espera eterna.
-- **Por quê.** Silêncio depois do clique é lido como "não funcionou", e a pessoa clica de novo.
-- **Confere.** `crítica:aderência` · guarda por projeto (quem dispara observa).
+### PESO-03 · A refused gesture isn't drawn; a blocked one in view is a row with a reason
+- **Rule.** A gesture the server **refuses because of the object's state** isn't drawn — not greyed out, not as a row with the reason: only what the function that decides the gesture allows appears. Outside that, a blocked gesture that stays in view is a **row with the reason** (`ComMotivo`), never a large disabled button.
+- **Why.** Eight gestures with seven refused were seven dead controls pushing down what works; the list of reasons that came in their place was rejected by the product owner ("only show the buttons for what can be done"). The source documents said the opposite for weeks and led a review into error.
+- **Check.** `critique:action clarity`.
 
-### EST-04 · Todos os contadores, e o zero é número
-- **Regra.** Uma fileira de contadores mostra **todos** os da fonte, inclusive os zerados. O zero é sempre o número `0`: quando ele não informa nada, sai em `neutro` e o **rótulo** muda para a frase que diz o que o zero quer dizer. O não contado é `‒` (o travessão numérico, da largura de um algarismo), também em `neutro`. O tom é do número que pede ação. **A exceção é o número da aba:** o contador que vive no rótulo de uma aba (ou da porta que abre uma gaveta) some no zero e na aba aberta; a fileira de contadores continua com todos.
-- **Por quê.** Mostrar só os diferentes de zero faz a linha mentir por omissão. Na aba é outra coisa: o número ali só chama a pessoa a abrir; o `0` ao lado de cada aba vazia é ruído repetido, e o da aba aberta repete a contagem que o conteúdo já mostra logo abaixo.
-- **Confere.** `crítica:aderência`.
+### PESO-04 · Width is weight
+- **Rule.** A column that isn't the screen's task takes no more than **25%** of the width at 1280px.
+- **Why.** Width tells the eye what matters before any reading.
+- **Check.** `critique:hierarchy`.
 
-### EST-05 · Nenhuma porcentagem única para números com donos diferentes
-- **Regra.** Números que pertencem a pessoas ou causas diferentes não se resumem numa porcentagem só; cada um aparece com o seu dono.
-- **Por quê.** A porcentagem única esconde de quem é a próxima ação.
-- **Confere.** `crítica:hierarquia`.
-
-### EST-06 · A vista que deixa itens de fora diz quantos
-- **Regra.** Quando a vista escolhida não consegue desenhar parte do conjunto que os filtros e o recorte mostram (o calendário, os itens sem data; o mapa, os sem endereço), a tela diz **quantos ficaram de fora** numa linha da `Faixa` (assunto `escopo`, `neutro`, MSG-01), com a saída para a vista que mostra todos **sem desfazer o recorte nem os filtros** (MSG-06). Com zero de fora, a linha não existe. A paginação, que já diz a parte, não conta.
-- **Por quê.** A vista que omite em silêncio mente como o contador que some no zero (EST-04): o topo diz 7, o calendário mostra 4, e a pessoa conclui que os outros 3 não existem. Na vista que mostra todos, o vazio dos sem data diz a causa (EST-02).
-- **Confere.** `crítica:aderência`.
+### PESO-05 · A gesture that doesn't save doesn't compete with one that does
+- **Rule.** On a **review** surface, the image opens whole — no height cap, no pan, no zoom — and what scrolls is the page (inside the shell, the archetype region — LAY-01). Dragging stays only in **editing**, where it saves a value. Where the screen stacks other subjects, the review may live in a window (`DialogLongo`) opened from the thumbnail.
+- **Why.** With both gestures on the same pixel, the one pushed out to another surface is the one that saves; and a height cap left ~91% of an image reachable only by dragging.
+- **Check.** `critique:action clarity` · a per-project guard when there is a review component.
 
 ---
 
-<a id="movimento"></a>
-## 8. O que se move
+<a id="states"></a>
+## 7. The states every region declares
 
-### MOVA-01 · O que entra se move, e onde
-- **Regra.** Coluna lateral desliza com `duration-painel`; popover e menu abrem com `duration-menu-abre ease-abre`; dobra com `duration-dobra-abre`; diálogo com `duration-modal-abre`. Mudança de estado só troca a cor. O canvas não anima ao trocar de item: rola até ele. Tudo com o escape de movimento reduzido (DESIGN, MOV-02).
-- **Por quê.** Cada região tem um movimento só, e a pessoa aprende o que cada movimento quer dizer.
-- **Confere.** `guarda:o-movimento-tem-escape` · `crítica:ruído`.
+### EST-01 · Seven states per region
+- **Rule.** The architecture review says what **each region** shows in each of: **loading · empty · running · error · refusal · success · no permission**.
+- **Why.** The state that isn't designed is the one that shows up in production as a blank screen or an endless spinner.
+- **Check.** Architecture review (states section) · `critique:adherence` · `guard:a-espera-nao-e-texto-solto` (an image placeholder has a box, not loose text).
+
+### EST-02 · Empty states the cause
+- **Rule.** An empty cell or region says **why**: *não se aplica* (not applicable), *não informado* (not provided), *não carregou* (didn't load) are three things with different owners. An empty set never becomes a ✓.
+- **Why.** A ✓ over nothing asserts a check that never happened.
+- **Check.** `critique:adherence`.
+
+### EST-03 · An async action has a visible state
+- **Rule.** Every button that triggers work shows: (1) that it fired — it becomes "running", no double click; (2) on **what** — the items marked in the list itself; (3) the outcome, **always**, including "nothing changed" and the real failure; (4) the run survives F5 (state on the server, not in a module variable), and a run whose process died becomes an outcome, not an endless wait.
+- **Why.** Silence after the click reads as "it didn't work", and the person clicks again.
+- **Check.** `critique:adherence` · a per-project guard (whoever triggers observes).
+
+### EST-04 · All the counters, and zero is a number
+- **Rule.** A row of counters shows **all** of the source's counters, including the zeroed ones. Zero is always the number `0`: when it tells nothing, it goes out in `neutro` and the **label** changes to the phrase that says what zero means. What wasn't counted is `‒` (the figure dash, the width of a digit), also in `neutro`. The tone belongs to the number that asks for action. **The exception is the tab number:** a counter that lives in a tab's label (or in the door that opens a drawer) disappears at zero and on the open tab; the row of counters keeps all of them.
+- **Why.** Showing only the non-zero ones makes the row lie by omission. A tab is different: the number there only invites the person to open it; a `0` next to each empty tab is repeated noise, and the open tab's number repeats the count the content already shows right below.
+- **Check.** `critique:adherence`.
+
+### EST-05 · No single percentage for numbers with different owners
+- **Rule.** Numbers that belong to different people or causes aren't summed up into a single percentage; each appears with its owner.
+- **Why.** A single percentage hides whose turn the next action is.
+- **Check.** `critique:hierarchy`.
+
+### EST-06 · A view that leaves items out says how many
+- **Rule.** When the chosen view can't draw part of the set that the filters and the segment show (the calendar, the items without a date; the map, those without an address), the screen says **how many were left out** in a line of the `Faixa` (subject `escopo`, `neutro`, MSG-01), with the exit to the view that shows them all **without undoing the segment or the filters** (MSG-06). With zero left out, the line doesn't exist. Pagination, which already says it's a part, doesn't count.
+- **Why.** A view that silently omits lies like the counter that disappears at zero (EST-04): the top says 7, the calendar shows 4, and the person concludes the other 3 don't exist. In the view that shows them all, the empty state of the undated ones states the cause (EST-02).
+- **Check.** `critique:adherence`.
 
 ---
 
-## Índice das regras
+<a id="motion"></a>
+## 8. What moves
 
-| Código | Regra | Confere |
+### MOVA-01 · What enters moves, and where
+- **Rule.** A side column slides with `duration-painel`; popover and menu open with `duration-menu-abre ease-abre`; a fold with `duration-dobra-abre`; a dialog with `duration-modal-abre`. A state change only swaps the color. The canvas doesn't animate when switching items: it scrolls to it. All with the reduced-motion escape (DESIGN, MOV-02).
+- **Why.** Each region has a single motion, and the person learns what each motion means.
+- **Check.** `guard:o-movimento-tem-escape` · `critique:noise`.
+
+---
+
+## Rule index
+
+| Code | Rule | Check |
 |---|---|---|
-| PRIN-01 | Uma tela, uma tarefa | crítica |
-| PRIN-02 | O canvas é sagrado | crítica |
-| PRIN-03 | Avançado não é ausente | crítica |
-| PRIN-04 | Dado sem ação é ruído | crítica, revisão |
-| PRIN-05 | Componente antes de layout | guarda, crítica |
-| PRIN-06 | Token ou não existe | guarda |
-| CASCO-01 | Regiões do casco | registro, guarda, crítica |
-| CASCO-02 | Um menu só, o do kit | guarda |
-| CASCO-03 | Tela de detalhe tem trilha | guarda |
-| CASCO-04 | Estado no título, valor embaixo | registro, crítica |
-| CASCO-05 | A barra da família de apps vem do registro | registro, crítica |
-| CASCO-06 | A conta e o *Sair* num lugar só | registro, crítica |
-| ARQ-01 | Cinco arquétipos | revisão, auditoria, crítica |
-| ARQ-02 | Análise é Lista com medidores | crítica |
-| ARQ-03 | O Editor, região por região | registro, crítica |
-| ARQ-04 | Linha que se reordena | crítica |
-| ARQ-05 | Recortes contados no topo da Lista | registro, crítica |
-| MSG-01 | A matriz das mensagens | crítica |
-| MSG-02 | No máximo uma faixa | crítica |
-| MSG-03 | O técnico não chega a quem usa | crítica |
-| MSG-04 | Erro no bloco que disparou | guarda |
-| MSG-05 | Texto de interface não cita documento | guarda |
-| MSG-06 | A mensagem traz a saída | crítica |
-| MSG-07 | O botão diz o que acontece | crítica, skill |
-| MSG-08 | A confirmação pergunta a ação | crítica, skill |
-| MSG-09 | O erro diz o que fazer agora | crítica, skill |
-| MSG-10 | *Tirar* o não gravado, *Remover* o que confirma | guarda, crítica, skill |
-| PECA-01 | A peça de cada função | crítica, guarda |
-| PECA-02 | De onde a peça nova parte | revisão, crítica |
-| PECA-03 | O gráfico tem a forma do dado | revisão, crítica |
-| PESO-01 | Um primário | crítica |
-| PESO-02 | O peso cresce com a gravidade | guarda, crítica |
-| PESO-03 | Recusado não aparece; bloqueado é linha | crítica |
-| PESO-04 | Largura é peso | crítica |
-| PESO-05 | Gesto que não grava não disputa | crítica |
-| EST-01 | Sete estados por região | revisão, crítica, guarda |
-| EST-02 | Vazio diz a causa | crítica |
-| EST-03 | Ação assíncrona visível | crítica, guarda |
-| EST-04 | Todos os contadores, zero é número (a aba, não) | crítica |
-| EST-05 | Sem porcentagem única | crítica |
-| EST-06 | A vista diz quantos deixou de fora | crítica |
-| MOVA-01 | O que entra se move | guarda, crítica |
+| PRIN-01 | One screen, one task | critique |
+| PRIN-02 | The canvas is sacred | critique |
+| PRIN-03 | Advanced doesn't mean absent | critique |
+| PRIN-04 | Data without an action is noise | critique, review |
+| PRIN-05 | Component before layout | guard, critique |
+| PRIN-06 | A token or it doesn't exist | guard |
+| CASCO-01 | Shell regions | registry, guard, critique |
+| CASCO-02 | A single menu, the kit's | guard |
+| CASCO-03 | A detail screen has a breadcrumb | guard |
+| CASCO-04 | State on the title, values below | registry, critique |
+| CASCO-05 | The app-family bar comes from the registry | registry, critique |
+| CASCO-06 | The account and *Sair* in a single place | registry, critique |
+| ARQ-01 | Five archetypes | review, audit, critique |
+| ARQ-02 | Analysis is a List with meters | critique |
+| ARQ-03 | The Editor, region by region | registry, critique |
+| ARQ-04 | A row that can be reordered | critique |
+| ARQ-05 | Counted segments at the top of the List | registry, critique |
+| MSG-01 | The message matrix | critique |
+| MSG-02 | At most one band | critique |
+| MSG-03 | The technical part doesn't reach users | critique |
+| MSG-04 | Error in the block that triggered it | guard |
+| MSG-05 | Interface text doesn't cite documents | guard |
+| MSG-06 | The message brings the exit | critique |
+| MSG-07 | The button says what happens | critique, skill |
+| MSG-08 | The confirmation asks the action | critique, skill |
+| MSG-09 | The error says what to do now | critique, skill |
+| MSG-10 | *Tirar* the unsaved, *Remover* what confirms | guard, critique, skill |
+| PECA-01 | The component for each function | critique, guard |
+| PECA-02 | Where a new component starts from | review, critique |
+| PECA-03 | The chart has the shape of the data | review, critique |
+| PESO-01 | One primary | critique |
+| PESO-02 | Weight grows with severity | guard, critique |
+| PESO-03 | Refused doesn't appear; blocked is a row | critique |
+| PESO-04 | Width is weight | critique |
+| PESO-05 | A gesture that doesn't save doesn't compete | critique |
+| EST-01 | Seven states per region | review, critique, guard |
+| EST-02 | Empty states the cause | critique |
+| EST-03 | Visible async action | critique, guard |
+| EST-04 | All the counters, zero is a number (not the tab) | critique |
+| EST-05 | No single percentage | critique |
+| EST-06 | The view says how many it left out | critique |
+| MOVA-01 | What enters moves | guard, critique |

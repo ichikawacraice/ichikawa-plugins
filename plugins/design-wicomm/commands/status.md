@@ -1,6 +1,6 @@
 ---
-description: Mostra a versão do sistema Wicomm no projeto, a deriva da base e das peças instaladas e a média das últimas críticas.
+description: Shows the Wicomm system version in the project, the drift of the base and of the installed components, and the average of the latest critiques.
 allowed-tools: Bash(node:*)
 ---
 
-Rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" "$(git rev-parse --show-toplevel)"` e mostre a saída como está. Depois, em no máximo três linhas, o próximo passo que ela pede (projeto atrasado → `/design-wicomm:atualizar`; peça editada no projeto → a edição volta ao registro, skill `peca-do-kit`; nota abaixo do teto → as telas que puxam a média para baixo; sem `design/design-system.json` → `/design-wicomm:novo` ou `/design-wicomm:auditar`).
+Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" "$(git rev-parse --show-toplevel)"` and show the output as is. Then, in at most three lines, the next step it calls for (project outdated → `/design-wicomm:update`; component edited in project → the edit goes back to the registry, skill `kit-component`; score below the threshold → the screens pulling the average down; no `design/design-system.json` → `/design-wicomm:new` or `/design-wicomm:audit`).

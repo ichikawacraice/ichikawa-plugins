@@ -95,20 +95,20 @@ describe('the skill, the agent and the commands say the same thing (fixes 7, 19,
   const agent = read('agents/pattern-auditor.md');
 
   it('(7) the score from reading code is accepted and marked, and the agent without a browser gives it', () => {
-    assert.match(skill, /fonte \(tela \| código\)/, 'the Source column in the delivery format');
-    assert.match(skill, /por leitura de código/);
-    assert.match(agent, /por leitura de código/);
-    assert.doesNotMatch(agent, /nota de tela sem a tela à vista/, 'the old contradiction is gone');
+    assert.match(skill, /source \(screen \| code\)/, 'the Source column in the delivery format');
+    assert.match(skill, /from reading the code/);
+    assert.match(agent, /from reading the code/);
+    assert.doesNotMatch(agent, /screen score without the screen in view/, 'the old contradiction is gone');
   });
   it('(19) density by route: the skill says how to decide, the critique and the review read the key', () => {
-    assert.match(skill, /decida \*\*por rota\*\*/);
+    assert.match(skill, /decide \*\*per route\*\*/);
     for (const s of ['skills/ui-critique/SKILL.md', 'skills/ui-architecture-review/SKILL.md', 'skills/standardization-plan/SKILL.md']) assert.match(read(s), /densidadePorRota/, s);
   });
   it('(19b) whoever judges the screen asks density.mjs for the density and knows the DESIGN.md section (F670)', () => {
-    const runs = /node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/density\.mjs" <raiz> <rota da tela> --from <arquivo da tela>/;
-    const section = /seção `densidade` do `DESIGN\.md`/;
+    const runs = /node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/density\.mjs" <root> <screen route> --from <screen file>/;
+    const section = /the `density` section of the project's `DESIGN\.md`/;
     // The ruler bites: the text from before F670 does not pass it.
-    assert.doesNotMatch('Leia `densidade` e `densidadePorRota` do design/design-system.json', runs);
+    assert.doesNotMatch('Read `densidade` and `densidadePorRota` from design/design-system.json', runs);
     assert.ok(existsSync(join(HERE, '..', 'density.mjs')), 'the script the skills tell to run exists');
     for (const s of ['skills/ui-critique/SKILL.md', 'skills/ui-architecture-review/SKILL.md', 'agents/ui-critic.md', 'agents/designer.md']) {
       const t = read(s);
@@ -118,12 +118,12 @@ describe('the skill, the agent and the commands say the same thing (fixes 7, 19,
     }
   });
   it('(21) a route without an archetype brings the closest one next to the "none"', () => {
-    assert.match(skill, /nenhum \(mais próximo: /);
+    assert.match(skill, /none \(closest: /);
   });
   it('the plan accepts the audit at any path and writes one slice per file', () => {
-    assert.match(read('skills/standardization-plan/SKILL.md'), /o caminho que a pessoa der/);
-    assert.match(read('skills/standardization-plan/SKILL.md'), /uma fatia por arquivo/);
-    assert.match(read('commands/standardize.md'), /em qualquer pasta/);
+    assert.match(read('skills/standardization-plan/SKILL.md'), /the path the person gives/);
+    assert.match(read('skills/standardization-plan/SKILL.md'), /one slice per file/);
+    assert.match(read('commands/standardize.md'), /in any folder/);
   });
   it('the skills install @wicomm/* from the public npm, by name, without GitHub Packages (F357)', () => {
     const oldRegistry = /@wicomm-projects|npm\.pkg\.github\.com|NODE_AUTH_TOKEN|read:packages/;
@@ -134,9 +134,9 @@ describe('the skill, the agent and the commands say the same thing (fixes 7, 19,
       const t = read(`skills/${name}/SKILL.md`);
       const installs = [...t.matchAll(/npm (?:install|i) ([^`\n]+)/g)].map((m) => m[1]).filter((a) => /@wicomm\//.test(a));
       assert.ok(installs.length > 0, `${name}: no @wicomm/* installation found`);
-      for (const a of installs) assert.match(a, /@wicomm\/tokens(?:@<versão>)?\s+@wicomm\/guardas/, `${name}: ${a}`);
+      for (const a of installs) assert.match(a, /@wicomm\/tokens(?:@<version>)?\s+@wicomm\/guardas/, `${name}: ${a}`);
       // update-system cites the old registry only to migrate away from it.
-      const withoutMigration = name === 'update-system' ? t.replace(/\*\*Projeto instalado pelo GitHub Packages\*\*[^\n]*/, '') : t;
+      const withoutMigration = name === 'update-system' ? t.replace(/\*\*Project installed from GitHub Packages\*\*[^\n]*/, '') : t;
       assert.doesNotMatch(withoutMigration, oldRegistry, name);
     }
   });

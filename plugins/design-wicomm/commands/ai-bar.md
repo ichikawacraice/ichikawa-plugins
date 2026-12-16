@@ -1,19 +1,21 @@
 ---
-description: Instala a barra das IAs da Wicomm (a moldura do Wicomm Station) num app Next da família, do registro, igual em todo app (ANATOMIA, CASCO-05).
-argument-hint: "[id deste app: artemis, empiria, izanagi, octo, prometheus, talos]"
+description: Installs the Wicomm AI bar (the Wicomm Station frame) in a Next app of the family, from the registry, the same in every app (ANATOMY, CASCO-05).
+argument-hint: "[this app's id: artemis, empiria, izanagi, octo, prometheus, talos]"
 ---
 
-Instale a barra das IAs da Wicomm neste app, do registro `@wicomm`, sem redesenhar nada (ANATOMIA, CASCO-05). Id deste app indicado: `$ARGUMENTS` (vazio = deduza pelo nome do repositório e confirme comigo).
+**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
-1. **Confira antes.** O app é Next com App Router e já usa o registro: `components.json` com `"registries": { "@wicomm": "https://wicomm-atelie.vercel.app/r/v0.1.0/{name}.json" }`. Sem isso, rode antes o `/design-wicomm:novo` (projeto novo) ou o passo 1 dele. O id tem de estar na lista do registro (`artemis`, `empiria`, `izanagi`, `octo`, `prometheus`, `talos`); IA nova entra primeiro no tema do ateliê (`temas/wicomm/ias/` no `wicomm-atelie`, com o boneco), não no app.
-2. **Instale:** `npx -y shadcn@4.21.5 add @wicomm/barra-das-ias --yes`. Grava `components/barra-das-ias.tsx`, `lib/ias-da-wicomm.ts`, `lib/barra-das-ias-no-next.tsx` e `lib/barra-aberta-no-servidor.ts`, e traz o logotipo e o monograma.
-3. **Ligue no layout raiz** (`app/layout.tsx`, componente de servidor `async`): envolva todo o conteúdo do `<body>`, o casco inclusive, com
+Install the Wicomm AI bar in this app, from the `@wicomm` registry, without redesigning anything (ANATOMY, CASCO-05). This app's id as given: `$ARGUMENTS` (empty = infer it from the repository name and confirm with me).
+
+1. **Check first.** The app is Next with the App Router and already uses the registry: `components.json` with `"registries": { "@wicomm": "https://wicomm-atelie.vercel.app/r/v0.1.0/{name}.json" }`. Without that, run `/design-wicomm:new` first (new project) or its step 1. The id must be on the registry's list (`artemis`, `empiria`, `izanagi`, `octo`, `prometheus`, `talos`); a new AI goes into the atelier theme first (`temas/wicomm/ias/` in `wicomm-atelie`, with its figure), not into the app.
+2. **Install:** `npx -y shadcn@4.21.5 add @wicomm/barra-das-ias --yes`. It writes `components/barra-das-ias.tsx`, `lib/ias-da-wicomm.ts`, `lib/barra-das-ias-no-next.tsx` and `lib/barra-aberta-no-servidor.ts`, and brings the logo and the monogram.
+3. **Wire it into the root layout** (`app/layout.tsx`, an `async` server component): wrap all the content of `<body>`, the shell included, with
    ```tsx
    <BarraDasIasNoNext atual="<id>" comBarra={…} foraDaBarra={[…]} abertaInicial={await barraAbertaNoServidor()} pessoa={{ id, nome, foto }}>
    ```
-   - `pessoa`: quem está logado (`foto` é uma URL `https` ou `null`; sem ela, saem as iniciais).
-   - `comBarra`: quem está logado pode ver as IAs (o papel decide); nas telas sem login, `false`.
-   - `foraDaBarra`: prefixos das rotas de tela inteira (o Editor, por exemplo), como strings: o layout de servidor não passa RegExp ao cliente.
-4. **Cópia antiga:** se o app já tinha a barra própria (componente, lista das IAs, bonecos em `public/`), apague-a e troque as importações pelas do registro. O cookie agora se chama `barra-das-ias`: quem tinha a barra oculta a vê aberta uma vez — diga isso no PR.
-5. **Não adapte.** Classe, medida, movimento e texto são os do registro. Se algo não encaixar, diga o quê e pare: o conserto vai para o registro (`wicomm-atelie`), não para a cópia do app.
-6. **Confira:** typecheck, testes, `wicomm-guardas` e build, com a saída à vista; abra o app nos dois temas, com a barra aberta e oculta. O guia e o prompt estão em `https://wicomm-atelie.vercel.app/catalogo/barra-das-ias/`.
+   - `pessoa`: who is logged in (`foto` is an `https` URL or `null`; without it, the initials show).
+   - `comBarra`: the logged-in person may see the AIs (the role decides); on screens without login, `false`.
+   - `foraDaBarra`: prefixes of the full-screen routes (the Editor, for example), as strings: the server layout can't pass a RegExp to the client.
+4. **Old copy:** if the app already had its own bar (component, list of AIs, figures in `public/`), delete it and switch the imports to the registry's. The cookie is now called `barra-das-ias`: whoever had the bar hidden sees it open once — say so in the PR.
+5. **Don't adapt.** Class, measure, motion and text are the registry's. If something doesn't fit, say what and stop: the fix goes to the registry (`wicomm-atelie`), not to the app's copy.
+6. **Check:** typecheck, tests, `wicomm-guardas` and build, with the output in view; open the app in both themes, with the bar open and hidden. The guide and the prompt are at `https://wicomm-atelie.vercel.app/catalogo/barra-das-ias/`.

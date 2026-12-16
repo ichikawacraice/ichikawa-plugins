@@ -1,90 +1,90 @@
 ---
-name: acessibilidade
-description: Audita, só lendo, a acessibilidade (nível AA) de uma tela, componente ou app React da Wicomm contra a base — contraste medido com os tokens nos dois temas e o alfa composto, teclado e foco visível, nome de cada controle, alvo de clique de 24px, língua, regiões e títulos, o que o leitor de tela anuncia — e devolve os achados com a regra (`ACES-02`, `COR-12`), o critério WCAG, arquivo:linha e a correção feita de peça e token do kit. Use quando pedirem "audita a acessibilidade", "checa a11y", "isto é acessível?", "o contraste passa?", "funciona no teclado?", "leitor de tela", "WCAG". Use esta, não `design:accessibility-review`: esta mede contra os tokens e as regras Wicomm, em PT-BR. Não edita nada.
+name: accessibility
+description: Audits, read only, the accessibility (level AA) of a Wicomm React screen, component or app against the base — contrast measured with the tokens in both themes and alpha composited, keyboard and visible focus, the name of each control, the 24px click target, language, regions and headings, what the screen reader announces — and returns the findings with the rule (`ACES-02`, `COR-12`), the WCAG criterion, file:line and the fix made of kit components and tokens. Use when someone asks to "audit the accessibility", "check a11y", "is this accessible?", "does the contrast pass?", "does it work with the keyboard?", "screen reader", "WCAG". Use this one, not `design:accessibility-review`: this one measures against the Wicomm tokens and rules. Edits nothing.
 ---
 
-> **O arquivo do projeto** é o `design/design-system.json`; no projeto que já tem o `design/wicomm.json` (o nome antigo) e não o novo, é o `design/wicomm.json`. Abaixo, `design/design-system.json` quer dizer esse arquivo: leia e grave nele, e nunca crie o outro nome ao lado (`node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" <raiz>` diz qual vale).
+> **The project file** is `design/design-system.json`; in a project that already has `design/wicomm.json` (the old name) and not the new one, it is `design/wicomm.json`. Below, `design/design-system.json` means that file: read and write to it, and never create the other name next to it (`node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" <root>` says which one counts).
 
-# Auditoria de acessibilidade
+# Accessibility audit
 
-Mede uma tela, um componente ou um app React da Wicomm contra o nível **AA** e devolve o que bloqueia alguém de usar a tela, com número e arquivo:linha. A régua é a base (`${CLAUDE_PLUGIN_ROOT}/base/`; com `fontes` no `design/design-system.json`, as cópias do projeto vencem; no projeto sem esse arquivo, a base é referência citada, e a norma é a do projeto): o contraste, o foco e o movimento moram na DESIGN; o teclado, o nome, o alvo, a estrutura e o anúncio, na seção 8 das CONVENCOES (`ACES-01` a `ACES-07`).
+Measures a Wicomm React screen, component or app against level **AA** and returns what blocks someone from using the screen, with numbers and file:line. The yardstick is the base (`${CLAUDE_PLUGIN_ROOT}/base/`; with `fontes` in `design/design-system.json`, the project's copies win; in a project without that file, the base is a cited reference and the norm is the project's): contrast, focus and motion live in DESIGN; keyboard, name, target, structure and announcement, in section 8 of CONVENTIONS (`ACES-01` to `ACES-07`).
 
-**Só lê.** Nada de editar, instalar ou rodar build. A correção é instrução, não patch: quem conserta é quem pediu. Loja FastStore, VTEX ou Wake está fora do escopo: diga e pare.
+**Read only.** No editing, installing or running a build. The fix is an instruction, not a patch: whoever asked does the fixing. A FastStore, VTEX or Wake store is out of scope: say so and stop. Reply in the user's language.
 
-## WCAG → regra da base
+## WCAG → base rule
 
-Cada achado cita a regra da base e o critério. Critério sem regra aqui não vira achado com peso alto: vai em *Observações*.
+Each finding cites the base rule and the criterion. A criterion with no rule here doesn't become a high-weight finding: it goes under *Notes*.
 
-| Critério AA | O que pede | Regra Wicomm |
+| AA criterion | What it asks | Wicomm rule |
 |---|---|---|
-| 1.1.1 | imagem que informa tem texto; enfeite se cala | ACES-02 · COR-13 |
-| 1.3.1 · 2.4.6 | estrutura no código: regiões, títulos, rótulo ligado ao campo, o elemento certo para cada gesto | ACES-04 · ACES-02 · ACES-06 · TIPO-04 |
-| 1.4.1 | nada se diz só com cor | ACES-02 · COR-08 |
-| 1.4.3 | texto 4,5:1 (grande 3:1) | COR-12 · CONV-18 |
-| 1.4.11 | contorno de controle e ícone que informa 3:1 | COR-11 · COR-13 |
-| 2.1.1 · 2.1.2 | tudo pelo teclado, sem armadilha de foco | ACES-01 |
-| 2.3.3 (AAA, cobrado pela base) · 2.2.2 | movimento tem escape | MOV-02 |
-| 2.4.3 · 2.4.7 | ordem do foco; foco à vista | ACES-01 · SUP-06 |
-| 2.5.8 (WCAG 2.2) | alvo de 24×24px, ou folga até o vizinho | ACES-03 |
-| 3.1.1 | língua da página | ACES-04 |
-| 3.3.1 · 3.3.2 | erro identificado em texto; campo com rótulo; obrigatório declarado | MSG-04 · MSG-09 · CONV-09 · ACES-02 · ACES-07 |
-| 4.1.2 | nome, papel e valor de todo controle; ARIA que não contradiz o HTML | ACES-02 · ACES-01 · ACES-06 · ACES-07 |
-| 4.1.3 | mensagem de status anunciada | ACES-05 |
+| 1.1.1 | an image that informs has text; decoration stays silent | ACES-02 · COR-13 |
+| 1.3.1 · 2.4.6 | structure in the code: regions, headings, label tied to the field, the right element for each gesture | ACES-04 · ACES-02 · ACES-06 · TIPO-04 |
+| 1.4.1 | nothing is said by color alone | ACES-02 · COR-08 |
+| 1.4.3 | text 4.5:1 (large 3:1) | COR-12 · CONV-18 |
+| 1.4.11 | control outline and informative icon 3:1 | COR-11 · COR-13 |
+| 2.1.1 · 2.1.2 | everything by keyboard, no focus trap | ACES-01 |
+| 2.3.3 (AAA, required by the base) · 2.2.2 | motion has an escape | MOV-02 |
+| 2.4.3 · 2.4.7 | focus order; focus in view | ACES-01 · SUP-06 |
+| 2.5.8 (WCAG 2.2) | 24×24px target, or spacing to the neighbor | ACES-03 |
+| 3.1.1 | page language | ACES-04 |
+| 3.3.1 · 3.3.2 | error identified in text; field with a label; required declared | MSG-04 · MSG-09 · CONV-09 · ACES-02 · ACES-07 |
+| 4.1.2 | name, role and value of every control; ARIA that doesn't contradict the HTML | ACES-02 · ACES-01 · ACES-06 · ACES-07 |
+| 4.1.3 | status message announced | ACES-05 |
 
-O alvo de **44×44px** (critério 2.5.5) é do nível AAA: não é achado, salvo na tela de Entrada (CTRL-02). Dois critérios AA da WCAG 2.2 não têm regra na base e vão em *Observações*: **2.5.7**, o que se arrasta tem alternativa de um clique (o quadro arrasta também pelo teclado, mas o clique simples não foi medido), e **3.3.7**, o dado já dado no mesmo fluxo não se pede de novo.
+The **44×44px** target (criterion 2.5.5) is level AAA: it isn't a finding, except on the Entry screen (CTRL-02). Two WCAG 2.2 AA criteria have no rule in the base and go under *Notes*: **2.5.7**, what is dragged has a single-click alternative (the board also drags by keyboard, but the simple click wasn't measured), and **3.3.7**, data already given in the same flow isn't asked again.
 
-## Como se mede, na ordem
+## How it's measured, in order
 
-Rode de dentro da pasta do front (`pasta` do `design/design-system.json`). Toda busca abaixo é ponto de partida: abra cada ocorrência antes de chamá-la de achado — a peça do kit costuma resolver o que a busca acusa.
+Run from inside the front folder (`pasta` in `design/design-system.json`). Every search below is a starting point: open each occurrence before calling it a finding — the kit component usually solves what the search flags.
 
-1. **Contraste (COR-11, COR-12, COR-13).** `node "${CLAUDE_PLUGIN_ROOT}/scripts/measure-contrast.mjs" <a folha com os tokens, ex. src/index.css>` dá a matriz nos dois temas, com o alfa composto. Projeto com tema aplicado (`design/tema/`): acrescente `--theme design/theme`, senão a marca e a razão aceita sobre ela são as do tema padrão. Fora dos tokens (texto de paleta sobre cartão, carimbo feito à mão a 15%), meça com `readColor`, `over` e `ratio` de `${CLAUDE_PLUGIN_ROOT}/scripts/lib/contrast.mjs`. Texto sobre imagem ou vidro só no navegador: diga que não mediu.
-2. **Teclado e foco (ACES-01, SUP-06).** `rg -nU '<(div|span|li|td)\b[^>]*?onClick' -g '*.tsx'` (gesto fora de `button`/`a`; o `-U` pega a tag quebrada em várias linhas); `grep -rn 'tabIndex={[1-9]' --include='*.tsx'`; `outline-none`/`outline-hidden` sem `focus-visible:ring`, `focus-visible:after:ring`, `focus:bg-` nem `data-[highlighted]:bg-` na mesma classe (o foco só por programa, `tabIndex={-1}`, é isento); diálogo, menu ou gaveta escrito à mão em vez da peça do kit (a peça prende e devolve o foco).
-3. **Nome e cor (ACES-02).** `<img` sem `alt`; botão cujo único filho é ícone `lucide-react` sem `aria-label`; `<input`/`<textarea`/`<select` sem `<label htmlFor>` nem `aria-label` (placeholder não conta); estado que só muda a cor (borda vermelha sem frase, ponto sem nome); `alt` que começa com "Imagem de" ou "Foto de" (o leitor já diz que é imagem).
-4. **Alvo (ACES-03).** Ícone com `onClick` fora do botão `icon` do kit; botão de ícone com `className` que encolhe a caixa abaixo de `size-6`; alvos pequenos lado a lado (o círculo de 24px centrado no alvo pequeno não pode tocar outro alvo, nem o círculo de outro alvo pequeno). Texto corrido é isento.
-5. **ARIA e obrigatório (ACES-06, ACES-07).** `rg -n 'aria-hidden' -g '*.tsx'` e abra cada uma: em `button`, `a`, `input` ou no pai deles é achado; `rg -nU '<(div|span)\b[^>]*?aria-label' -g '*.tsx'` sem `role` na mesma tag; `rg -n 'role="button"' -g '*.tsx'` (troque pelo `button`); `onClick` que só navega (`navigate(`, `router.push(`, `location.href`) em vez de `a href`; gatilho de abrir e fechar à mão sem `aria-expanded`. Campo obrigatório (mensagem de "obrigatório" na validação, asterisco no rótulo) sem `aria-required`; `required` em campo de `<form>` sem `noValidate`; asterisco sem `aria-hidden`.
-6. **Estrutura (ACES-04).** `lang=` no `<html>` (layout raiz); `<main`, `<nav`, `<header` no casco; um `h1` por tela e títulos sem pular nível.
-7. **Anúncio (ACES-05).** As peças de desfecho (texto do bloco, toast, resumo de erros, fim de espera) têm `role="status"`, `role="alert"` ou `aria-live`; a região `status` já está montada antes do texto, e o `alert` pode nascer com ele.
-8. **Movimento (MOV-02).** A saída do `node "${CLAUDE_PLUGIN_ROOT}/scripts/measure-drift.mjs" <raiz> --folder <front>` traz a animação sem escape por ocorrência; use só essa linha.
-9. **O que só a tela mostra.** Com o app ou o ateliê aberto: percorra a tela só com Tab, Enter, Espaço e Esc (aonde vai o foco ao fechar cada coisa?); leia a árvore de acessibilidade (nome e papel de cada controle); se der, uma passada com VoiceOver. O **zoom de 200%** se confere e se relata em *Observações*, sem peso: a base é desktop primeiro (LAY-04) e ainda não tem regra de refluxo. Sem tela à vista, os itens deste passo vão para *O que não foi medido*.
+1. **Contrast (COR-11, COR-12, COR-13).** `node "${CLAUDE_PLUGIN_ROOT}/scripts/measure-contrast.mjs" <the stylesheet with the tokens, e.g. src/index.css>` gives the matrix in both themes, with alpha composited. A project with a theme applied (`design/theme/`, or the older `design/tema/`): add `--theme design/theme` (or `--theme design/tema`), otherwise the brand and the accepted ratio over it are the default theme's. Outside the tokens (palette text on a card, a hand-made badge at 15%), measure with `readColor`, `over` and `ratio` from `${CLAUDE_PLUGIN_ROOT}/scripts/lib/contrast.mjs`. Text over an image or glass only in the browser: say you didn't measure it.
+2. **Keyboard and focus (ACES-01, SUP-06).** `rg -nU '<(div|span|li|td)\b[^>]*?onClick' -g '*.tsx'` (a gesture outside `button`/`a`; `-U` catches a tag broken across lines); `grep -rn 'tabIndex={[1-9]' --include='*.tsx'`; `outline-none`/`outline-hidden` without `focus-visible:ring`, `focus-visible:after:ring`, `focus:bg-` or `data-[highlighted]:bg-` in the same class (programmatic-only focus, `tabIndex={-1}`, is exempt); a dialog, menu or drawer written by hand instead of the kit component (the component traps and returns focus).
+3. **Name and color (ACES-02).** `<img` without `alt`; a button whose only child is a `lucide-react` icon without `aria-label`; `<input`/`<textarea`/`<select` without `<label htmlFor>` or `aria-label` (placeholder doesn't count); a state that only changes color (red border without a sentence, a dot without a name); `alt` starting with "Image of" or "Photo of", or the locale's equivalent such as "Imagem de" (the reader already says it's an image).
+4. **Target (ACES-03).** An icon with `onClick` outside the kit's `icon` button; an icon button with a `className` that shrinks the box below `size-6`; small targets side by side (the 24px circle centered on the small target can't touch another target, nor another small target's circle). Running text is exempt.
+5. **ARIA and required (ACES-06, ACES-07).** `rg -n 'aria-hidden' -g '*.tsx'` and open each one: on `button`, `a`, `input` or their parent it's a finding; `rg -nU '<(div|span)\b[^>]*?aria-label' -g '*.tsx'` without `role` on the same tag; `rg -n 'role="button"' -g '*.tsx'` (swap for `button`); an `onClick` that only navigates (`navigate(`, `router.push(`, `location.href`) instead of `a href`; a hand-made open/close trigger without `aria-expanded`. A required field ("required" message in validation, asterisk on the label) without `aria-required`; `required` on a `<form>` field without `noValidate`; an asterisk without `aria-hidden`.
+6. **Structure (ACES-04).** `lang=` on `<html>` (root layout); `<main`, `<nav`, `<header` in the shell; one `h1` per screen and headings without skipping a level.
+7. **Announcement (ACES-05).** The outcome components (block text, toast, error summary, end of a wait) have `role="status"`, `role="alert"` or `aria-live`; the `status` region is already mounted before the text, and the `alert` may be born with it.
+8. **Motion (MOV-02).** The output of `node "${CLAUDE_PLUGIN_ROOT}/scripts/measure-drift.mjs" <root> --folder <front>` brings animation without an escape per occurrence; use only that line.
+9. **What only the screen shows.** With the app or the atelier open: go through the screen with Tab, Enter, Space and Esc only (where does focus go when each thing closes?); read the accessibility tree (name and role of each control); if possible, a pass with VoiceOver. **200% zoom** is checked and reported under *Notes*, with no weight: the base is desktop first (LAY-04) and has no reflow rule yet. With no screen in view, the items of this step go under *What wasn't measured*.
 
-## O peso
+## The weight
 
-- **Alta:** alguém não consegue fazer a tarefa — gesto fora do teclado, controle sem nome, texto abaixo de 4,5:1, foco que some, erro que só a cor diz.
-- **Média:** consegue, com custo — ordem do foco trocada, alvo abaixo de 24px com vizinho colado, desfecho não anunciado, título que pula nível.
-- **Baixa:** o resto que fere a regra sem atrapalhar a tarefa hoje.
+- **High:** someone can't do the task — a gesture out of the keyboard's reach, a control without a name, text below 4.5:1, focus that disappears, an error only color tells.
+- **Medium:** they can, at a cost — focus order swapped, a target below 24px with a neighbor right next to it, an outcome not announced, a heading that skips a level.
+- **Low:** the rest that breaks the rule without getting in the way of the task today.
 
-## A entrega (formato fixo)
+## The delivery (fixed format)
 
 ```markdown
-# Acessibilidade — <tela, componente ou app> (AAAA-MM-DD)
-Nível: AA · Base: <versão> · Fonte: tela | código · Só leitura
+# Accessibility — <screen, component or app> (YYYY-MM-DD)
+Level: AA · Base: <version> · Source: screen | code · Read only
 
-## Resumo
-Achados: <N> (alta <a> · média <m> · baixa <b>). <Uma frase: o que bloqueia mais gente.>
+## Summary
+Findings: <N> (high <h> · medium <m> · low <l>). <One sentence: what blocks the most people.>
 
-## Achados
-| # | Peso | Regra · critério | Onde | O que se vê | Correção |
+## Findings
+| # | Weight | Rule · criterion | Where | What you see | Fix |
 |---|---|---|---|---|---|
-| 1 | alta | ACES-01 · 2.1.1 | `web/app/pedidos/linha.tsx:42` | `div` com `onClick` abre o pedido; o Tab passa direto | trocar pelo `Button variant="ghost"` do kit, com o nome do pedido no rótulo |
+| 1 | high | ACES-01 · 2.1.1 | `web/app/orders/row.tsx:42` | a `div` with `onClick` opens the order; Tab skips it | swap for the kit's `Button variant="ghost"`, with the order's name in the label |
 
-## Contraste
-(a matriz do medir-contraste, nos dois temas, e as medidas fora dos tokens)
+## Contrast
+(the measure-contrast matrix, in both themes, and the measures outside the tokens)
 
-## Teclado
-| Elemento | Chega no Tab? | Enter/Espaço | Esc | O foco volta para |
+## Keyboard
+| Element | Reached by Tab? | Enter/Space | Esc | Focus returns to |
 |---|---|---|---|---|
 
-## Leitor de tela
-| Elemento | Anunciado como | Problema |
+## Screen reader
+| Element | Announced as | Problem |
 |---|---|---|
 
-## Observações
-(zoom de 200%, critério sem regra na base, o que a peça do kit já resolve)
+## Notes
+(200% zoom, criteria with no rule in the base, what the kit component already solves)
 
-## O que não foi medido, e por quê
+## What wasn't measured, and why
 ```
 
-Termine com as três correções que destravam mais gente, na ordem. Ao chamar este trabalho a partir de uma crítica, o `critico-de-ui` usa as mesmas regras no eixo *aderência*; esta skill é a auditoria completa.
+End with the three fixes that unblock the most people, in order. When this work is called from a critique, `ui-critic` uses the same rules on the *adherence* axis; this skill is the full audit.
 
 ---
-Adaptada de `accessibility-review`, do plugin `design` de [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) (Apache-2.0): reescrita em PT-BR, presa à base, com o alvo corrigido para o critério AA (2.5.8) e a medida de contraste pelos tokens. As buscas de ARIA e de campo obrigatório (ACES-06, ACES-07) vêm da `frontend-a11y` de [affaan-m/ECC](https://github.com/affaan-m/ECC) (MIT), reescritas contra as peças do kit. Atribuição em [`TERCEIROS.md`](../../TERCEIROS.md).
+Adapted from `accessibility-review`, from the `design` plugin of [anthropics/knowledge-work-plugins](https://github.com/anthropics/knowledge-work-plugins) (Apache-2.0): rewritten, tied to the base, with the target corrected to the AA criterion (2.5.8) and the contrast measured through the tokens. The ARIA and required-field searches (ACES-06, ACES-07) come from `frontend-a11y` of [affaan-m/ECC](https://github.com/affaan-m/ECC) (MIT), rewritten against the kit components. Attribution in [`THIRD-PARTY.md`](../../THIRD-PARTY.md).
