@@ -3,11 +3,14 @@
   "owner": {
     "name": "ichikawacraice"
   },
+  "metadata": {
+    "description": "Claude Code plugins: an orchestrator with owner sessions and a question queue for the operator, stack standards and reviewers, a bar above the prompt, a security review without CI, and Wicomm's internal design system."
+  },
   "plugins": [
     {
-      "name": "orquestracao",
-      "source": "./plugins/orquestracao",
-      "description": "A orquestradora abre uma sessão dona por item, as perguntas ao operador vão para o app Inari, e o processo (planejar, TDD, depurar, revisar, release develop→main) vem junto — sem fila de merge."
+      "name": "orchestration",
+      "source": "./plugins/orchestration",
+      "description": "The orchestrator opens one owner session per item, questions to the operator go to the Inari app (or the `questions` CLI), and the process comes along: plan, TDD, debug, review, release develop→main — no merge queue."
     },
     {
       "name": "stack",
@@ -17,7 +20,7 @@
     {
       "name": "prompt-bar",
       "source": "./plugins/prompt-bar",
-      "description": "The bar above the prompt: the cache clock, away mode and the buttons the other enabled plugins declare (bar.json)."
+      "description": "The bar above the prompt: the cache clock, theme and app sky, away mode, and the buttons and watchers the other enabled plugins declare (bar.json)."
     },
     {
       "name": "design-wicomm",
@@ -27,7 +30,7 @@
     {
       "name": "security",
       "source": "./plugins/security",
-      "description": "A security review the developer runs on their own PR, on their machine and without CI: secrets, model-free triage, a Sonnet reviewer with the house rules and an Opus second read."
+      "description": "Security review on the developer's machine, without CI: /security:review for your PR's diff, /security:scan for the repository and /security:scan-store for the published store — secrets, house rules, attack surface, dependencies, Sonnet triage and an Opus second read."
     }
   ]
 }

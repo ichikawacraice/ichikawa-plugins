@@ -12,7 +12,7 @@ Deleting is refactoring: it takes the same care. **When in doubt, leave it.** De
 ## When not to clean up
 
 - In the middle of a feature (today's "dead" is tomorrow's used)
-- On the eve of a release (`orquestracao:release`)
+- On the eve of a release (`orchestration:release`)
 - In code you don't understand, or without a test that would catch the breakage
 - Mixed with refactoring: clean up in one PR, refactor in another
 
@@ -52,7 +52,7 @@ For each Careful item:
 2. One category at a time, in this order: dependencies → exports → files → duplicates.
 3. Delete one item (or a batch of the same kind), run affected tests + typecheck + build.
 4. Broke: undo that step (`git restore -- <file>`) and skip the item.
-5. One commit per batch, with a message that says what went out (the branch and PR flow is that of `orquestracao:entregar-branch`).
+5. One commit per batch, with a message that says what went out (the branch and PR flow is that of `orchestration:finish-branch`).
 
 Removed a dependency: check the lockfile, run a clean `npm ci` and the build; `depcheck` gets it wrong with plugins loaded by name (eslint, babel, postcss).
 

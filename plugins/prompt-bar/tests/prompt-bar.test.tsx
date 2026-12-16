@@ -9,7 +9,7 @@ const HOME = '/tmp/test-home'
 const ICH = `${HOME}/.claude/ichikawa`
 const INSTALLED = `${HOME}/.claude/plugins/installed_plugins.json`
 const PROJECT = '/work/project'
-const ORC = `${HOME}/.claude/plugins/cache/ichikawa/orquestracao/1.0.0`
+const ORC = `${HOME}/.claude/plugins/cache/ichikawa/orchestration/1.0.0`
 const EXTRA = `${HOME}/.claude/plugins/cache/ichikawa/extra/1.0.0`
 const ME = 'local_me'
 const NOW = Date.UTC(2026, 10, 14, 0, 15)
@@ -22,7 +22,6 @@ type Options = {
   tool?: (tool: string, e: Record<string, unknown>) => { text?: string; isError?: boolean; deny?: string }
   mvFails?: boolean
   env?: Record<string, string>
-  mtimes?: Record<string, number>
 }
 
 const BAR_JSON_ORC = JSON.stringify({
@@ -32,7 +31,7 @@ const BAR_JSON_EXTRA = JSON.stringify({ buttons: [{ id: 'extra', label: 'Extra',
 const INSTALLED_JSON = JSON.stringify({
   version: 2,
   plugins: {
-    'orquestracao@ichikawa': [{ scope: 'user', installPath: ORC, version: '1.0.0' }],
+    'orchestration@ichikawa': [{ scope: 'user', installPath: ORC, version: '1.0.0' }],
     'extra@ichikawa': [{ scope: 'project', projectPath: PROJECT, installPath: EXTRA, version: '1.0.0' }],
   },
 })
@@ -44,7 +43,7 @@ function engine(on: On, opt: Options = {}) {
     [`${EXTRA}/bar.json`]: BAR_JSON_EXTRA,
     ...opt.files,
   }))
-  const settings = opt.settings ?? { user: { enabledPlugins: { 'orquestracao@ichikawa': true } }, project: { enabledPlugins: { 'extra@ichikawa': true } } }
+  const settings = opt.settings ?? { user: { enabledPlugins: { 'orchestration@ichikawa': true } }, project: { enabledPlugins: { 'extra@ichikawa': true } } }
   const clock = mock.clock(on, { now: NOW })
   mock.env(on, { HOME, CLAUDE_CODE_HOST_SESSION_ID: ME, ...opt.env })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -70,7 +69,7 @@ function engine(on: On, opt: Options = {}) {
   })
   on('fs.stat', (_, e) => {
     if (!files.has(e.path)) throw new Error(`ENOENT ${e.path}`)
-    return { value: { kind: 'file' as const, size: files.get(e.path)?.length ?? 0, mtimeMs: opt.mtimes?.[e.path] ?? 0, isLink: false } } as never
+    return { value: { kind: 'file' as const, size: files.get(e.path)?.length ?? 0, mtimeMs: 0, isLink: false } } as never
   })
   on('fs.write', (_, e) => {
     files.set(e.path, e.text)
@@ -194,33 +193,23 @@ test("buttons: both enabled plugins show up in bar.json order, with the counter'
   expect(m.runs.some(a => a[0] === 'node' && a[1] === `${ORC}/bin/questions.mjs` && a[2] === 'count'), 'the counter runs with the root replaced').toBe(true)
 })
 
-test('buttons: a plugin with only the legacy barra.json (Portuguese keys) still shows its button', async ($, on) => {
-  const legacy = JSON.stringify({ botoes: [{ id: 'perguntas', rotulo: 'Perguntas', comando: ['true'], contador: ['node', '${CLAUDE_PLUGIN_ROOT}/bin/perguntas.mjs', 'contar'], ordem: 20 }] })
-  const m = engine(on, { files: { [`${ORC}/barra.json`]: legacy } })
+test('buttons: a plugin that only ships the old barra.json gets no button', async ($, on) => {
+  const old = JSON.stringify({ botoes: [{ id: 'perguntas', rotulo: 'Perguntas', comando: ['true'], ordem: 20 }] })
+  const m = engine(on, { files: { [`${ORC}/barra.json`]: old } })
   m.files.delete(`${ORC}/bar.json`)
   await $.session.start({ cwd: PROJECT, surface: 'desktop', isInteractive: true })
   await m.clock.settle()
   const ui = await mount($, 'desktop')
-  expect(await texts(ui)).toMatch(/Perguntas · 3/)
-  await ui.unmount()
-})
-
-test('buttons: bar.json wins over the legacy barra.json in the same plugin', async ($, on) => {
-  const legacy = JSON.stringify({ botoes: [{ id: 'perguntas', rotulo: 'Perguntas', comando: ['true'] }] })
-  await start($, on, { files: { [`${ORC}/barra.json`]: legacy } })
-  const ui = await mount($, 'desktop')
-  const t = await texts(ui)
-  expect(t).toMatch(/Questions/)
-  expect(t).not.toMatch(/Perguntas/)
+  expect(await texts(ui)).not.toMatch(/Perguntas/)
   await ui.unmount()
 })
 
 test('buttons: a plugin disabled in a higher-precedence source does not show up', async ($, on) => {
   await start($, on, {
     settings: {
-      user: { enabledPlugins: { 'orquestracao@ichikawa': true } },
+      user: { enabledPlugins: { 'orchestration@ichikawa': true } },
       project: { enabledPlugins: { 'extra@ichikawa': true } },
-      local: { enabledPlugins: { 'orquestracao@ichikawa': false } },
+      local: { enabledPlugins: { 'orchestration@ichikawa': false } },
     },
   })
   const ui = await mount($, 'desktop')
@@ -243,7 +232,7 @@ test('buttons: a project install counts only in its own project', async ($, on) 
 test('buttons: the click runs the command detached, with the root replaced', async ($, on) => {
   const m = await start($, on)
   const ui = await mount($, 'desktop')
-  await ui.press({ key: 'orquestracao@ichikawa/questions' })
+  await ui.press({ key: 'orchestration@ichikawa/questions' })
   const sh = m.runs.find(a => a[0] === '/bin/sh')
   expect(sh?.slice(4)).toEqual(['node', `${ORC}/bin/questions.mjs`, 'page', '--open'])
   expect(m.toasts).toEqual([])
@@ -257,7 +246,7 @@ const BAR_JSON_WITH_URL = JSON.stringify({
 test("buttons: with url, waits for the command to start the page and opens it in the app's browser", async ($, on) => {
   const m = await start($, on, { files: { [`${ORC}/bar.json`]: BAR_JSON_WITH_URL } })
   const ui = await mount($, 'desktop')
-  await ui.press({ key: 'orquestracao@ichikawa/questions' })
+  await ui.press({ key: 'orchestration@ichikawa/questions' })
   expect(m.runs).toContainEqual(['node', `${ORC}/lib/cli.mjs`, 'serve'])
   expect(m.runs.find(a => a[0] === '/bin/sh')).toBeUndefined()
   const browser = m.calls.find(c => c.tool === 'mcp__Claude_Browser__preview_start')
@@ -276,7 +265,7 @@ test("buttons: with url and without the app's browser (terminal), opens in the s
     },
   })
   const ui = await mount($, 'terminal')
-  await ui.press({ key: 'orquestracao@ichikawa/questions' })
+  await ui.press({ key: 'orchestration@ichikawa/questions' })
   expect(m.runs).toContainEqual(['open', 'http://127.0.0.1:4800'])
   expect(m.toasts).toEqual([])
   await ui.unmount()
@@ -288,7 +277,7 @@ test("buttons: with url, a failing command doesn't open the browser and shows a 
     counter: argv => (argv.includes('serve') ? { exitCode: 1, stderr: 'port in use' } : { exitCode: 0, stdout: '3' }),
   })
   const ui = await mount($, 'desktop')
-  await ui.press({ key: 'orquestracao@ichikawa/questions' })
+  await ui.press({ key: 'orchestration@ichikawa/questions' })
   expect(m.calls.find(c => c.tool === 'mcp__Claude_Browser__preview_start')).toBeUndefined()
   expect(m.toasts.join('\n')).toMatch(/port in use/)
   await ui.unmount()
@@ -353,45 +342,8 @@ test('away: the file written by another session shows up on the 30 s read', asyn
   await ui.unmount()
 })
 
-test('away: the legacy ausente.json still reads; the click writes away.json and the period keeps its since', async ($, on) => {
-  const m = await start($, on, { files: { [`${ICH}/ausente.json`]: '{"ligado": true, "desde": "2026-11-13T20:00:00-03:00", "por": "orquestracao"}' } })
-  let ui = await mount($, 'desktop')
-  expect(await texts(ui)).toMatch(/I'm back/)
-  await ui.press({ key: 'away' })
-  await ui.unmount()
-  expect(JSON.parse(m.files.get(`${ICH}/away.json`) as string)).toEqual({ on: false, since: '2026-11-13T20:00:00-03:00', until: '2026-11-13T21:15:00-03:00', by: 'prompt-bar' })
-  await m.clock.advance(30_000)
-  ui = await mount($, 'desktop')
-  expect(await texts(ui), 'away.json wins over the old ausente.json').toMatch(/Go away/)
-  await ui.unmount()
-})
-
-test('away: an ausente.json newer than away.json (the old perguntas ausente on) wins, and the other way round', async ($, on) => {
-  const m = await start($, on, {
-    files: {
-      [`${ICH}/away.json`]: '{"on": false, "since": "2026-11-13T19:00:00-03:00", "until": "2026-11-13T20:00:00-03:00", "by": "prompt-bar"}',
-      [`${ICH}/ausente.json`]: '{"ligado": true, "desde": "2026-11-13T21:00:00-03:00", "por": "orquestracao"}',
-    },
-  })
-  let ui = await mount($, 'desktop')
-  expect(await texts(ui), 'the old CLI turned it on after the bar turned it off').toMatch(/I'm back/)
-  await ui.unmount()
-  m.files.set(`${ICH}/ausente.json`, '{"ligado": false, "desde": "2026-11-13T21:00:00-03:00", "ate": "2026-11-13T21:10:00-03:00", "por": "orquestracao"}')
-  m.files.set(`${ICH}/away.json`, '{"on": true, "since": "2026-11-13T21:12:00-03:00", "by": "prompt-bar"}')
-  await m.clock.advance(30_000)
-  ui = await mount($, 'desktop')
-  expect(await texts(ui), 'the bar turned it on after the old CLI turned it off').toMatch(/I'm back/)
-  await ui.unmount()
-})
-
-test("away: a file with no time (turned off with no period) is dated by its mtime", async ($, on) => {
-  await start($, on, {
-    files: {
-      [`${ICH}/away.json`]: '{"on": false, "by": "prompt-bar"}',
-      [`${ICH}/ausente.json`]: '{"ligado": true, "desde": "2026-11-13T20:00:00-03:00", "por": "orquestracao"}',
-    },
-    mtimes: { [`${ICH}/away.json`]: Date.parse('2026-11-13T20:30:00-03:00') },
-  })
+test('away: the old ausente.json is no longer read', async ($, on) => {
+  await start($, on, { files: { [`${ICH}/ausente.json`]: '{"ligado": true, "desde": "2026-11-13T20:00:00-03:00"}' } })
   const ui = await mount($, 'desktop')
   expect(await texts(ui)).toMatch(/Go away/)
   await ui.unmount()
@@ -420,14 +372,12 @@ test('requests: replying to another session sends send_message and deletes the r
   expect([...m.files.keys()].filter(k => k.includes('/requests/'))).toEqual([])
 })
 
-test('requests: the legacy pedidos/ folder with Portuguese keys is still served, and taken within it', async ($, on) => {
-  const legacy = JSON.stringify({ tipo: 'responder', sessao: 'local_other', texto: 'Pode apagar.', criadoEm: new Date(NOW - 60_000).toISOString() })
-  const m = await start($, on, { files: { [`${ICH}/pedidos/p1.json`]: legacy } })
+test('requests: the old pedidos/ folder is no longer served', async ($, on) => {
+  const old = JSON.stringify({ type: 'reply', session: 'local_other', text: 'Go ahead.', createdAt: new Date(NOW - 60_000).toISOString() })
+  const m = await start($, on, { files: { [`${ICH}/pedidos/p1.json`]: old } })
   await m.clock.advance(5_000)
-  const sent = m.calls.find(c => c.tool === 'mcp__ccd_session_mgmt__send_message')
-  expect(sent?.message).toBe(`${SENDER_NOTICE}\n\nPode apagar.`)
-  expect(m.runs.some(a => a[0] === 'mv' && a[2] === `${ICH}/pedidos/tomados/p1.json`)).toBe(true)
-  expect([...m.files.keys()].filter(k => k.includes('/pedidos/'))).toEqual([])
+  expect(m.calls.some(c => c.tool === 'mcp__ccd_session_mgmt__send_message')).toBe(false)
+  expect(m.files.has(`${ICH}/pedidos/p1.json`)).toBe(true)
 })
 
 test("requests: replying to the session itself becomes a prompt, with no send_message", async ($, on) => {
@@ -579,13 +529,6 @@ test('sessions: asks the app for the owners the page looks for and adds the arch
   expect(written.sessions[2]).toMatchObject({ isArchived: true, prNumber: 12, prState: 'MERGED' })
 })
 
-test('sessions: the legacy sessoes-procuradas.json (Portuguese keys) is still read', async ($, on) => {
-  const sought = JSON.stringify({ em: new Date(NOW).toISOString(), sessoes: [ARCHIVED] })
-  const m = await start($, on, { files: { [`${ICH}/sessoes-procuradas.json`]: sought }, tool: soughtTool })
-  const written = JSON.parse(m.files.get(SESSIONS_PATH) as string)
-  expect(written.sessions.map((s: { sessionId: string }) => s.sessionId)).toEqual([ME, LISTED, ARCHIVED])
-})
-
 test("sessions: another session wrote less than 50 s ago: doesn't read the app again", async ($, on) => {
   const recent = JSON.stringify({ readAt: new Date(NOW - 20_000).toISOString(), by: 'local_other', sessions: [] })
   const m = await start($, on, { tool: appTool, files: { [SESSIONS_PATH]: recent } })
@@ -629,13 +572,6 @@ test('sky: light theme saved — blue background, sun scene between the clock an
     expect(await ui.find({ type: 'Button', text: /◌ Go away/ })).toBeDefined()
     await ui.unmount()
   }
-})
-
-test('sky: the legacy tema.json with "claro" is still the light theme', async ($, on) => {
-  await start($, on, { files: { [`${ICH}/tema.json`]: '{"tema": "claro"}' } })
-  const ui = await mount($, 'desktop')
-  expect((await ui.findAll({ type: 'Box' }))[0]?.props.backgroundColor).toBe('#74b6ef')
-  await ui.unmount()
 })
 
 const DARKS: Array<[string, Record<string, string>]> = [
@@ -710,7 +646,7 @@ test('sky: in the terminal the stars twinkle every second', async ($, on) => {
   await ui.unmount()
 })
 
-for (const variable of ['PROMPT_BAR_NO_ANIMATION', 'BARRA_SEM_ANIMACAO']) {
+for (const variable of ['PROMPT_BAR_NO_ANIMATION']) {
   test(`sky: ${variable} (less motion requested) keeps the stars still and the SVG unanimated`, async ($, on) => {
     const m = await start($, on, { env: { [variable]: '1' }, files: { [`${ICH}/away.json`]: '{"on": true}' } })
     const ui = await mount($, 'terminal')
@@ -835,15 +771,6 @@ test("watchers: the 30 s read runs each watcher's command with the root in env; 
   expect(ran('cli.mjs'), 'again every 30 s').toBe(2)
 })
 
-test("watchers: the legacy barra.json vigias (orquestracao's respostas) still run", async ($, on) => {
-  const legacy = JSON.stringify({ vigias: [{ id: 'respostas', comando: ['node', '${CLAUDE_PLUGIN_ROOT}/lib/cli.mjs', 'vigiar'] }] })
-  const m = engine(on, { files: { [`${ORC}/barra.json`]: legacy } })
-  m.files.delete(`${ORC}/bar.json`)
-  await $.session.start({ cwd: PROJECT, surface: 'desktop', isInteractive: true })
-  await m.clock.settle()
-  expect(m.runs.some(a => a[1] === `${ORC}/lib/cli.mjs` && a[2] === 'vigiar')).toBe(true)
-})
-
 test("watchers: the watcher runs with a 20 s deadline; a button's counter keeps 3 s (ICH-F65)", async ($, on) => {
   const bar = JSON.stringify({
     buttons: [{ id: 'questions', label: 'Questions', command: ['true'], counter: ['node', '${CLAUDE_PLUGIN_ROOT}/bin/questions.mjs', 'count'], order: 20 }],
@@ -900,11 +827,6 @@ test('app theme: off in the file, opens without applying or clearing; turned on 
   expect(m.themes).toEqual(['kit-night-some'])
 })
 
-test('app theme: the legacy tema-do-app.json off still keeps it off', async ($, on) => {
-  const m = await start($, on, { files: { [`${ICH}/tema-do-app.json`]: '{"ligado": false}' } })
-  expect(m.themes).toEqual([])
-})
-
 test("app theme: the background draws only the bar's scenes", async ($, on) => {
   await start($, on)
   for (const [scene, mark] of [['kit-night-some', /id="atmosphere"/], ['kit-day-some', /id="sun"/]] as const) {
@@ -928,11 +850,6 @@ test('effects: effects.json switches the app scene within 2 s, and with no effec
   m.files.set(`${ICH}/effects.json`, '{"effects": "everything"}')
   await m.clock.advance(2_000)
   expect(m.themes.at(-1), 'an unknown value goes back to some').toBe('kit-night-some')
-})
-
-test('effects: the legacy efeitos.json still sets the level', async ($, on) => {
-  const m = await start($, on, { files: { [`${ICH}/efeitos.json`]: '{"efeitos": "completo"}' } })
-  expect(m.themes).toEqual(['kit-night-full'])
 })
 
 test('effects: the background has the three scenes of each mode, and only full has shooting stars', async ($, on) => {

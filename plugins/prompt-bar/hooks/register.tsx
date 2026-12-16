@@ -4,14 +4,12 @@ import type { ElementConstructor, EngineInterface, Register, SvgProps, ThemeSetA
 import type { Away, Button, Cache, Effects, ThemeChoice, Watcher } from '../types'
 import {
   watcherWarning,
-  newestAway,
   BAR_JSON,
   CACHE_TTL_MS,
   URL_COMMAND_TIMEOUT_MS,
   COUNTER_INTERVAL_MS,
   COUNTER_TIMEOUT_MS,
   APP_BROWSER_TOOL,
-  LEGACY_BAR_JSON,
   SETTINGS_SOURCES,
   WATCHER_TIMEOUT_MS,
   REQUESTS_INTERVAL_MS,
@@ -39,7 +37,7 @@ import {
   appThemeText,
   effectsText,
 } from './logic'
-import type { AwayFile, WatcherFailures } from './logic'
+import type { WatcherFailures } from './logic'
 import {
   TWINKLE_CYCLE,
   ICONS,
@@ -57,7 +55,6 @@ import { nightSvg } from './night-background'
 import { DAY_COLORS, NIGHT_COLORS } from './palette'
 import { serveRequests } from './requests'
 import {
-  LEGACY_SOUGHT_FILE,
   SOUGHT_FILE,
   SESSIONS_FILE,
   SESSIONS_INTERVAL_MS,
@@ -119,8 +116,7 @@ async function readMotion($: EngineInterface): Promise<boolean> {
   } catch {
     output = null
   }
-  // shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — BARRA_SEM_ANIMACAO.
-  const variable = (await $.env.get('PROMPT_BAR_NO_ANIMATION')) || (await $.env.get('BARRA_SEM_ANIMACAO')) || undefined
+  const variable = (await $.env.get('PROMPT_BAR_NO_ANIMATION')) || undefined
 
   return wantsLessMotion(variable, output)
 }
@@ -144,46 +140,22 @@ async function readIfExists($: EngineInterface, path: string): Promise<string | 
   return (await $.fs.read(path)) as string
 }
 
-/** The first of the files that exists (the English name, then the legacy Portuguese one); `null` if none. */
-async function readFirst($: EngineInterface, paths: readonly string[]): Promise<string | null> {
-  for (const path of paths) {
-    const text = await readIfExists($, path)
-    if (text !== null) return text
-  }
-
-  return null
-}
-
-/** A state file in `~/.claude/ichikawa`, by its English name, with the legacy Portuguese one as a fallback. */
-// shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — ausente.json, tema.json, tema-do-app.json, efeitos.json.
+/** The state files in `~/.claude/ichikawa`. */
 const STATE_FILES = {
-  away: ['away.json', 'ausente.json'],
-  theme: ['theme.json', 'tema.json'],
-  appTheme: ['app-theme.json', 'tema-do-app.json'],
-  effects: ['effects.json', 'efeitos.json'],
+  away: 'away.json',
+  theme: 'theme.json',
+  appTheme: 'app-theme.json',
+  effects: 'effects.json',
 } as const
 
 async function readState($: EngineInterface, file: keyof typeof STATE_FILES): Promise<string | null> {
   const base = await ichikawaFolder($)
 
-  return readFirst($, STATE_FILES[file].map(name => `${base}/${name}`))
-}
-
-/** Both away files, the newest wins: the old orchestration CLI still writes `ausente.json`. */
-async function readNewestAway($: EngineInterface): Promise<string | null> {
-  const base = await ichikawaFolder($)
-  const files: AwayFile[] = []
-  for (const name of STATE_FILES.away) {
-    const path = `${base}/${name}`
-    const text = await readIfExists($, path)
-    if (text !== null) files.push({ text, mtimeMs: (await $.fs.stat(path).catch(() => null))?.mtimeMs ?? 0 })
-  }
-
-  return newestAway(files)
+  return readIfExists($, `${base}/${STATE_FILES[file]}`)
 }
 
 async function writeState($: EngineInterface, file: keyof typeof STATE_FILES, text: string): Promise<void> {
-  await $.fs.write(`${await ichikawaFolder($)}/${STATE_FILES[file][0]}`, text)
+  await $.fs.write(`${await ichikawaFolder($)}/${STATE_FILES[file]}`, text)
 }
 
 // ---- away ----
@@ -192,7 +164,7 @@ async function readMode($: EngineInterface): Promise<void> {
   const generation = awayGeneration
   let value: Away | null = null
   try {
-    value = readAway(await readNewestAway($))
+    value = readAway(await readState($, 'away'))
   } catch (err) {
     log($, `away.json: ${message(err)}`)
   }
@@ -400,21 +372,15 @@ export async function discover($: EngineInterface): Promise<{ buttons: Button[];
   const found: Button[] = []
   const watchers: Watcher[] = []
   for (const plugin of enabledPlugins(installed, mergeEnabled(layers), project)) {
-    let file: string = BAR_JSON
     try {
-      let text = await readIfExists($, `${plugin.root}/${BAR_JSON}`)
-      // shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — barra.json.
-      if (text === null) {
-        file = LEGACY_BAR_JSON
-        text = await readIfExists($, `${plugin.root}/${LEGACY_BAR_JSON}`)
-      }
+      const text = await readIfExists($, `${plugin.root}/${BAR_JSON}`)
       if (text === null) continue
-      const result = readBarJson(text, plugin, file)
+      const result = readBarJson(text, plugin)
       found.push(...result.buttons)
       watchers.push(...result.watchers)
       errors.push(...result.errors)
     } catch (err) {
-      errors.push(`${plugin.id}: ${file}: ${message(err)}`)
+      errors.push(`${plugin.id}: ${BAR_JSON}: ${message(err)}`)
     }
   }
 
@@ -430,7 +396,7 @@ async function count($: EngineInterface, b: Button): Promise<number | null> {
   }
 }
 
-/** Runs a watcher: the output is ignored (`perguntas contar` delivers the Inari answers as it runs). Only a repeated failure reaches the log (`watcherWarning`). */
+/** Runs a watcher: the output is ignored (`questions watch` delivers the Inari answers as it runs). Only a repeated failure reaches the log (`watcherWarning`). */
 async function watch($: EngineInterface, w: Watcher): Promise<void> {
   let error = ''
   try {
@@ -501,7 +467,7 @@ export async function press($: EngineInterface, b: Button): Promise<void> {
 
 // ---- the app's sessions ----
 // Mod interface, outside the conversation: nothing enters the model's context. Only the app sees `list_sessions`;
-// `perguntas` reads the file written here to know whether the session that asked is still alive (answer delivery).
+// `orchestration` (the `questions` CLI) reads the file written here to know whether the session that asked is still alive (answer delivery).
 
 type Reply = { text?: string; isError?: boolean; deny?: string }
 
@@ -530,8 +496,7 @@ export async function writeSessions($: EngineInterface): Promise<void> {
     const own = readSessions(toolJson(me))
     const listed = readSessions(raw)
     const seen = new Set([...own, ...listed].map(s => s.sessionId))
-    // shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — sessoes-procuradas.json.
-    const soughtText = await readFirst($, [`${base}/${SOUGHT_FILE}`, `${base}/${LEGACY_SOUGHT_FILE}`]).catch(() => null)
+    const soughtText = await readIfExists($, `${base}/${SOUGHT_FILE}`).catch(() => null)
     const sought = soughtIds(soughtText).filter(id => !seen.has(id))
     const found = await Promise.all(
       sought.map(async id => {

@@ -1,4 +1,4 @@
-// The app's background scene at night: the same sky as the kit's page (orquestracao/lib/publico/ceu.js and planeta.js), ported from canvas to SVG.
+// The app's background scene at night: the same sky as the kit's former page (the old orquestracao/lib/publico/ceu.js and planeta.js), ported from canvas to SVG.
 // A diagonal Milky Way, nebulae, two spiral galaxies, constellations and twinkling stars, shooting stars now and then
 // and the planet rising at the bottom, with the breathing halo and the sparks rising from its limb. CSS only: the scene runs no script.
 

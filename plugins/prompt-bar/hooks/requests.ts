@@ -22,13 +22,6 @@ export const requestFolders = (base: string): Folders => ({
   failed: `${base}/requests/failed`,
 })
 
-// shortcut: legacy Portuguese name, remove in Task 8 (orchestration PR) — `orquestracao` still writes pedidos/.
-export const legacyRequestFolders = (base: string): Folders => ({
-  requests: `${base}/pedidos`,
-  taken: `${base}/pedidos/tomados`,
-  failed: `${base}/pedidos/falhos`,
-})
-
 /** The atomic mv (rename): of two sessions, only one succeeds; the other sees the file vanish. */
 async function take($: EngineInterface, f: Folders, name: string): Promise<boolean> {
   await $.process.run(['mkdir', '-p', f.taken], { timeoutMs: FS_TIMEOUT_MS })
@@ -87,9 +80,9 @@ export async function execute($: EngineInterface, request: Request, me: string |
   return null
 }
 
-/** One round: lists `requests/` (and the legacy `pedidos/`), takes them one by one and runs them. One request's errors don't stop the others. */
+/** One round: lists `requests/`, takes them one by one and runs them. One request's errors don't stop the others. */
 export async function serveRequests($: EngineInterface, base: string, me: string | undefined): Promise<void> {
-  for (const f of [requestFolders(base), legacyRequestFolders(base)]) await serveFolder($, f, me)
+  await serveFolder($, requestFolders(base), me)
 }
 
 async function serveFolder($: EngineInterface, f: Folders, me: string | undefined): Promise<void> {
