@@ -55,7 +55,13 @@ Every translation PR follows this table. A name not listed here is translated li
 
 ## `prompt-bar` (ex-`barra`)
 
-Files: `ceu.ts` → `sky.ts` · `fundo-dia.ts` → `day-background.ts` · `fundo-noite.ts` → `night-background.ts` · `logica.ts` → `logic.ts` · `paleta.ts` → `palette.ts` · `pedidos.ts` → `requests.ts` · `sessoes.ts` → `sessions.ts`; tests follow.
+Files: `ceu.ts` → `sky.ts` · `fundo-dia.ts` → `day-background.ts` · `fundo-noite.ts` → `night-background.ts` · `logica.ts` → `logic.ts` · `paleta.ts` → `palette.ts` · `pedidos.ts` → `requests.ts` · `sessoes.ts` → `sessions.ts`; tests follow (`barra.test.tsx` → `prompt-bar.test.tsx`).
+
+**`bar.json` keys (ex-`barra.json`):** `botoes` → `buttons` · `vigias` → `watchers` · `rotulo` → `label` · `comando` → `command` · `contador` → `counter` · `icone` → `icon` · `dica` → `hint` · `ordem` → `order`; `id` and `url` stay.
+
+**State keys and values it writes:** `away.json` `ligado/desde/ate/por` → `on/since/until/by` · `theme.json` `tema: claro|escuro` → `theme: light|dark`, `em` → `at` · `app-theme.json` `ligado` → `on` · `effects.json` `efeitos: nenhum|poucos|completo` → `effects: none|some|full` (the button says `minimal|some|full`) · `requests/` `tipo: responder|abrir-sessao` → `type: reply|open-session`, `sessao` → `session`, `texto` → `text`, `criadoEm` → `createdAt`, `reserva` → `fallback`, subfolders `tomados/` → `taken/`, `falhos/` → `failed/`, the failed record `{pedido, motivo, falhouEm}` → `{request, reason, failedAt}` · `app-sessions.json` `lidoEm/por/sessoes` → `readAt/by/sessions` · `sought-sessions.json` `em/sessoes` → `at/sessions` · the `by` value `barra` → `prompt-bar`.
+
+**Other:** env var `BARRA_SEM_ANIMACAO` → `PROMPT_BAR_NO_ANIMATION` · app scenes `noite-do-kit-<nível>` / `dia-do-kit-<nível>` → `kit-night-<level>` / `kit-day-<level>` · labels `Ficar ausente` → `Go away`, `Estou de volta` → `I'm back`, `Desligar céu` / `Ligar céu` → `Turn sky off` / `Turn sky on`, `Efeitos` → `Effects`, `ativo` → `active`. Until the orchestration PR, the old file names and keys are still read as a fallback.
 
 ## `design-wicomm`
 
