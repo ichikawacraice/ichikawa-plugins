@@ -204,7 +204,7 @@ The text the reviewer reads is in [`rules.md`](rules.md).
 The plugin used to be called `seguranca`, with Portuguese commands. To move over:
 
 1. `/plugin uninstall seguranca@ichikawa-plugins`, then `/plugin install security@ichikawa-plugins`.
-2. In each repository where you had enabled the old pre-push, run `/security:enable-in-repo` (or `/security:disable-in-repo` if you no longer want it). Otherwise the old hook keeps running on every push and prints a stale Portuguese message; it never blocks the push.
+2. In each repository where you had enabled the old pre-push, run `/security:enable-in-repo` (or `/security:disable-in-repo` if you no longer want it). Otherwise the old hook (a copy in `.git/seguranca/`) keeps running on every push. While the old plugin is still installed, it runs the full old review in Portuguese, and on a high finding in an interactive terminal it asks `Seguir com o push mesmo assim? [s/N]`: anything but `s` (yes) **blocks the push**. Once the old plugin is gone, it can't find it, prints a Portuguese "the review didn't run" warning and lets the push through. `git push --no-verify` always skips it.
 
 Old reports in `.seguranca/` and the old scan marks in `.git/seguranca/` aren't migrated: the first `--since last` after the upgrade scans everything once. The rule IDs didn't change, so your `nosemgrep:` and `.gitleaksignore` suppressions keep working.
 
