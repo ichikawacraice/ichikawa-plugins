@@ -140,7 +140,7 @@ The package's guards (`@wicomm/guardas`) and each project's follow these rules. 
 - **Why.** Whoever designed defends the design; judgment needs another context. An existing screen already has its design decided: on an adjustment, the review costs more than what it would catch.
 - **Check.** The plugin's reminder on a design request (only reminds, doesn't block) · PR review: a new screen without a critique saved in the reviews folder goes back.
 
-### CONV-20 · The score is the door
+### CONV-20 · The score is the gate
 - **Rule.** The critique scores six axes from 0 to 5 — hierarchy, density, consistency with the design system, visual noise, clarity of the primary action, adherence to DESIGN and ANATOMY. **24/30 with no high caveat** clears the screen's PR; at most two re-critiques on a new screen and one on an adjustment. At site density, the seventh axis, *site feel*, comes in, and the threshold becomes 28/35 (80%).
 - **Why.** A number gives the product owner a way to compare screens and projects; a fixed scale avoids a score that changes yardstick from screen to screen.
 - **Check.** The critique skill (shape of the delivery) · the plugin's `status` command (average of the latest critiques).
@@ -238,7 +238,7 @@ Contrast, the focus ring and the motion escape are already DESIGN rules (COR-11,
 | CONV-18 | Contrast composites the stack | probe |
 | CONV-24 | An absence test declares the absence | review |
 | CONV-19 | Whoever designs doesn't judge | reminder, PR review |
-| CONV-20 | The score is the door | skill |
+| CONV-20 | The score is the gate | skill |
 | CONV-21 | The approved prototype is the contract; a relayout goes into the component | critique |
 | CONV-22 | Third parties offline by default | config |
 | CONV-23 | Check in the atelier | guard, critique |

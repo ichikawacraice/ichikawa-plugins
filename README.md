@@ -292,7 +292,7 @@ Any plugin gets a button with a `barra.json` at its root: `id`, `rotulo` (label)
 |---|---|
 | [`DESIGN.md`](plugins/design-wicomm/base/DESIGN.md) | **How it looks:** brand, color (the hue answers *"what does this ask of you?"*), typography, density, layout and rhythm, motion. |
 | [`ANATOMY.md`](plugins/design-wicomm/base/ANATOMY.md) | **What goes where:** six principles (one screen, one task; the canvas is sacred; data without an action is noise; a token or it doesn't exist…), the **shell** (sidebar, page top, content), the **five screen archetypes** (List, Desk, Editor, Entry, Form), where each message lives, the kit component for each function, weight and hierarchy, the seven states of each region and what moves. |
-| [`CONVENTIONS.md`](plugins/design-wicomm/base/CONVENTIONS.md) | **How the code holds up both:** no loose values, view state in the URL, forms, interface copy, how a guard is written and the process for a screen (*whoever designs doesn't judge*, *the score is the door*). |
+| [`CONVENTIONS.md`](plugins/design-wicomm/base/CONVENTIONS.md) | **How the code holds up both:** no loose values, view state in the URL, forms, interface copy, how a guard is written and the process for a screen (*whoever designs doesn't judge*, *the score is the gate*). |
 
 Each rule has a code (`PRIN-01`, `ARQ-01`, `COR-12`, `CONV-19`) and the format **Rule · Why · Check**. The project picks the **density**: `instrumento` (instrument) for people who operate all day, `site` for occasional use.
 
@@ -311,7 +311,7 @@ Each rule has a code (`PRIN-01`, `ARQ-01`, `COR-12`, `CONV-19`) and the format *
 
 1. **Designer** (`designer` agent, Opus): before the code, does the screen's architecture review (the task, the inventory with the decision each piece of data drives, the archetype, the hierarchy, where each message lives, the kit components, the states) and saves it in `docs/design/revisoes`. It specifies; it doesn't implement.
 2. **Code** with the registry components: the `kit-component` skill finds the component by function and installs it with `npx shadcn add @wicomm/<component>`. A component that doesn't exist becomes a proposal to the registry, not a workaround on the screen.
-3. **Critic** (`ui-critic` agent, Opus, in a separate context): judges on six axes (hierarchy, density, consistency, visual noise, clarity of the primary action, adherence to DESIGN and ANATOMY), plus *site feel* at site density. Returns at most 5 problems, each with where and the fix. **The score is the door:** from 24/30 (28/35 for site) up and with no high caveat, the screen is cleared. Mandatory on a new screen and optional when adjusting an existing one.
+3. **Critic** (`ui-critic` agent, Opus, in a separate context): judges on six axes (hierarchy, density, consistency, visual noise, clarity of the primary action, adherence to DESIGN and ANATOMY), plus *site feel* at site density. Returns at most 5 problems, each with where and the fix. **The score is the gate:** from 24/30 (28/35 for site) up and with no high caveat, the screen is cleared. Mandatory on a new screen and optional when adjusting an existing one.
 
 Other skills: `accessibility` (AA, contrast measured in both themes, keyboard, screen reader), `ui-copy` (button, error, empty, confirmation), `apply-theme` (colors, Archivo font, logo and `@wicomm` prefix) and the `pattern-auditor` agent. The hooks only warn: `design-reminder` recalls the process when the request mentions a screen, and `loose-value` points out `#hex`, `text-[15px]`, `duration-200` and icons outside `lucide-react`.
 

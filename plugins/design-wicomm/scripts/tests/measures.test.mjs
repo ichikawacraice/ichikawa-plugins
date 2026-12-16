@@ -98,7 +98,8 @@ describe('the skill, the agent and the commands say the same thing (fixes 7, 19,
     assert.match(skill, /source \(screen \| code\)/, 'the Source column in the delivery format');
     assert.match(skill, /from reading the code/);
     assert.match(agent, /from reading the code/);
-    assert.doesNotMatch(agent, /screen score without the screen in view/, 'the old contradiction is gone');
+    assert.doesNotMatch(agent, /nota de tela sem a tela à vista|screen score without the screen in view/, 'the old contradiction is gone');
+    assert.match(agent, /Never present it as a score of a seen screen/, 'the agent states the rule that replaced it');
   });
   it('(19) density by route: the skill says how to decide, the critique and the review read the key', () => {
     assert.match(skill, /decide \*\*per route\*\*/);

@@ -51,6 +51,8 @@ Paste the whole output; `--json` is for comparing two audits. `measure-contrast`
 
 ## 3. The delivery (fixed format)
 
+**The saved block stays in English.** Write the audit's headings, column names and labels (`Source`, `screen`, `code`) exactly as shown in the skill's format, whatever the user's language: it is saved into the project as a file. Only your message around it follows the user's language.
+
 ```markdown
 # Wicomm audit — <project> (YYYY-MM-DD)
 Base: <plugin base version> · Front: <folder> · Read only

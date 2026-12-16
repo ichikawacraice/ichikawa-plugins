@@ -34,7 +34,7 @@ The frequency sets the **density** (DESIGN): someone who operates it all day →
 node "${CLAUDE_PLUGIN_ROOT}/scripts/project-base.mjs" stamp <root> --density <instrumento|site> --folder <front>
 ```
 
-This copies DESIGN, ANATOMY and CONVENTIONS to `design/` (and the untouched copy to `design/.base/`, the ancestor for updates) and writes `design/design-system.json` with `versao`, `densidade`, `pasta` and the hashes. If it says it **kept** a document that already existed, stop and ask the person (recommendation: move the old one to `design/legado/` and stamp again). Complete `design/design-system.json` with:
+This copies DESIGN, ANATOMY and CONVENTIONS to `design/` (and the untouched copy to `design/.base/`, the ancestor for updates) and writes `design/design-system.json` with `versao`, `densidade`, `pasta` and the hashes. If it says it **kept** a document that already existed, stop and ask the person (recommendation: move the old one to `design/legacy/` and stamp again). Complete `design/design-system.json` with:
 - `fontes`: `["design/PRODUCT.md", "design/ANATOMY.md", "design/DESIGN.md", "design/CONVENTIONS.md"]`
 - `kit`: the components folder (e.g. `<front>/src/components/ui`)
 - `revisoes`: `docs/design/revisoes`

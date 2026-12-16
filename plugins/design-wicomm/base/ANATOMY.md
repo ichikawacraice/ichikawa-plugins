@@ -155,12 +155,12 @@ The question that decides the place: **whom does the message concern, and for ho
   | **On the item, on the canvas** | the state of ONE item (working, hidden, changed and not published) | while it holds | `Estado` (dot/play) on the floating bar or on the tree row | the item the AI is editing |
   | **In the inspector header** | the request in progress on the open item, and the outcome not yet seen | while it runs; the outcome until it's seen | `ChipQueAbre`; the click opens the conversation at the request | "editando" |
   | **Bar chip** | the state of the whole set, in one word and with a number | while it holds | `ChipDeEstado`; the click opens the detail | "3 mudanças" |
-  | **Band below the top** | **only** when the whole screen lies if the person doesn't know (they are editing something that isn't live, or in a scope different from the usual) | while it holds, **with the exit on the band itself**; no X | `Faixa` (a single one): in the shell, between `TopoDaPagina` and the scrolling region; in the Editor, below the bar | "Você está vendo uma versão que não está no ar" + "Voltar à versão no ar" |
+  | **Band below the top** | **only** when the whole screen is misleading unless the person knows (they are editing something that isn't live, or in a scope different from the usual) | while it holds, **with the exit on the band itself**; no X | `Faixa` (a single one): in the shell, between `TopoDaPagina` and the scrolling region; in the Editor, below the bar | "Você está vendo uma versão que não está no ar" + "Voltar à versão no ar" |
   | **Conversation** | what the AI did, what it asks and the outcome | the request's history | the outcome bubble in one sentence; the technical part in the *Detalhes* fold | "Preciso de uma escolha sua." |
   | **Dialog** | confirmation of an irreversible or costly action | until the person answers; with `onConfirmar`, until the action ends, and the failure stays in the dialog | `useConfirm`, with the destructive variant | "Publicar agora?" |
   | **Blocking dialog** | the screen is unusable until an outside condition changes | until the condition changes; the exit in the footer | `DialogLongo` with `bloqueia` (`alertdialog`, no X, no Esc, no click outside) | "A sua conexão com o serviço venceu" |
   | **Toast** | outcome of an action whose block **is gone** (closed, navigated away) | disappears by itself | `useToast`, only `ok`/`ruim`/`neutro` | "Agendamento cancelado" |
-  | **Loading overlay** | context switch: what is in the region no longer holds until the new one arrives | while it lasts, from 120ms | `CarregandoPorCima` around the region that lies, never the shell | "Abrindo a versão" |
+  | **Loading overlay** | context switch: what is in the region no longer holds until the new one arrives | while it lasts, from 120ms | `CarregandoPorCima` around the region that no longer holds, never the shell | "Abrindo a versão" |
 - **Why.** A message far from the thing it talks about isn't read; a message that lasts longer than it holds becomes permanent noise.
 - **Check.** `critique:adherence` (the critic checks the place of each message in the review against this matrix).
 
@@ -264,7 +264,7 @@ The question that decides the place: **whom does the message concern, and for ho
   | Primary with alternatives | `BotaoDividido` | two loose buttons, a menu without the primary |
   | Action menu | `Menu`, `ItemDoMenu`, `SubmenuDoMenu`, `AncoraDoMenu` | a `Popover` with hand-made rows |
   | Switching context in one gesture (the theme, the version) | `GrupoDeEscolhaDoMenu`: the choice IS the action | `Select`, which only applies with *Salvar* |
-  | The whole screen lies if the person doesn't know (version, scope, preview, connection) | `Faixa`, one per screen: one line per subject, in the MSG-06 order, each with `tom` and the exit; in the shell, between `TopoDaPagina` and the scrolling region; in the Editor, between `BarraDoEditor` and the columns | stacked bands, a loose red paragraph, a notice with an X, a band inside the scrolling region or over the canvas |
+  | The whole screen is misleading unless the person knows (version, scope, preview, connection) | `Faixa`, one per screen: one line per subject, in the MSG-06 order, each with `tom` and the exit; in the shell, between `TopoDaPagina` and the scrolling region; in the Editor, between `BarraDoEditor` and the columns | stacked bands, a loose red paragraph, a notice with an X, a band inside the scrolling region or over the canvas |
   | AI icon | `IconeDaIa`; on a colored button, `IconeDaIa sobrePreenchido` (white, no disc) | a raw icon, a disc behind the icon, a typed `✦` |
   | Numbered instructions | `Passos` / `Passo`, with the failure inside the step | a hand-made `ol` |
   | Detail on demand | `Popover`, in one of three widths (`largura`: default, wide, content width) | a permanent band, `HoverCard`, a hand-set width on the content (`className="w-…"`), content wider than the popover (it clips, with no sideways scroll) |
@@ -275,7 +275,7 @@ The question that decides the place: **whom does the message concern, and for ho
   | A route with nothing to show (error, not found, no permission) | `TelaDeErro` (`error.tsx`, `not-found.tsx`), with the caller's exit | a dashed card |
   | A region that failed, with the screen still standing | `TelaDeErro escala="bloco"` inside the block: no title or exit, *Tentar de novo* in `outline sm` | a dashed card (dashed means absence), the route error screen in the middle of the screen |
   | Outcome after the block is gone | `useToast` | a toast for a form error |
-  | Loading | `Skeleton` (place), in the open view's placeholder (`EsperaDaLista`, `EsperaDosGrupos`, `EsperaDoQuadro`, ARQ-01); `CarregandoPorCima` (context switch: covers the region that lies, never the shell) | a loose indicator, a hand-made `fixed inset-0` veil, a skeleton of another view, a hand-made skeleton step or indent |
+  | Loading | `Skeleton` (place), in the open view's placeholder (`EsperaDaLista`, `EsperaDosGrupos`, `EsperaDoQuadro`, ARQ-01); `CarregandoPorCima` (context switch: covers the region that no longer holds, never the shell) | a loose indicator, a hand-made `fixed inset-0` veil, a skeleton of another view, a hand-made skeleton step or indent |
 - **Why.** One function with two components is the origin of all the visual drift measured in the source product.
 - **Check.** `critique:consistency` · `guard:componente-que-ninguem-monta` · `guard:o-irreversivel-pede-confirmacao`.
 

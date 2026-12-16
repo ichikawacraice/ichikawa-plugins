@@ -5,6 +5,8 @@ description: Finds and installs the right Wicomm kit component for a function on
 
 **Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
+The exception: registry component names, tokens, classes and guard names are shared with `@wicomm/*` and the registry, so they keep their Portuguese names.
+
 > **The project file** is `design/design-system.json`; in a project that already has `design/wicomm.json` (the old name) and not the new one, it is `design/wicomm.json`. Below, `design/design-system.json` means that file: read and write to it, and never create the other name next to it (`node "${CLAUDE_PLUGIN_ROOT}/scripts/status.mjs" <root>` says which one counts).
 
 # The kit component
@@ -32,7 +34,7 @@ The Wicomm registry is a shadcn registry of its own, declared in the project's `
 Propose the new component **for the registry**, in this format:
 
 ```markdown
-## New component for the registry: <name>
+## New component for the registry: <name in Portuguese, like the registry's>
 - **Function:** the row that would go into the PECA-01 table
 - **Why no component fits:** the closest component and what it lacks
 - **Parts:** …   **Variants:** …   **States:** (ANATOMY's, EST-01)
