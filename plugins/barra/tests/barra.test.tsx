@@ -36,6 +36,9 @@ const INSTALADOS_JSON = JSON.stringify({
   },
 })
 
+/** A rodada que solta o comando pelo node (`argvDesacoplado`): [node, -e, script, ...comando]. */
+const solto = (a: string[]) => a[0] === 'node' && a[1] === '-e' && String(a[2]).includes('detached: true')
+
 function motor(on: On, opc: Opcoes = {}) {
   const arquivos = new Map<string, string>(Object.entries({
     [INSTALADOS]: INSTALADOS_JSON,
@@ -59,16 +62,18 @@ function motor(on: On, opc: Opcoes = {}) {
     return { value: undefined }
   })
   on('settings.read', (_, e) => ({ value: (e.source ? settings[e.source] : {}) ?? {} }) as never)
+  // No Windows o motor entrega o caminho na forma do sistema (`C:\tmp\home-teste\…`): o fs falso guarda com `/`.
+  const n = (p: string) => p.replace(/^[A-Za-z]:(?=[\\/])/, '').replace(/\\/g, '/')
   const filhos = (dir: string) => [...arquivos.keys()].filter(k => k.startsWith(`${dir}/`) && !k.slice(dir.length + 1).includes('/'))
-  on('fs.exists', (_, e) => ({ value: arquivos.has(e.path) || [...arquivos.keys()].some(k => k.startsWith(`${e.path}/`)) }))
-  on('fs.list', (_, e) => ({ value: filhos(e.path ?? '').map(k => ({ name: k.slice((e.path ?? '').length + 1), kind: 'file' as const, size: 1, mtimeMs: 0, isLink: false })) }))
+  on('fs.exists', (_, e) => ({ value: arquivos.has(n(e.path)) || [...arquivos.keys()].some(k => k.startsWith(`${n(e.path)}/`)) }))
+  on('fs.list', (_, e) => ({ value: filhos(n(e.path ?? '')).map(k => ({ name: k.slice(n(e.path ?? '').length + 1), kind: 'file' as const, size: 1, mtimeMs: 0, isLink: false })) }))
   on('fs.read', (_, e) => {
-    const t = arquivos.get(e.path)
+    const t = arquivos.get(n(e.path))
     if (t === undefined) throw new Error(`ENOENT ${e.path}`)
     return { value: t }
   })
   on('fs.write', (_, e) => {
-    arquivos.set(e.path, e.text)
+    arquivos.set(n(e.path), e.text)
     return { value: undefined }
   })
   const rodadas: string[][] = []
@@ -78,19 +83,20 @@ function motor(on: On, opc: Opcoes = {}) {
     const argv = [...e.argv]
     rodadas.push(argv)
     prazos.push((e as { init?: { timeoutMs?: number } }).init?.timeoutMs)
-    if (argv[0] === 'mkdir') return ok({ exitCode: 0 })
-    if (argv[0] === 'mv') {
-      const t = arquivos.get(argv[1] as string)
-      if (opc.mvFalha || t === undefined) return ok({ exitCode: 1, stderr: 'No such file' })
-      arquivos.delete(argv[1] as string)
-      arquivos.set(argv[2] as string, t)
+    // Mover e apagar vão pelo node (`argvParaMover`, `argvParaApagar`): [node, -e, script, op, ...caminhos].
+    if (argv[0] === 'node' && argv[1] === '-e' && (argv[3] === 'mover' || argv[3] === 'apagar')) {
+      const [op, de, para] = argv.slice(3).map(a => n(a as string)) as [string, string, string | undefined]
+      if (op === 'apagar') {
+        arquivos.delete(de)
+        return ok({ exitCode: 0 })
+      }
+      const t = arquivos.get(de)
+      if (opc.mvFalha || t === undefined || para === undefined) return ok({ exitCode: 1, stderr: 'ENOENT' })
+      arquivos.delete(de)
+      arquivos.set(para, t)
       return ok({ exitCode: 0 })
     }
-    if (argv[0] === 'rm') {
-      for (const a of argv.slice(2)) arquivos.delete(a)
-      return ok({ exitCode: 0 })
-    }
-    if (argv[0] === '/bin/sh') return ok({ exitCode: 0 })
+    if (solto(argv)) return ok({ exitCode: 0 })
     const r = opc.contador?.(argv) ?? { exitCode: 0, stdout: '3\n' }
     if (r === 'trava') throw new Error('timeout')
     return ok(r)
@@ -140,6 +146,8 @@ const montar = ($: Parameters<TestBody>[0], surface: (typeof SUPERFICIES)[number
 const textos = async (ui: { findAll: (q: object) => Promise<Array<{ text: string }>> }) => (await ui.findAll({})).map(x => x.text).join('\n')
 /** A leitura das sessões para a página, que roda em toda sessão: não conta como ação dos pedidos. */
 const LEITURA_DO_APP = /list_sessions|get_session/
+/** A rodada que move `de` para `para` pelo node (`argvParaMover`). */
+const moveu = (a: string[]) => a[0] === 'node' && a[1] === '-e' && a[3] === 'mover'
 const turno = (extra: Record<string, unknown> = {}) => ({ answer: 'ok', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer', ...extra }) as never
 
 // ---- cache ----
@@ -218,8 +226,8 @@ test('botões: o clique roda o comando desacoplado, com a raiz trocada', async (
   const m = await iniciar($, on)
   const ui = await montar($, 'desktop')
   await ui.press({ key: 'orquestracao@ichikawa/perguntas' })
-  const sh = m.rodadas.find(a => a[0] === '/bin/sh')
-  expect(sh?.slice(4)).toEqual(['node', `${ORQ}/bin/perguntas.mjs`, 'pagina', '--abrir'])
+  const sh = m.rodadas.find(solto)
+  expect(sh?.slice(3)).toEqual(['node', `${ORQ}/bin/perguntas.mjs`, 'pagina', '--abrir'])
   expect(m.toasts).toEqual([])
   await ui.unmount()
 })
@@ -233,7 +241,7 @@ test('botões: com url, espera o comando subir a página e abre no navegador do 
   const ui = await montar($, 'desktop')
   await ui.press({ key: 'orquestracao@ichikawa/perguntas' })
   expect(m.rodadas).toContainEqual(['node', `${ORQ}/lib/cli.mjs`, 'servir'])
-  expect(m.rodadas.find(a => a[0] === '/bin/sh')).toBeUndefined()
+  expect(m.rodadas.find(solto)).toBeUndefined()
   const navegador = m.chamadas.find(c => c.tool === 'mcp__Claude_Browser__preview_start')
   expect(navegador?.url).toBe('http://127.0.0.1:4800')
   expect(m.rodadas.find(a => a[0] === 'open')).toBeUndefined()
@@ -253,6 +261,22 @@ test('botões: com url e sem o navegador do app (terminal), abre no navegador do
   await ui.press({ key: 'orquestracao@ichikawa/perguntas' })
   expect(m.rodadas).toContainEqual(['open', 'http://127.0.0.1:4800'])
   expect(m.toasts).toEqual([])
+  await ui.unmount()
+})
+
+test('botões: no Windows, sem o navegador do app, abre pelo explorer.exe (não há open)', async ($, on) => {
+  const m = await iniciar($, on, {
+    arquivos: { [`${ORQ}/barra.json`]: BARRA_JSON_COM_URL },
+    env: { OS: 'Windows_NT' },
+    ferramenta: tool => {
+      if (tool === 'mcp__Claude_Browser__preview_start') throw new Error('no tool named mcp__Claude_Browser__preview_start')
+      return { text: 'ok' }
+    },
+  })
+  const ui = await montar($, 'terminal')
+  await ui.press({ key: 'orquestracao@ichikawa/perguntas' })
+  expect(m.rodadas).toContainEqual(['explorer.exe', 'http://127.0.0.1:4800'])
+  expect(m.rodadas.find(a => a[0] === 'open')).toBeUndefined()
   await ui.unmount()
 })
 
@@ -335,6 +359,25 @@ test('ausente: ICHIKAWA_HOME troca a pasta', async ($, on) => {
   expect(m.arquivos.has('/tmp/outra/ausente.json')).toBe(true)
 })
 
+test('ausente: sem HOME (Windows), a pasta sai do USERPROFILE', async ($, on) => {
+  const m = await iniciar($, on, { env: { HOME: '', USERPROFILE: 'C:\\Users\\x' } })
+  const ui = await montar($, 'desktop')
+  await ui.press({ key: 'ausente' })
+  await ui.unmount()
+  const gravados = [...m.arquivos.keys()]
+  expect(gravados.some(k => k.endsWith('/Users/x/.claude/ichikawa/ausente.json'))).toBe(true)
+  expect(gravados.some(k => k.includes('undefined'))).toBe(false)
+})
+
+test('ausente: sem HOME nem USERPROFILE, não grava em undefined/ e avisa no log', async ($, on) => {
+  const m = await iniciar($, on, { env: { HOME: '', USERPROFILE: '' } })
+  const ui = await montar($, 'desktop')
+  await ui.press({ key: 'ausente' })
+  await ui.unmount()
+  expect([...m.arquivos.keys()].some(k => k.includes('undefined'))).toBe(false)
+  expect(m.logs.some(l => l.includes('sem HOME nem USERPROFILE'))).toBe(true)
+})
+
 // ---- pedidos da página ----
 
 const pedido = (extra: Record<string, unknown> = {}) =>
@@ -346,7 +389,7 @@ test('pedidos: responder a outra sessão manda send_message e apaga o pedido', a
   const envio = m.chamadas.find(c => c.tool === 'mcp__ccd_session_mgmt__send_message')
   expect(envio?.session_id).toBe('local_outra')
   expect(envio?.message).toBe(`${AVISO_DE_REMETENTE}\n\nPode apagar.`)
-  expect(m.rodadas.some(a => a[0] === 'mv' && a[2] === `${ICH}/pedidos/tomados/p1.json`), 'tomou por mv').toBe(true)
+  expect(m.rodadas.some(a => moveu(a) && a[5] === `${ICH}/pedidos/tomados/p1.json`), 'tomou por rename').toBe(true)
   expect([...m.arquivos.keys()].filter(k => k.includes('/pedidos/'))).toEqual([])
 })
 
@@ -388,7 +431,7 @@ test('pedidos: a orquestradora da reserva entra antes de qualquer outra e recebe
   expect(m.prompts).toEqual(['A dona não vai receber: Pode apagar.'])
 })
 
-test('pedidos: outra sessão tomou antes (mv falha): nada é enviado', async ($, on) => {
+test('pedidos: outra sessão tomou antes (o rename falha): nada é enviado', async ($, on) => {
   const m = await iniciar($, on, { arquivos: { [`${ICH}/pedidos/p1.json`]: pedido() }, mvFalha: true })
   await m.relogio.advance(5_000)
   expect(m.chamadas.filter(c => !LEITURA_DO_APP.test(String(c.tool))).length).toBe(0)
@@ -436,7 +479,7 @@ test('pedidos: sem a pasta não lê nada além de conferir que ela não existe',
   const m = await iniciar($, on)
   const antes = m.rodadas.length
   await m.relogio.advance(5_000)
-  expect(m.rodadas.filter(a => a[0] === 'mv' || a[0] === 'mkdir').length).toBe(0)
+  expect(m.rodadas.filter(moveu).length).toBe(0)
   expect(m.rodadas.length).toBe(antes)
 })
 
@@ -473,7 +516,7 @@ test('sessões: ao abrir e a cada 60 s grava sessoes-do-app.json com a própria 
   expect(gravado.sessoes.map((s: { sessionId: string }) => s.sessionId)).toEqual([EU, 'local_f7'])
   expect(gravado.sessoes[1]).toMatchObject({ isRunning: true, prNumber: 9, prState: 'OPEN', link: 'claude://x/local_f7' })
   expect(gravado.sessoes[1].group).toBeUndefined()
-  expect(m.rodadas.some(a => a[0] === 'mv' && String(a[1]).endsWith('.tmp') && a[2] === ARQ_SESSOES)).toBe(true)
+  expect(m.rodadas.some(a => moveu(a) && String(a[4]).endsWith('.tmp') && a[5] === ARQ_SESSOES)).toBe(true)
   expect([...m.arquivos.keys()].some(k => k.endsWith('.tmp'))).toBe(false)
   await m.relogio.advance(61_000)
   expect(lidas(m)).toBe(2)

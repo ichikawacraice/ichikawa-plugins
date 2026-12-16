@@ -4,9 +4,9 @@
 // A comparação é pelo caminho relativo à raiz do repositório, igual em worktrees diferentes.
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { avisar, caminhoDe, lerEntrada, rodar } from './comum.mjs';
+import { avisar, caminhoDe, comBarra, lerEntrada, rodar } from './comum.mjs';
 import * as estado from '../lib/estado.mjs';
 import { tocaArea } from '../lib/area.mjs';
 
@@ -14,7 +14,10 @@ const PRAZO_DO_GIT_MS = 5_000;
 
 const real = (p) => { try { return realpathSync(p); } catch { return null; } };
 
-/** O caminho do arquivo relativo à raiz do repositório dele, ou `null` fora de repositório. */
+/**
+ * O caminho do arquivo relativo à raiz do repositório dele, com `/` (a área é gravada assim), ou `null` fora de
+ * repositório. No Windows o `relative` devolve com `\` e, entre drives diferentes, o caminho absoluto.
+ */
 export function relativoAoRepositorio(caminhoAbsoluto, cwd) {
   try {
     const pasta = real(dirname(caminhoAbsoluto)) ?? real(cwd);
@@ -23,7 +26,7 @@ export function relativoAoRepositorio(caminhoAbsoluto, cwd) {
       encoding: 'utf8', timeout: PRAZO_DO_GIT_MS, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
     const rel = relative(real(topo), join(pasta, basename(caminhoAbsoluto)));
-    return rel && !rel.startsWith('..') ? rel : null;
+    return rel && !rel.startsWith('..') && !isAbsolute(rel) ? comBarra(rel) : null;
   } catch { return null; }
 }
 

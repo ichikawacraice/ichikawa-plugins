@@ -91,7 +91,7 @@ Depois, `"test:afetados": "node scripts/testes-afetados-pelo-registro.mjs"` no `
 Ajuste no topo do seletor o que é do projeto:
 - `ehArquivoDeTeste` e `EXCLUIR`, iguais ao `include` e ao `exclude` do vitest. Um spec do Playwright fora do `EXCLUIR` entra como `sem-registro` em todo PR;
 - `ALIASES` e `BARRIS`, para os cortes;
-- `TESTES_VITEST`, o comando (num monorepo pnpm, `"pnpm vitest"`).
+- `TESTES_VITEST`, o comando (num monorepo pnpm, `"pnpm vitest"`). No Windows o `npx` padrão roda pelo npm ao lado do node; o `pnpm` é um `.cmd`, que o seletor não roda sem shell: lá use `"node node_modules/vitest/vitest.mjs"`.
 
 O tronco é `origin/develop`, `origin/main` ou `origin/master`. Sem nenhum deles, o seletor para e pede `--base`, em vez de comparar com o `HEAD` e dizer "nada mudou".
 

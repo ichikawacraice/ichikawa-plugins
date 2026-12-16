@@ -31,7 +31,19 @@ Na primeira rodada, o comando confere as ferramentas abaixo e pergunta uma vez s
 brew install gitleaks trufflehog semgrep osv-scanner
 ```
 
-No Windows: `winget install gitleaks` e `winget install trufflesecurity.trufflehog`. Os scripts e os ganchos são Node, que o Claude Code já traz, e valem em macOS, Linux e Windows.
+No Windows, veja [No Windows](#no-windows). Os scripts e os ganchos são Node, que o Claude Code já traz, e valem em macOS, Linux e Windows.
+
+### No Windows
+
+```powershell
+winget install --id Gitleaks.Gitleaks -e
+winget install --id Google.OSVScanner -e
+pip install semgrep    # ou: uv tool install semgrep
+```
+
+O TruffleHog e o Semgrep não estão no winget. Do TruffleHog, baixe o `trufflehog_<versão>_windows_amd64.tar.gz` das [releases](https://github.com/trufflesecurity/trufflehog/releases) e ponha o `trufflehog.exe` numa pasta do PATH.
+
+O gancho chama o `claude` do PATH (o do instalador, `~/.local/bin/claude.exe`), que tem login próprio, separado do app desktop. O aviso `claude -p saiu com 1` costuma ser esse login vencido: rode `claude` num terminal e entre de novo.
 
 | Ferramenta | Para quê | Sem ela |
 |---|---|---|
@@ -137,7 +149,7 @@ O médio também pede confirmação quando passa de 10 lotes (cerca de 250 arqui
 
 Você não precisa lembrar de rodar.
 
-**No Claude Code, já vem ligado.** Quando o Claude vai rodar `gh pr create` ou `git push`, o plugin roda o `/seguranca:revisar leve` antes, com a base padrão. O comando **segue de qualquer jeito**: o gancho só mostra o resultado e, se houver achado alto ou segredo, avisa você e o Claude. Roda uma vez por commit: o segundo push do mesmo commit não repete. O primeiro push de um commit novo espera a revisão, de 20 segundos a 2 minutos.
+**No Claude Code, já vem ligado.** Quando o Claude vai rodar `gh pr create` ou `git push` (pela ferramenta Bash, ou pela PowerShell no Windows), o plugin roda o `/seguranca:revisar leve` antes, com a base padrão. O comando **segue de qualquer jeito**: o gancho só mostra o resultado e, se houver achado alto ou segredo, avisa você e o Claude. Roda uma vez por commit: o segundo push do mesmo commit não repete. O primeiro push de um commit novo espera a revisão, de 20 segundos a 2 minutos.
 
 **No `git push` do terminal, opcional por repositório:**
 
@@ -151,7 +163,7 @@ Você não precisa lembrar de rodar.
 - Já tem um pre-push seu? O comando não mexe nele e avisa.
 - Depois de atualizar o plugin, rode `/seguranca:ligar-no-repo` de novo para atualizar a cópia do gancho.
 
-Se a revisão não rodar (sem base, `claude` fora do PATH), o gancho avisa e não guarda nada: tenta de novo no próximo push. O que ele guarda fica em `.git/seguranca/`, fora do repositório.
+Se a revisão não rodar (sem base, `claude` fora do PATH, login do `claude` vencido), o gancho avisa e não guarda nada: tenta de novo no próximo push. O que ele guarda fica em `.git/seguranca/`, fora do repositório.
 
 ## Ler o resultado
 
@@ -202,7 +214,7 @@ Tirar do código não basta: quem tem acesso ao repositório lê o histórico. *
 
 ## Manter o plugin
 
-- Testes da parte sem modelo (preparo, ferramentas, regras da casa, mapa da superfície, alvo e lotes do varrer, ganchos com um `claude` falso, pre-push num remoto local, e o `varrer-loja` contra uma loja falsa num servidor local que registra os métodos recebidos): `node --test plugins/seguranca/scripts/tests/*.test.mjs`. As regras pulam sem Semgrep.
+- Testes da parte sem modelo (preparo, ferramentas, regras da casa, mapa da superfície, alvo e lotes do varrer, ganchos com um `claude` falso, pre-push num remoto local, e o `varrer-loja` contra uma loja falsa num servidor local que registra os métodos recebidos): `node --test plugins/seguranca/scripts/tests/*.test.mjs`. As regras pulam sem Semgrep; sem gitleaks, os testes que dependem dele pulam ou deixam de conferir o segredo. No Windows, o PATH "só com git e node" usa as pastas dos dois no lugar do symlink, que pede administrador.
 - As regras da casa sem modelo estão em [`regras/casa.yaml`](regras/casa.yaml); a rota pública sem sessão sai do mapa (`scripts/superficie.mjs`).
 - O gitleaks roda com a configuração do plugin ([`regras/gitleaks.toml`](regras/gitleaks.toml): as regras padrão mais credencial em constante) e com `--ignore-gitleaks-allow`. O `.gitleaks.toml` e os comentários `gitleaks:allow` do repositório analisado não escondem segredo da revisão.
 - Nos ganchos, o `claude -p` sem ninguém olhando só pode rodar o `preparar.mjs` do plugin, não qualquer `node`. O pre-push e a marca do `varrer` ficam no diretório comum do git: valem para todas as worktrees.

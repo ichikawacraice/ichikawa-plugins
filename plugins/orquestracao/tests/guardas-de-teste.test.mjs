@@ -11,7 +11,8 @@ function arquivosDeTeste(pasta) {
   return readdirSync(pasta, { withFileTypes: true }).flatMap((e) => {
     const caminho = join(pasta, e.name);
     if (e.isDirectory()) return e.name === 'node_modules' || e.name === 'fixtures' ? [] : arquivosDeTeste(caminho);
-    const rel = relative(RAIZ, caminho);
+    // Com `/`: no Windows o relative devolve com `\` e a regex espera `/`.
+    const rel = relative(RAIZ, caminho).replaceAll('\\', '/');
     return ARQUIVO_DE_TESTE.test(e.name) && PASTAS_DE_TESTE.test(rel) ? [rel] : [];
   });
 }

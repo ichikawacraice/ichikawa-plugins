@@ -18,9 +18,13 @@ function raizDoProjeto(inicio) {
   }
 }
 
+// No win32 o caminho não diferencia caixa: o cwd vem com `C:`, o installed_plugins.json pode trazer `c:`.
+const normalizar = (c) => (process.platform === 'win32' ? resolve(c).toLowerCase() : resolve(c));
+
 function contem(pasta, alvo) {
-  const p = resolve(pasta);
-  return alvo === p || alvo.startsWith(p.endsWith(sep) ? p : p + sep);
+  const p = normalizar(pasta);
+  const a = normalizar(alvo);
+  return a === p || a.startsWith(p.endsWith(sep) ? p : p + sep);
 }
 
 function instalados() {

@@ -39,6 +39,10 @@ test('turno que gravou a entrega e termina sem se arquivar volta à sessão com 
   assert.match(saida.reason, /"self"/);
 });
 
+test('no Windows a entrega pelo perguntas.cmd também conta', () => {
+  assert.equal(cobrarArquivamento(entrada(turno([ENTREGAR.replace('perguntas', 'perguntas.cmd')])))?.decision, 'block');
+});
+
 test('arquivamento recusado: o turno seguinte da mesma sessão cobra de novo, sem entregar outra vez', () => {
   cobrarArquivamento(entrada(turno([ENTREGAR])));
   assert.equal(cobrarArquivamento(entrada(turno(['ls']), { stop_hook_active: true })), null, 'a volta forçada não cobra de novo');

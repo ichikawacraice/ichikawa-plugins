@@ -10,7 +10,8 @@ import { lerEntrada, rodar } from './comum.mjs';
 const CAUDA_DO_TRANSCRIPT = 512 * 1024;
 // Só no começo da linha (depois de marcador de lista, citação ou título): `**D34` ou `**IZA-Q9`.
 const BLOCO = /^[ \t>#*+-]*\*\*(?:D(\d+)|([A-Z0-9]{3})-(Q\d+))\b/gm;
-const GRAVA_PERGUNTA = /\bperguntas\s+nova\b/;
+// `perguntas.cmd`: o nome explícito do CLI no PowerShell e no cmd do Windows.
+const GRAVA_PERGUNTA = /\bperguntas(?:\.cmd)?\s+nova\b/;
 
 // Bloco `Dn` só conta quando pede decisão: recomendação no trecho dele (até o próximo bloco) ou `?` na linha do
 // título, e a linha do título não diz que já foi decidido. Sem isso, a recapitulação (`**D19, aceito pelo operador:**`,

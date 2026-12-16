@@ -27,8 +27,8 @@
 // Uso: node scripts/testes-afetados-pelo-registro.mjs [--base <ref>] [--so-listar]
 //   TESTES_VITEST  comando do vitest (padrão: "npx vitest"; num monorepo pnpm, "pnpm vitest")
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { leOCaminho, lerEntradas, listaAPasta, paiDe, pastaDoRegistro } from './registro-de-leituras.mjs';
 
@@ -338,6 +338,16 @@ async function custoDosTempos(raiz, pasta = '.tempos', rodadas = 10) {
   }
 }
 
+/**
+ * `[comando, args]` como o `spawnSync` roda sem shell. No Windows o `npx` é um `npx.cmd`, que o Node não executa sem shell
+ * (ENOENT/EINVAL): vai o `npx-cli.js` do npm que vem ao lado do node, com o próprio node. O resto fica como veio.
+ */
+export function semShell(comando, args, { plataforma = process.platform, node = process.execPath, existe = existsSync } = {}) {
+  if (plataforma !== 'win32' || comando !== 'npx') return [comando, args];
+  const npx = join(dirname(node), 'node_modules', 'npm', 'bin', 'npx-cli.js');
+  return existe(npx) ? [node, [npx, ...args]] : [comando, args];
+}
+
 const dizer = (texto) => process.stderr.write(`[afetados] ${texto}\n`);
 const minutos = (ms) => `${Math.floor(ms / 60_000)}m${String(Math.round((ms % 60_000) / 1000)).padStart(2, '0')}s`;
 const PORQUES = {
@@ -366,7 +376,7 @@ function rodar(arquivos, soListar, relatorio) {
   const [comando, ...antes] = (process.env.TESTES_VITEST || 'npx vitest').split(' ');
   // Na seleção, `--passWithNoTests`: um escolhido que o `exclude` do vitest descarta não vira vermelho falso.
   const args = arquivos === null ? [...antes, 'run'] : [...antes, 'run', '--passWithNoTests', ...arquivos];
-  const r = spawnSync(comando, args, { stdio: 'inherit' });
+  const r = spawnSync(...semShell(comando, args), { stdio: 'inherit' });
   if (r.error) dizer(`não consegui rodar \`${comando}\` (${r.error.message}) — confira TESTES_VITEST`);
   return r.status ?? 1;
 }

@@ -47,12 +47,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/sem-no-verify.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/laco-sem-prazo.mjs\"",
             "timeout": 10
-          },
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/laco-sem-prazo.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/sem-no-verify.mjs\"",
             "timeout": 10
           },
           {

@@ -12,6 +12,7 @@ const S = (...nomes) => new Set(nomes);
 
 const plano = (content, extra = {}) => ({ tool_name: 'Write', cwd: tmp, tool_input: { file_path: join(tmp, 'docs/planos/2026-12-01-novo.md'), content }, ...extra });
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
+const powershell = (command) => ({ tool_name: 'PowerShell', tool_input: { command } });
 const agente = (subagent_type, tool_name = 'Agent') => ({ tool_name, tool_input: { subagent_type, prompt: 'x' } });
 
 test('skillsChamadas acha tool_use Skill e command-name, e ignora texto solto', () => {
@@ -77,6 +78,24 @@ test('commit fix com depurar ou receber-revisao passa; commit não-fix passa', (
   assert.equal(decidir(bash('git commit -m "fixture: x"'), S()), null);
   assert.equal(decidir(bash('git status'), S()), null);
   assert.equal(decidir(bash('git commit -m "$(cat <<\'EOF\'\nfeat: x\n\nfix: y\nEOF\n)"'), S()), null);
+});
+
+test('no PowerShell o commit fix também é recusado, com -m ou here-string; o here-string no bash não muda nada', () => {
+  for (const c of [
+    'git commit -m "fix: x"',
+    'git.exe commit -m \'fix(barra): x\'',
+    "git commit -m @'\nfix: x\n\nCorpo\n'@",
+    'git commit -m @"\r\n  fix: x\r\n"@',
+  ]) assert.match(decidir(powershell(c), S()), /orquestracao:depurar/, c);
+  assert.equal(decidir(powershell("git commit -m @'\nfeat: x\n\nfix: y\n'@"), S()), null);
+  assert.equal(decidir(powershell("git commit -m @'\nfix: x\n'@"), S('depurar')), null);
+  assert.equal(decidir(bash("git commit -m @'\nfix: x\n'@"), S()), null, 'no bash o @ é parte da mensagem');
+});
+
+test('plano novo com o caminho do Windows (\\) também é visto', () => {
+  const p = join(tmp, 'docs', 'planos', '2026-12-01-win.md').replaceAll('/', '\\');
+  const entrada = { tool_name: 'Write', cwd: tmp, tool_input: { file_path: p, content: '# x' } };
+  assert.match(decidir(entrada, S()) ?? '', /orquestracao:planejar/);
 });
 
 test('entrada com agent_id passa', () => {

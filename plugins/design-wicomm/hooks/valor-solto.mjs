@@ -103,7 +103,7 @@ export function decidir(evento, ctx) {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       additionalContext:
-        `Valor solto na tela que está sendo escrita (${caminho.split("/").pop()}): ${mostrados}${resto}. ` +
+        `Valor solto na tela que está sendo escrita (${caminho.split(sep).join("/").split("/").pop()}): ${mostrados}${resto}. ` +
         "A base pede token: cor, espaço, tipo, raio, sombra e duração saem da escala da DESIGN, a cor de voz sai do idioma de cor (COR-05), e ícone só de `lucide-react`. " +
         "Troque pelo token; se a escala não tem o valor, ele entra no token com motivo (ou na exceção local `valorSolto.ignorar` do design/design-system.json). " +
         "Isto é aviso: a guarda do CI é quem reprova.",

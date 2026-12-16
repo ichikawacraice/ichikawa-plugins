@@ -9,7 +9,7 @@
 //
 // Uso: node scripts/os-lentos.mjs [--pasta .tempos] [--rodadas 10] [--top 15]
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const mediana = (xs) => {
@@ -18,12 +18,15 @@ export const mediana = (xs) => {
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 };
 
-/** `{ arquivo: ms }` de um relatório JSON do vitest (formato do jest: `testResults[].name/startTime/endTime`). */
+/**
+ * `{ arquivo: ms }` de um relatório JSON do vitest (formato do jest: `testResults[].name/startTime/endTime`). O arquivo
+ * vai relativo à raiz e com `/`, como o git o dá (no Windows o `relative` devolve com `\`).
+ */
 export function temposDoRelatorio(relatorio, raiz = process.cwd()) {
   const r = {};
   for (const t of relatorio?.testResults ?? []) {
     if (typeof t?.name !== 'string' || !Number.isFinite(t.startTime) || !Number.isFinite(t.endTime)) continue;
-    r[relative(raiz, t.name)] = Math.max(0, t.endTime - t.startTime);
+    r[relative(raiz, t.name).split(sep).join('/')] = Math.max(0, t.endTime - t.startTime);
   }
   return r;
 }

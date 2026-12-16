@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// PreToolUse (Write|Edit|MultiEdit e Bash): perguntar antes de gravar segredo de verdade em arquivo e antes de `git add .env`.
+// PreToolUse (Write|Edit|MultiEdit, Bash e PowerShell): perguntar antes de gravar segredo de verdade em arquivo e antes
+// de `git add .env`.
 // Só padrão de alta confiança (chave AWS, token do GitHub, chave privada, JWT...): fica de fora `senha = ...`, `Bearer ...` e
 // URL com credencial, que em fixture e doc geram ruído. `.env.example` é o lugar certo de exemplo e passa.
 // A pergunta nomeia o padrão, nunca o valor. Ideia do ECC (governance-capture, MIT, affaan-m/ECC 2.2.3), que só registrava o
 // achado; aqui pergunta. As expressões vêm de varredura-entre-sessoes.mjs.
-import { basename } from 'node:path';
+import { basename, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { caminhoDe, lerEntrada, responder, rodar, textoGravado } from './comum.mjs';
+import { caminhoDe, ehGit, ehShell, lerEntrada, responder, rodar, textoGravado } from './comum.mjs';
 import { SEGREDOS, segredosEm, nomesDe } from './varredura-entre-sessoes.mjs';
 import { segmentos } from './sem-no-verify.mjs';
 
@@ -24,20 +25,22 @@ function gravandoSegredo(entrada) {
   return achados.length ? `${basename(p)} receberia segredo (${nomesDe(achados)}). Segredo vai em variável de ambiente ou no gerenciador de segredos, não em arquivo do repositório; o exemplo vai em .env.example.` : null;
 }
 
-function addDeEnv(comando) {
-  for (const tokens of segmentos(comando)) {
-    const g = tokens.findIndex((t) => t.split('/').pop() === 'git');
+function addDeEnv(comando, opcoes) {
+  // O caminho do PowerShell é do Windows (`C:\repo\.env`): o nome sai pelas regras de lá, em qualquer sistema.
+  const nomeDe = opcoes.powershell ? win32.basename : basename;
+  for (const tokens of segmentos(comando, opcoes)) {
+    const g = tokens.findIndex(ehGit);
     if (g < 0) continue;
     const i = tokens.indexOf('add', g);
     if (i < 0) continue;
-    const env = tokens.slice(i + 1).filter((t) => !t.startsWith('-')).map((t) => basename(t)).find(ehEnvReal);
+    const env = tokens.slice(i + 1).filter((t) => !t.startsWith('-')).map((t) => nomeDe(t)).find(ehEnvReal);
     if (env) return `git add de ${env}: arquivo .env guarda segredo e não entra no repositório. Para exemplo, use .env.example.`;
   }
   return null;
 }
 
 export function decidir(entrada) {
-  if (entrada.tool_name === 'Bash') return addDeEnv(entrada.tool_input?.command);
+  if (ehShell(entrada.tool_name)) return addDeEnv(entrada.tool_input?.command, { powershell: entrada.tool_name === 'PowerShell' });
   return gravandoSegredo(entrada);
 }
 

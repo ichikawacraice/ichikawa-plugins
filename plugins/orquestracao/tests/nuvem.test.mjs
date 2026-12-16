@@ -1,7 +1,7 @@
 // A entrega da dona na nuvem viaja no corpo do PR e a vigia do Mac a importa (ICH-F70).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, linkSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as estado from '../lib/estado.mjs';
@@ -11,17 +11,41 @@ import { blocoDaEntrega, corpoComBloco, importarDaNuvem, lerBlocos } from '../li
 const PROJETO = 'ichikawa-plugins';
 const CINCO_MIN = 5 * 60 * 1000;
 const PATH_ORIGINAL = process.env.PATH;
+const NODE_OPTIONS_ORIGINAL = process.env.NODE_OPTIONS;
+const NO_WINDOWS = process.platform === 'win32';
 let saida;
 let ghEstado;
 const rodar = (...args) => { saida = []; return main(args, (s) => saida.push(s)); };
+
+let pastaDoGhExe;
+
+/**
+ * No Windows o `execFileSync('gh')` sem shell só roda `gh.exe` (script com shebang e `.cmd` não): o gh falso de lá
+ * é o próprio node com o nome `gh.exe` (link, ou cópia), que roda o script pelo `--require` do NODE_OPTIONS antes
+ * de olhar os argumentos. O `pr` chega como o caminho do script principal: volta a ser o primeiro argumento.
+ */
+function ghFalsoNoWindows(pasta, corpo) {
+  if (!pastaDoGhExe) {
+    pastaDoGhExe = mkdtempSync(join(tmpdir(), 'gh-exe-'));
+    try { linkSync(process.execPath, join(pastaDoGhExe, 'gh.exe')); } catch { copyFileSync(process.execPath, join(pastaDoGhExe, 'gh.exe')); }
+  }
+  const script = join(pasta, 'gh.cjs');
+  writeFileSync(script, `if (require('node:path').basename(process.execPath).toLowerCase() === 'gh.exe') {
+process.argv.splice(1, 1, 'gh', require('node:path').basename(process.argv[1]));
+${corpo}
+process.exit(0);
+}
+`);
+  process.env.NODE_OPTIONS = `--require "${script.replace(/\\/g, '/')}"`;
+  process.env.PATH = `${pastaDoGhExe};${PATH_ORIGINAL}`;
+}
 
 /** Um `gh` falso no PATH: `pr view/edit/list` sobre os PRs de um JSON, registrando cada chamada. */
 function instalarGhFalso(prs, { falhar = false } = {}) {
   const pasta = mkdtempSync(join(tmpdir(), 'gh-falso-'));
   ghEstado = join(pasta, 'estado.json');
   writeFileSync(ghEstado, JSON.stringify({ prs, chamadas: [] }));
-  writeFileSync(join(pasta, 'gh'), `#!/usr/bin/env node
-const fs = require('node:fs');
+  const corpo = `const fs = require('node:fs');
 const arq = ${JSON.stringify(ghEstado)};
 const s = JSON.parse(fs.readFileSync(arq, 'utf8'));
 const a = process.argv.slice(2);
@@ -32,7 +56,10 @@ const opc = (n) => a[a.indexOf(n) + 1];
 if (a[0] === 'pr' && a[1] === 'view') { process.stdout.write(JSON.stringify({ body: s.prs[a[2]].body })); }
 else if (a[0] === 'pr' && a[1] === 'edit') { s.prs[a[2]].body = opc('--body'); fs.writeFileSync(arq, JSON.stringify(s)); }
 else if (a[0] === 'pr' && a[1] === 'list') { process.stdout.write(JSON.stringify(Object.entries(s.prs).map(([n, p]) => ({ number: Number(n), body: p.body })))); }
-else process.exit(2);
+else process.exit(2);`;
+  if (NO_WINDOWS) return ghFalsoNoWindows(pasta, corpo);
+  writeFileSync(join(pasta, 'gh'), `#!/usr/bin/env node
+${corpo}
 `);
   chmodSync(join(pasta, 'gh'), 0o755);
   process.env.PATH = `${pasta}:${PATH_ORIGINAL}`;
@@ -47,7 +74,12 @@ beforeEach(() => {
   delete process.env.CLAUDE_CODE_HOST_SESSION_ID;
   delete process.env.CLAUDE_CODE_REMOTE;
 });
-afterEach(() => { process.env.PATH = PATH_ORIGINAL; delete process.env.CLAUDE_CODE_REMOTE; });
+afterEach(() => {
+  process.env.PATH = PATH_ORIGINAL;
+  if (NODE_OPTIONS_ORIGINAL === undefined) delete process.env.NODE_OPTIONS;
+  else process.env.NODE_OPTIONS = NODE_OPTIONS_ORIGINAL;
+  delete process.env.CLAUDE_CODE_REMOTE;
+});
 
 test('o bloco vai e volta mesmo com --> no resultado, e entregar de novo troca o bloco do mesmo item', () => {
   const bloco = blocoDaEntrega({ item: 'F9', sigla: 'ICH', pr: 5, entrega: ENTREGA });

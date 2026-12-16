@@ -103,7 +103,9 @@ export function modulosDoWorker(estadoDoWorker) {
   if (mapa === null || mapa === undefined || typeof mapa.keys !== 'function') return null;
   const caminhos = [];
   for (const chave of mapa.keys()) {
-    caminhos.push(String(chave).replace(/^file:\/\//, '').replace(/^\/@fs\//, '/').split(/[?#]/)[0]);
+    // No Windows a chave é `/@fs/C:/…` ou `file:///C:/…`: a barra antes da letra do drive sai.
+    const caminho = String(chave).replace(/^file:\/\//, '').replace(/^\/@fs\//, '/').replace(/^\/([A-Za-z]:\/)/, '$1');
+    caminhos.push(caminho.split(/[?#]/)[0]);
   }
   return caminhos;
 }
@@ -143,15 +145,18 @@ const posix = (caminho) => caminho.split(sep).join('/');
 /**
  * Um caminho absoluto, relativo à raiz e em POSIX; `""` é a própria raiz. `null` se está fora de todas as `raizes`
  * (a crua e a real: `/var` → `/private/var` no macOS) ou dentro de `node_modules` / `.git`.
+ * Compara em POSIX: no Windows o git dá a raiz com `/` (`C:/repo`) e o Node dá o caminho com `\` (`C:\repo\a.ts`).
  */
 export function relativoARaiz(absoluto, raizes) {
   if (typeof absoluto !== 'string' || !isAbsolute(absoluto)) return null;
-  const limpo = absoluto.length > 1 && absoluto.endsWith(sep) ? absoluto.slice(0, -1) : absoluto;
-  for (const raiz of raizes) {
-    if (!raiz) continue;
+  const emPosix = posix(absoluto);
+  const limpo = emPosix.length > 1 && emPosix.endsWith('/') ? emPosix.slice(0, -1) : emPosix;
+  for (const bruta of raizes) {
+    if (!bruta) continue;
+    const raiz = posix(bruta);
     if (limpo === raiz) return '';
-    if (!limpo.startsWith(raiz + sep)) continue;
-    const rel = posix(limpo.slice(raiz.length + 1));
+    if (!limpo.startsWith(`${raiz}/`)) continue;
+    const rel = limpo.slice(raiz.length + 1);
     if (rel.split('/').some((parte) => FORA_DO_REGISTRO.has(parte))) return null;
     return rel;
   }
@@ -434,7 +439,7 @@ export function classificarSubprocesso({ programa, args, cwd = null }, ambiente)
     if (outro.sempre) sempre = true;
   };
 
-  if (String(programa).includes('/')) {
+  if (String(programa).includes('/') || String(programa).includes(sep)) {
     const abs = absolutoDe(String(programa), base);
     const rel = abs === null ? null : relativoARaiz(abs, raizes);
     if (rel !== null && rel !== '' && existe(abs)) {
@@ -509,7 +514,7 @@ function varreduraDoGit(sub, resto, { base, raizes, existe, ehPasta }) {
     const rel = abs === null ? null : relativoARaiz(abs, raizes);
     if (rel !== null) marcas.add(`${rel === '' ? '.' : rel}${RECURSIVA}`);
   };
-  const topo = raizes.find((r) => r && (base === r || base.startsWith(r + sep))) ?? null;
+  const topo = raizes.find((r) => r && (posix(base) === posix(r) || posix(base).startsWith(`${posix(r)}/`))) ?? null;
   if (pathspec.length === 0) marcar(base);
   for (const spec of pathspec) {
     let alvo = spec;

@@ -101,11 +101,30 @@ export function caminhoDe(entrada) {
   return resolve(entrada.cwd || process.cwd(), p);
 }
 
+/** O caminho com `/` (o Windows usa `\`), para as regras de caminho valerem nos dois sistemas. */
+export const comBarra = (p) => String(p ?? '').replace(/\\/g, '/');
+
+/** O comando é o git, chamado pelo nome ou pelo caminho (`/usr/bin/git`, `git.exe`, `C:\…\git.exe`). */
+export function ehGit(token) {
+  const nome = comBarra(token).split('/').pop();
+  return nome === 'git' || /^git\.exe$/i.test(nome);
+}
+
+/**
+ * A ferramenta roda comando de shell: `Bash` e, no Windows, `PowerShell` (o shell principal do Claude Code lá). No macOS
+ * a ferramenta `PowerShell` não existe: lá só a `Bash` chega aqui.
+ */
+export const ehShell = (ferramenta) => ferramenta === 'Bash' || ferramenta === 'PowerShell';
+
+// No Windows a letra do drive e as pastas não diferenciam maiúsculas: `C:\Users` e `c:\users` são a mesma pasta.
+const paraComparar = (p) => (process.platform === 'win32' ? comBarra(p).toLowerCase() : comBarra(p));
+
 /** Pastas que não são código de produto: a ~/.claude, os rascunhos e as temporárias. */
 export function foraDoProduto(p) {
-  return p.startsWith(join(homedir(), '.claude') + '/')
-    || p.startsWith(resolve(tmpdir()) + '/')
-    || /^\/(private\/)?(tmp|var\/folders)\//.test(p);
+  const q = paraComparar(p);
+  return q.startsWith(paraComparar(join(homedir(), '.claude')) + '/')
+    || q.startsWith(paraComparar(resolve(tmpdir())) + '/')
+    || /^\/(private\/)?(tmp|var\/folders)\//.test(q);
 }
 
 export function rodar(nome, fn) {

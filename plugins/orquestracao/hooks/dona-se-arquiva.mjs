@@ -10,7 +10,8 @@ import * as estado from '../lib/estado.mjs';
 import { lerEntrada, marcadorDe, papelDe, rodar } from './comum.mjs';
 import { turnoAtual } from './pergunta-no-painel.mjs';
 
-const ENTREGAR = /\bperguntas\s+item\s+entregar\b/;
+// `perguntas.cmd`: o nome explícito do CLI no PowerShell e no cmd do Windows.
+const ENTREGAR = /\bperguntas(?:\.cmd)?\s+item\s+entregar\b/;
 const MAXIMO_DE_COBRANCAS = 3;
 
 const lerContagem = (arquivo) => (existsSync(arquivo) ? Number(readFileSync(arquivo, 'utf8')) || 0 : null);
