@@ -25,9 +25,9 @@
       "description": "Design system for Wicomm's internal React apps, with the brand theme. For internal projects only."
     },
     {
-      "name": "seguranca",
-      "source": "./plugins/seguranca",
-      "description": "Revisão de segurança que o dev roda no próprio PR, no Mac e sem CI: segredos, triagem sem modelo, revisor Sonnet com as regras da casa e segunda leitura Opus."
+      "name": "security",
+      "source": "./plugins/security",
+      "description": "A security review the developer runs on their own PR, on their machine and without CI: secrets, model-free triage, a Sonnet reviewer with the house rules and an Opus second read."
     }
   ]
 }
