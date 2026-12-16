@@ -1,36 +1,36 @@
 #!/usr/bin/env node
-// PreToolUse (mcp__ccd_turn__wrap_up): a pergunta da caixa de próximo passo do app some com a sessão e não chega
-// ao Inari. Toda caixa com pergunta (com `blocked` ou sem: as duas esperam o operador) só passa citando um id gravado
-// (`IZA-Q12`) ou depois de `perguntas nova` no mesmo turno. Hook com erro deixa passar.
+// PreToolUse (mcp__ccd_turn__wrap_up): the question in the app's next-step box goes away with the session and doesn't
+// reach Inari. Every box with a question (with `blocked` or without: both wait on the operator) only passes citing a
+// recorded id (`IZA-Q12`) or after `questions new` in the same turn. A hook that errors lets things through.
 import { fileURLToPath } from 'node:url';
-import * as estado from '../lib/estado.mjs';
-import { lerEntrada, responder, rodar } from './comum.mjs';
-import { gravada, turnoAtual } from './pergunta-no-painel.mjs';
+import * as state from '../lib/state.mjs';
+import { readInput, respond, run } from './common.mjs';
+import { recorded, currentTurn } from './question-on-panel.mjs';
 
-const ID_CITADO = /\b([A-Z0-9]{3})-(Q\d+)\b/g;
-const GRAVA_PERGUNTA = /\bperguntas\s+nova\b/;
+const CITED_ID = /\b([A-Z0-9]{3})-(Q\d+)\b/g;
+const RECORDS_QUESTION = /\bquestions\s+new\b/;
 
-export function decidir(entrada) {
-  const i = entrada.tool_input ?? {};
+export function decide(input) {
+  const i = input.tool_input ?? {};
   if (typeof i.ask !== 'string' || !i.ask.trim()) return null;
-  const projeto = estado.nomeDoProjeto(entrada.cwd || process.cwd());
-  const s = estado.sigla(projeto);
-  const citados = [...i.ask.matchAll(ID_CITADO)].map((m) => ({ sigla: m[1], id: m[2] }));
-  const comoGravar = `\`perguntas nova --titulo … --caso … --se-nao … --recomendacao … --item ${s}-Fn\``;
-  if (citados.length) {
-    const faltam = citados.filter((c) => !gravada(c.sigla, c.id, projeto)).map((c) => `${c.sigla}-${c.id}`);
-    return faltam.length
-      ? `A caixa cita ${faltam.join(', ')}, que não está no Inari. Grave com ${comoGravar} e cite o id que ela imprimir.`
+  const project = state.projectName(input.cwd || process.cwd());
+  const s = state.prefix(project);
+  const cited = [...i.ask.matchAll(CITED_ID)].map((m) => ({ prefix: m[1], id: m[2] }));
+  const howToRecord = `\`questions new --title … --case … --if-undecided … --recommendation … --item ${s}-Fn\``;
+  if (cited.length) {
+    const missing = cited.filter((c) => !recorded(c.prefix, c.id, project)).map((c) => `${c.prefix}-${c.id}`);
+    return missing.length
+      ? `The box cites ${missing.join(', ')}, which isn't in Inari. Record it with ${howToRecord} and cite the id it prints.`
       : null;
   }
-  if (turnoAtual(entrada.transcript_path).comandos.some((c) => GRAVA_PERGUNTA.test(c))) return null;
-  return `A pergunta da caixa espera o operador e não está no Inari: a caixa some com a sessão. `
-    + `Grave antes com ${comoGravar} e comece o ask pelo id impresso (${s}-Qn), não por D1, D2.`;
+  if (currentTurn(input.transcript_path).commands.some((c) => RECORDS_QUESTION.test(c))) return null;
+  return "The box's question waits on the operator and isn't in Inari: the box goes away with the session. "
+    + `Record it first with ${howToRecord} and start the ask with the printed id (${s}-Qn), not with D1, D2.`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  rodar('pergunta-na-caixa', () => {
-    const motivo = decidir(lerEntrada());
-    if (motivo) responder('deny', motivo);
+  run('question-in-box', () => {
+    const reason = decide(readInput());
+    if (reason) respond('deny', reason);
   });
 }

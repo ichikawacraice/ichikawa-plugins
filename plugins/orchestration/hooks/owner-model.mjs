@@ -1,45 +1,45 @@
 #!/usr/bin/env node
-// PreToolUse: sessão nova (start_session) nasce com `model` e `effort` escolhidos pelo item, e o brief diz qual e por quê.
-// Sem os dois, a sessão herda o padrão global do settings (Opus 1M, esforço alto): medido em 27/11/2026 no Izanagi,
-// toda dona nascia em Opus alto, inclusive as de doc e renumeração. A regra está na skill `orquestradora`.
-// Passa o que não aceita `model`/`effort`: proposta iniciada pelo `proposal_id`, oferta só com título, `fork`,
-// nuvem e preset (que traz os seus); `hand_off_to_session` nem tem os campos.
+// PreToolUse: a new session (start_session) is born with `model` and `effort` chosen for the item, and the brief says which and why.
+// Without both, the session inherits the settings' global default (Opus 1M, high effort): measured on 27/11/2026 in Izanagi,
+// every owner was born on high Opus, including the doc and renumbering ones. The rule lives in the `orchestrator` skill.
+// Lets through what doesn't take `model`/`effort`: a proposal started by `proposal_id`, an offer with only a title, `fork`,
+// cloud and preset (which bring their own); `hand_off_to_session` doesn't even have the fields.
 import { fileURLToPath } from 'node:url';
-import { lerEntrada, responder, rodar } from './comum.mjs';
+import { readInput, respond, run } from './common.mjs';
 
 const START = 'mcp__ccd_session__start_session';
-const LINHA_DO_MODELO = /^Modelo:\s*\S/m;
+const MODEL_LINE = /^Model:\s*\S/m;
 
-export const REGRA = [
-  'Opus alto (`claude-opus-5-5`, `high`): item de risco (auth, permissão ou segredo; dinheiro; migration ou dado que não volta; diff acima de ~400 linhas), arquitetura, decisão nova ou bug sem causa medida.',
-  'Opus médio (`claude-opus-5-5`, `medium`): item comum, que planeja e manda o executor fazer.',
-  'Sonnet médio (`claude-sonnet-5-5`, `medium`): item mecânico de plano fechado (doc, renumeração, roadmap, ajuste de texto).',
-  'Haiku (`claude-haiku-5-5`, `medium`): vigia ou ronda que só lê.',
-  'Na dúvida, o de cima.',
+export const RULE = [
+  'High Opus (`claude-opus-5-5`, `high`): a risky item (auth, permission or secret; money; a migration or data that does not come back; a diff above ~400 lines), architecture, a new decision or a bug without a measured cause.',
+  'Medium Opus (`claude-opus-5-5`, `medium`): an ordinary item, which plans and has the executor do it.',
+  'Medium Sonnet (`claude-sonnet-5-5`, `medium`): a mechanical item from a closed plan (doc, renumbering, roadmap, text tweak).',
+  'Haiku (`claude-haiku-5-5`, `medium`): a watcher or patrol that only reads.',
+  'When in doubt, the one above.',
 ].join(' ');
 
-const preenchido = (v) => typeof v === 'string' && v.trim() !== '';
+const filled = (v) => typeof v === 'string' && v.trim() !== '';
 
-export function decidir(entrada) {
-  if (entrada.tool_name !== START) return null;
-  const i = entrada.tool_input ?? {};
-  if (preenchido(i.proposal_id)) return null;
-  if (!preenchido(i.prompt)) return null;
-  if (i.context === 'fork' || i.target === 'cloud' || preenchido(i.preset)) return null;
+export function decide(input) {
+  if (input.tool_name !== START) return null;
+  const i = input.tool_input ?? {};
+  if (filled(i.proposal_id)) return null;
+  if (!filled(i.prompt)) return null;
+  if (i.context === 'fork' || i.target === 'cloud' || filled(i.preset)) return null;
 
-  const faltam = ['model', 'effort'].filter((campo) => !preenchido(i[campo]));
-  if (faltam.length) {
-    return `start_session sem ${faltam.join(' e ')}: a sessão herdaria o padrão global (Opus alto). Escolha pelo item (skill orquestradora, "Modelo da dona"): ${REGRA} E ponha no brief a linha "Modelo: <escolhido> — <porquê>".`;
+  const missing = ['model', 'effort'].filter((field) => !filled(i[field]));
+  if (missing.length) {
+    return `start_session without ${missing.join(' and ')}: the session would inherit the global default (high Opus). Choose by the item (orchestrator skill, "Owner model"): ${RULE} And put in the brief the line "Model: <chosen> — <why>".`;
   }
-  if (!LINHA_DO_MODELO.test(i.prompt)) {
-    return `o brief não diz o modelo escolhido. Acrescente a linha "Modelo: <modelo e esforço> — <porquê, em uma frase>" (ex.: "Modelo: Opus médio — item comum, planeja e manda o executor"). Ela diz à dona por que nasceu assim e quando pedir para subir.`;
+  if (!MODEL_LINE.test(i.prompt)) {
+    return `the brief doesn't say the chosen model. Add the line "Model: <model and effort> — <why, in one sentence>" (e.g. "Model: medium Opus — ordinary item, plans and hands off to the executor"). It tells the owner why it was born that way and when to ask to go up.`;
   }
   return null;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  rodar('modelo-da-dona', () => {
-    const motivo = decidir(lerEntrada());
-    if (motivo) responder('deny', motivo);
+  run('owner-model', () => {
+    const reason = decide(readInput());
+    if (reason) respond('deny', reason);
   });
 }

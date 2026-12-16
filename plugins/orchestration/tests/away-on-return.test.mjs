@@ -4,52 +4,52 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { main } from '../lib/cli.mjs';
-import * as estado from '../lib/estado.mjs';
-import { ligar, desligar, marcarEntregue, pendente } from '../lib/ausencia.mjs';
-import { lembrarResumo } from '../hooks/ausencia-na-volta.mjs';
-import { contexto } from '../hooks/inicio.mjs';
+import * as state from '../lib/state.mjs';
+import { turnOn, turnOff, markDelivered, pending } from '../lib/away.mjs';
+import { summaryReminder } from '../hooks/away-on-return.mjs';
+import { context } from '../hooks/session-start.mjs';
 
-let pasta;
+let folder;
 beforeEach(() => {
   process.env.ICHIKAWA_HOME = mkdtempSync(join(tmpdir(), 'ichikawa-'));
   process.env.CLAUDE_CONFIG_DIR = mkdtempSync(join(tmpdir(), 'claude-'));
   delete process.env.CLAUDE_CODE_HOST_SESSION_ID;
-  pasta = mkdtempSync(join(tmpdir(), 'proj-'));
+  folder = mkdtempSync(join(tmpdir(), 'proj-'));
 });
 
-// Ontem, e não uma data fixa: o resumo só é cobrado dentro do prazo, e a data fixa venceu.
-const periodo = () => {
-  const ontem = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  ligar({ por: 't', agora: new Date(`${ontem}T12:00:00Z`) });
-  desligar({ por: 't', agora: new Date(`${ontem}T20:30:00Z`) });
+// Yesterday, not a fixed date: the summary is only asked for within the deadline, and a fixed date expired.
+const period = () => {
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  turnOn({ by: 't', now: new Date(`${yesterday}T12:00:00Z`) });
+  turnOff({ by: 't', now: new Date(`${yesterday}T20:30:00Z`) });
 };
 
-test('lembrarResumo: orquestradora com período pendente recebe o comando; sem papel e depois de entregue, null', async () => {
-  periodo();
-  const projeto = estado.nomeDoProjeto(pasta);
-  const entrada = { session_id: 'sessao-volta-1', cwd: pasta, prompt: 'voltei' };
-  assert.equal(lembrarResumo(entrada), null, 'sem papel');
-  await main(['papel', 'orquestradora', '--sessao-id', 'sessao-volta-1'], () => {});
-  const texto = lembrarResumo(entrada);
-  assert.match(texto, /perguntas ausente resumo/);
-  assert.match(texto, /perguntas ausente livres/);
-  assert.match(texto, /perguntas ausente entregue/);
-  assert.match(texto, /09:00 a 17:30/);
-  marcarEntregue(projeto, pendente(projeto));
-  assert.equal(lembrarResumo(entrada), null, 'entregue');
+test('summaryReminder: an orchestrator with a pending period gets the command; without a role and after delivery, null', async () => {
+  period();
+  const project = state.projectName(folder);
+  const input = { session_id: 'session-return-1', cwd: folder, prompt: 'back' };
+  assert.equal(summaryReminder(input), null, 'no role');
+  await main(['role', 'orchestrator', '--session-id', 'session-return-1'], () => {});
+  const text = summaryReminder(input);
+  assert.match(text, /questions away summary/);
+  assert.match(text, /questions away free/);
+  assert.match(text, /questions away delivered/);
+  assert.match(text, /09:00 to 17:30/);
+  markDelivered(project, pending(project));
+  assert.equal(summaryReminder(input), null, 'delivered');
 });
 
-test('lembrarResumo: modo ainda ligado não cobra', async () => {
-  ligar({ por: 't' });
-  await main(['papel', 'orquestradora', '--sessao-id', 'sessao-volta-2'], () => {});
-  assert.equal(lembrarResumo({ session_id: 'sessao-volta-2', cwd: pasta }), null);
+test("summaryReminder: mode still on doesn't remind", async () => {
+  turnOn({ by: 't' });
+  await main(['role', 'orchestrator', '--session-id', 'session-return-2'], () => {});
+  assert.equal(summaryReminder({ session_id: 'session-return-2', cwd: folder }), null);
 });
 
-test('contexto: modo ligado diz que a dona fica livre; orquestradora com resumo pendente recebe o lembrete', async () => {
-  ligar({ por: 't' });
-  assert.match(contexto({ session_id: 'sessao-volta-3', cwd: pasta }), /fica livre/);
-  desligar({ por: 't' });
-  await main(['papel', 'orquestradora', '--sessao-id', 'sessao-volta-4'], () => {});
-  assert.match(contexto({ session_id: 'sessao-volta-4', cwd: pasta }), /perguntas ausente resumo/);
-  assert.doesNotMatch(contexto({ session_id: 'sessao-volta-5', cwd: pasta }), /perguntas ausente resumo/);
+test('context: mode on says the owner stays free; an orchestrator with a pending summary gets the reminder', async () => {
+  turnOn({ by: 't' });
+  assert.match(context({ session_id: 'session-return-3', cwd: folder }), /stays free/);
+  turnOff({ by: 't' });
+  await main(['role', 'orchestrator', '--session-id', 'session-return-4'], () => {});
+  assert.match(context({ session_id: 'session-return-4', cwd: folder }), /questions away summary/);
+  assert.doesNotMatch(context({ session_id: 'session-return-5', cwd: folder }), /questions away summary/);
 });

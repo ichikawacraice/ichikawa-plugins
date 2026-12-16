@@ -1,9 +1,10 @@
+// shortcut: besides testsNotice, this file checks the lean-tests skill's own scripts, still in Portuguese; Task 8 translates them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { avisoDeTestes } from '../hooks/inicio.mjs';
+import { testsNotice } from '../hooks/session-start.mjs';
 import { MUDA_O_VITEST, baseDoDiff, diffDoWorktree, plano } from '../skills/testes-enxutos/modelos/testes-afetados.mjs';
 import { maisCaros, mediana, temposDoRelatorio } from '../skills/testes-enxutos/modelos/os-lentos.mjs';
 
@@ -16,14 +17,14 @@ function repo({ pacote, claude } = {}) {
   return raiz;
 }
 
-test('avisoDeTestes cobra o comando de afetados só de projeto com teste e CLAUDE.md que não o declara', () => {
+test("testsNotice asks for the affected-tests command only in a project with tests and a CLAUDE.md that doesn't declare it", () => {
   const sem = repo({ pacote: { scripts: { test: 'vitest run' } }, claude: '# Projeto\\nnpm test roda tudo' });
-  assert.match(avisoDeTestes(join(sem, 'src', 'fundo')), /orquestracao:testes-enxutos/);
-  assert.equal(avisoDeTestes(repo({ pacote: { scripts: { test: 'vitest run' } }, claude: '- Testes afetados: `pnpm test:afetados`' })), null);
-  assert.equal(avisoDeTestes(repo({ pacote: { scripts: { test: 'echo "Error: no test specified" && exit 1' } } })), null);
-  assert.equal(avisoDeTestes(repo({ pacote: { scripts: { build: 'tsc' } } })), null);
-  assert.equal(avisoDeTestes(repo()), null);
-  assert.equal(avisoDeTestes(mkdtempSync(join(tmpdir(), 'solto-'))), null);
+  assert.match(testsNotice(join(sem, 'src', 'fundo')), /orchestration:lean-tests/);
+  assert.equal(testsNotice(repo({ pacote: { scripts: { test: 'vitest run' } }, claude: '- Testes afetados: `pnpm test:afetados`' })), null);
+  assert.equal(testsNotice(repo({ pacote: { scripts: { test: 'echo "Error: no test specified" && exit 1' } } })), null);
+  assert.equal(testsNotice(repo({ pacote: { scripts: { build: 'tsc' } } })), null);
+  assert.equal(testsNotice(repo()), null);
+  assert.equal(testsNotice(mkdtempSync(join(tmpdir(), 'solto-'))), null);
 });
 
 test('diffDoWorktree junta o diff desde o merge-base com os não rastreados e separa os apagados', () => {

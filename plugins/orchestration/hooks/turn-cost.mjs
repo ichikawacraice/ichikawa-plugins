@@ -1,51 +1,51 @@
 #!/usr/bin/env node
-// Stop: soma no item vivo da sessão o que o turno gastou (tokens-equivalentes lidos do transcript, só o que é novo).
-// Não escreve na saída: não muda o turno. Estado em `custo/` (não grava nada no repositório do projeto).
+// Stop: adds to the session's live item what the turn spent (token-equivalents read from the transcript, only what is new).
+// Writes nothing to the output: doesn't change the turn. State in `cost/` (writes nothing to the project's repository).
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { lerEntrada, rodar } from './comum.mjs';
-import * as estado from '../lib/estado.mjs';
-import { lerDesde, somarTotais, totaisVazios, transcriptsDaSessao } from '../lib/custo.mjs';
+import { readInput, run } from './common.mjs';
+import * as state from '../lib/state.mjs';
+import { readSince, addTotals, emptyTotals, sessionTranscripts } from '../lib/cost.mjs';
 
-const PASTA_DE_SESSOES = 'sessoes';
+const SESSIONS_FOLDER = 'sessions';
 
-/** O item vivo da sessão (sem entrega, etapa não final); com mais de um, o mais recente (`listar` vem do mais novo). */
-const itemVivoDa = (projeto, sessaoApp) =>
-  estado.listar('itens', projeto).find((i) => i.sessao === sessaoApp && !i.entrega && !estado.etapaFinal(i.etapa)) ?? null;
+/** The session's live item (no delivery, stage not final); with more than one, the most recent (`list` comes newest first). */
+const liveItemOf = (project, appSession) =>
+  state.list('items', project).find((i) => i.session === appSession && !i.delivery && !state.isFinalStage(i.stage)) ?? null;
 
 /**
- * Sem item vivo, o item desta sessão entregue depois do último Stop: a dona entrega no mesmo turno em que fecha o
- * trabalho, e esse turno (revisão, PR, merge) é dela. Sem Stop anterior não há como saber, e nada é creditado.
+ * Without a live item, this session's item delivered after the last Stop: the owner delivers in the same turn it closes
+ * the work, and that turn (review, PR, merge) is its own. Without a previous Stop there's no way to know, and nothing is credited.
  */
-const entregueNoTurno = (projeto, sessaoApp, desde) => (desde
-  ? estado.listar('itens', projeto).find((i) => i.sessao === sessaoApp && i.entrega?.em && Date.parse(i.entrega.em) > Date.parse(desde)) ?? null
+const deliveredInTurn = (project, appSession, since) => (since
+  ? state.list('items', project).find((i) => i.session === appSession && i.delivery?.at && Date.parse(i.delivery.at) > Date.parse(since)) ?? null
   : null);
 
-export function registrarTurno({ transcriptPath, sessaoApp, projeto }, agora = new Date()) {
-  let delta = totaisVazios();
+export function recordTurn({ transcriptPath, appSession, project }, now = new Date()) {
+  let delta = emptyTotals();
   if (!transcriptPath) return { delta, item: null };
-  const arquivoDaSessao = sessaoApp ? join(estado.pastaDe('custo', PASTA_DE_SESSOES), `${sessaoApp}.json`) : null;
-  const anterior = (arquivoDaSessao && estado.lerJson(arquivoDaSessao)) || { marcas: {}, totais: totaisVazios() };
-  const marcas = { ...anterior.marcas };
-  for (const caminho of transcriptsDaSessao(transcriptPath)) {
-    const lido = lerDesde(caminho, marcas[caminho]);
-    delta = somarTotais(delta, lido.totais);
-    marcas[caminho] = lido.marca;
+  const sessionFile = appSession ? join(state.folderOf('cost', SESSIONS_FOLDER), `${appSession}.json`) : null;
+  const previous = (sessionFile && state.readJson(sessionFile)) || { marks: {}, totals: emptyTotals() };
+  const marks = { ...previous.marks };
+  for (const path of sessionTranscripts(transcriptPath)) {
+    const read = readSince(path, marks[path]);
+    delta = addTotals(delta, read.totals);
+    marks[path] = read.mark;
   }
-  if (!sessaoApp) return { delta, item: null };
-  const em = agora.toISOString();
-  estado.gravarJson(arquivoDaSessao, { marcas, totais: somarTotais(anterior.totais, delta), atualizadoEm: em });
-  const vivo = itemVivoDa(projeto, sessaoApp) ?? entregueNoTurno(projeto, sessaoApp, anterior.atualizadoEm);
-  if (!vivo) return { delta, item: null };
-  const arquivoDoItem = join(estado.pastaDe('custo', projeto), `${vivo.id}.json`);
-  const totais = somarTotais(estado.lerJson(arquivoDoItem)?.totais ?? totaisVazios(), delta);
-  estado.gravarJson(arquivoDoItem, { item: vivo.id, totais, atualizadoEm: em });
-  return { delta, item: vivo.id };
+  if (!appSession) return { delta, item: null };
+  const at = now.toISOString();
+  state.writeJson(sessionFile, { marks, totals: addTotals(previous.totals, delta), updatedAt: at });
+  const live = liveItemOf(project, appSession) ?? deliveredInTurn(project, appSession, previous.updatedAt);
+  if (!live) return { delta, item: null };
+  const itemFile = join(state.folderOf('cost', project), `${live.id}.json`);
+  const totals = addTotals(state.readJson(itemFile)?.totals ?? emptyTotals(), delta);
+  state.writeJson(itemFile, { item: live.id, totals, updatedAt: at });
+  return { delta, item: live.id };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  rodar('custo-do-turno', () => {
-    const entrada = lerEntrada();
-    registrarTurno({ transcriptPath: entrada.transcript_path, sessaoApp: estado.sessaoDoAppAtual(), projeto: estado.nomeDoProjeto(entrada.cwd) });
+  run('turn-cost', () => {
+    const input = readInput();
+    recordTurn({ transcriptPath: input.transcript_path, appSession: state.currentAppSession(), project: state.projectName(input.cwd) });
   });
 }

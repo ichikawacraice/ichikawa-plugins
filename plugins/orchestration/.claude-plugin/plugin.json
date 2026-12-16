@@ -1,7 +1,7 @@
 {
-  "name": "orquestracao",
-  "description": "Orquestradora que abre sessões donas por item, perguntas ao operador que aparecem no Inari, entregas registradas e o processo de planejar, testar, depurar, revisar e soltar release — sem fila de merge.",
+  "name": "orchestration",
+  "description": "An orchestrator that opens one owner session per item, questions to the operator that show up in Inari, recorded deliveries and the process to plan, test, debug, review and ship a release — no merge queue.",
   "author": { "name": "Ichikawa" },
   "license": "MIT",
-  "keywords": ["orquestracao", "sessoes", "planejamento", "tdd", "revisao", "release"]
+  "keywords": ["orchestration", "sessions", "planning", "tdd", "review", "release"]
 }

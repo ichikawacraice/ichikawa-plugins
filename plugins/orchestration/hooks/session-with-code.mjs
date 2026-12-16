@@ -1,25 +1,25 @@
 #!/usr/bin/env node
-// PreToolUse: sessão nova (start_session, hand_off) nasce com o código do item no título, `IZA-F7 · <tema>`.
-// A skill da orquestradora pede o item antes da sessão, mas só a regra escrita não segurou: em 13/11/2026 quatro
-// sessões nasceram sem código (três do ateliê e a do teto de custo do Izanagi, com o item criado depois e o título
-// nunca trocado). Iniciar proposta já feita (só `proposal_id`) passa: o título veio da proposta.
+// PreToolUse: a new session (start_session, hand_off) is born with the item's code in the title, `IZA-F7 · <topic>`.
+// The orchestrator skill asks for the item before the session, but the written rule alone didn't hold: on 13/11/2026 four
+// sessions were born without a code (three from the atelier and Izanagi's cost ceiling one, with the item created later
+// and the title never changed). Starting an existing proposal (only `proposal_id`) passes: the title came from the proposal.
 import { fileURLToPath } from 'node:url';
-import { lerEntrada, responder, rodar } from './comum.mjs';
+import { readInput, respond, run } from './common.mjs';
 
-const ABREM_SESSAO = new Set(['mcp__ccd_session__start_session', 'mcp__ccd_session__hand_off_to_session']);
-const CODIGO_NO_TITULO = /^[A-Z][A-Z0-9]{1,5}-F\d+ · \S/;
+const OPEN_SESSION = new Set(['mcp__ccd_session__start_session', 'mcp__ccd_session__hand_off_to_session']);
+const CODE_IN_TITLE = /^[A-Z][A-Z0-9]{1,5}-F\d+ · \S/;
 
-export function decidir(entrada) {
-  if (!ABREM_SESSAO.has(entrada.tool_name)) return null;
-  const titulo = String(entrada.tool_input?.title ?? '').trim();
-  if (!titulo) return null;
-  if (CODIGO_NO_TITULO.test(titulo)) return null;
-  return `sessão sem o código do item no título. Crie o item antes: perguntas item nova "${titulo}" (imprime o código, SIG-F7) e abra com o título "SIG-F7 · ${titulo}". Depois do start_session: perguntas item etapa SIG-F7 planejamento --sessao <local_…>.`;
+export function decide(input) {
+  if (!OPEN_SESSION.has(input.tool_name)) return null;
+  const title = String(input.tool_input?.title ?? '').trim();
+  if (!title) return null;
+  if (CODE_IN_TITLE.test(title)) return null;
+  return `session without the item's code in the title. Create the item first: questions item new "${title}" (prints the code, SIG-F7) and open it with the title "SIG-F7 · ${title}". After start_session: questions item stage SIG-F7 planning --session <local_…>.`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  rodar('sessao-com-codigo', () => {
-    const motivo = decidir(lerEntrada());
-    if (motivo) responder('deny', motivo);
+  run('session-with-code', () => {
+    const reason = decide(readInput());
+    if (reason) respond('deny', reason);
   });
 }

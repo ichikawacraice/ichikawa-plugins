@@ -1,124 +1,127 @@
-// Entrega da resposta do operador à sessão certa: o pedido que o mod da barra executa. Quem chama é o Inari,
-// a caixa do Inari e o vigia (`entregarRespostasPendentes`), que pega a resposta que o Inari gravou direto no arquivo da pergunta.
+// Delivers the operator's answer to the right session: the request the prompt-bar mod runs. Callers are Inari,
+// the Inari box and the watcher (`deliverPendingAnswers`), which picks up the answer Inari wrote straight into the question file.
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import * as estado from './estado.mjs';
-import { LEITURA_FRESCA_MS, lerSessoesDoApp } from './sessoes.mjs';
+import * as state from './state.mjs';
+import { FRESH_READ_MS, readAppSessions } from './sessions.mjs';
 
-/** A mesma janela do pedido na barra: resposta mais velha que isto fica para `perguntas novidades`. */
-export const PRAZO_DA_ENTREGA_MS = 30 * 60_000;
-export const PASTA_DAS_MARCAS = 'respostas-entregues';
-const MARCA_VALE_MS = 24 * 60 * 60_000;
+/** The same window as the request on the bar: an answer older than this is left for `questions updates`. */
+export const DELIVERY_WINDOW_MS = 30 * 60_000;
+export const MARKS_FOLDER = 'delivered-answers';
+const MARK_VALID_MS = 24 * 60 * 60_000;
 
-const ehSessaoDoApp = (v) => typeof v === 'string' && estado.SESSAO_DO_APP.test(v);
+/** A session title that marks the orchestrator; the operator names sessions in either language. */
+export const ORCHESTRATOR_TITLE = /orchestrator|orquestradora/i;
 
-/** O pedido que o mod da barra executa (docs/contratos.md, `pedidos/`). */
-export function gravarPedido(tipo, sessao, texto = null, reserva = null) {
-  const pasta = join(estado.raiz(), 'pedidos');
-  mkdirSync(pasta, { recursive: true });
-  const pedido = { tipo, sessao, texto, ...(reserva ? { reserva } : {}), criadoEm: new Date().toISOString() };
-  writeFileSync(join(pasta, `${randomUUID()}.json`), `${JSON.stringify(pedido, null, 2)}\n`, { flag: 'wx' });
-  return pedido;
+const isAppSession = (v) => typeof v === 'string' && state.APP_SESSION.test(v);
+
+/** The request the prompt-bar mod runs (docs/contracts.md, `requests/`). */
+export function writeRequest(type, session, text = null, fallback = null) {
+  const folder = join(state.root(), 'requests');
+  mkdirSync(folder, { recursive: true });
+  const request = { type, session, text, ...(fallback ? { fallback } : {}), createdAt: new Date().toISOString() };
+  writeFileSync(join(folder, `${randomUUID()}.json`), `${JSON.stringify(request, null, 2)}\n`, { flag: 'wx' });
+  return request;
 }
 
 /**
- * Para quem vai a resposta: a sessão que perguntou, se o app a mostra aberta; senão (arquivada, apagada ou
- * pergunta sem sessão), a orquestradora do projeto: a gravada, ou a sessão aberta do projeto com "orquestradora" no
- * título. Com a leitura do app velha não dá para saber se a dona vive: vai a ela, e a orquestradora fica de reserva
- * (a barra tenta a reserva se a entrega falhar). `null` quando não há para quem mandar: a resposta fica para
- * `perguntas novidades`.
+ * Who gets the answer: the session that asked, if the app shows it open; otherwise (archived, deleted or a question
+ * without a session), the project's orchestrator: the recorded one, or the project's open session with "orchestrator"
+ * in its title. With a stale app read there is no telling whether the owner lives: it goes to the owner, and the
+ * orchestrator is the fallback (the bar tries the fallback if delivery fails). `null` when there is no one to send to:
+ * the answer is left for `questions updates`.
  */
-export function destinoDaResposta(p, projeto, app, agora = Date.now()) {
-  const fresca = app.lidoEm !== null && agora - app.lidoEm <= LEITURA_FRESCA_MS;
-  const abertas = app.sessoes.filter((s) => !s.arquivada);
-  const aberta = (id) => abertas.some((s) => s.sessionId === id);
-  const gravada = estado.orquestradoraDe(projeto);
-  const peloTitulo = abertas.find((s) => s.projeto === projeto && /orquestradora/i.test(s.titulo))?.sessionId ?? null;
-  const orquestradora = fresca ? ((gravada && aberta(gravada) ? gravada : null) ?? peloTitulo) : (gravada ?? peloTitulo);
-  const dona = ehSessaoDoApp(p.sessao) ? p.sessao : null;
-  if (dona && (!fresca || aberta(dona))) return { sessao: dona, dona: true, reserva: orquestradora !== dona ? orquestradora : null };
-  return orquestradora ? { sessao: orquestradora, dona: dona === orquestradora, reserva: null } : null;
+export function answerTarget(q, project, app, now = Date.now()) {
+  const fresh = app.readAt !== null && now - app.readAt <= FRESH_READ_MS;
+  const open = app.sessions.filter((s) => !s.archived);
+  const isOpen = (id) => open.some((s) => s.sessionId === id);
+  const recorded = state.orchestratorOf(project);
+  const byTitle = open.find((s) => s.project === project && ORCHESTRATOR_TITLE.test(s.title))?.sessionId ?? null;
+  const orchestrator = fresh ? ((recorded && isOpen(recorded) ? recorded : null) ?? byTitle) : (recorded ?? byTitle);
+  const owner = isAppSession(q.session) ? q.session : null;
+  if (owner && (!fresh || isOpen(owner))) return { session: owner, owner: true, fallback: orchestrator !== owner ? orchestrator : null };
+  return orchestrator ? { session: orchestrator, owner: owner === orchestrator, fallback: null } : null;
 }
 
-const textoParaADona = (p, resposta) => `${p.id} · pergunta aberta por esta sessão («${p.titulo}»), resposta do operador pelo Inari: ${resposta}`;
+const textForOwner = (q, answer) => `${q.id} · question opened by this session («${q.title}»), operator's answer via Inari: ${answer}`;
 
-function textoParaAOrquestradora(p, projeto, resposta) {
-  const de = p.sessao ? `pela sessão ${p.sessao}, que não está mais aberta` : 'sem sessão gravada';
-  const item = p.item ? ` (item ${estado.rotulo(projeto, p.item)})` : '';
-  return `${estado.rotulo(projeto, p.id)} · resposta do operador pelo Inari à pergunta «${p.titulo}»${item}, aberta ${de}: ${resposta}\n`
-    + 'A dona não vai receber: aja com essa decisão (retome o item com outra dona, ou siga você) ou diga ao operador que não há o que fazer. Depois, `perguntas novidades` para marcá-la lida.';
+function textForOrchestrator(q, project, answer) {
+  const from = q.session ? `by session ${q.session}, which is no longer open` : 'with no recorded session';
+  const item = q.item ? ` (item ${state.label(project, q.item)})` : '';
+  return `${state.label(project, q.id)} · operator's answer via Inari to the question «${q.title}»${item}, opened ${from}: ${answer}\n`
+    + "The owner won't receive it: act on this decision (resume the item with another owner, or carry on yourself) or tell the operator there is nothing to do. Then run `questions updates` to mark it read.";
 }
 
-/** Grava o pedido que a barra entrega; a sessão pode ter se limpado depois de perguntar, então o texto traz o título. */
-export function entregarResposta(p, projeto, resposta, app, agora = Date.now()) {
-  const destino = destinoDaResposta(p, projeto, app, agora);
-  if (!destino) return null;
-  const texto = destino.dona ? textoParaADona(p, resposta) : textoParaAOrquestradora(p, projeto, resposta);
-  const reserva = destino.reserva ? { sessao: destino.reserva, texto: textoParaAOrquestradora(p, projeto, resposta) } : null;
-  return gravarPedido('responder', destino.sessao, texto, reserva);
+/** Writes the request the bar delivers; the session may have cleared after asking, so the text carries the title. */
+export function deliverAnswer(q, project, answer, app, now = Date.now()) {
+  const target = answerTarget(q, project, app, now);
+  if (!target) return null;
+  const text = target.owner ? textForOwner(q, answer) : textForOrchestrator(q, project, answer);
+  const fallback = target.fallback ? { session: target.fallback, text: textForOrchestrator(q, project, answer) } : null;
+  return writeRequest('reply', target.session, text, fallback);
 }
 
-/** Identifica uma resposta: responder de novo à mesma pergunta (outro `respondidaEm`) é outra entrega. */
-export const chaveDaResposta = (p) => createHash('sha256').update(`${p.respondidaEm}\n${p.resposta}`).digest('hex').slice(0, 16);
+/** Identifies an answer: answering the same question again (another `answeredAt`) is another delivery. */
+export const answerKey = (q) => createHash('sha256').update(`${q.answeredAt}\n${q.answer}`).digest('hex').slice(0, 16);
 
-const pendente = (p, agora) => {
-  // O id vira nome de arquivo da marca: só o formato do kit, nada de caminho.
-  if (typeof p.id !== 'string' || !/^Q\d+$/.test(p.id)) return false;
-  if (p.estado !== 'respondida' || p.lida !== false) return false;
-  if (typeof p.resposta !== 'string' || !p.resposta.trim()) return false;
-  const em = Date.parse(p.respondidaEm);
-  return !Number.isNaN(em) && agora - em <= PRAZO_DA_ENTREGA_MS;
+const pending = (q, now) => {
+  // The id becomes the mark's file name: only the kit's format, no paths.
+  if (typeof q.id !== 'string' || !/^Q\d+$/.test(q.id)) return false;
+  if (q.status !== 'answered' || q.read !== false) return false;
+  if (typeof q.answer !== 'string' || !q.answer.trim()) return false;
+  const at = Date.parse(q.answeredAt);
+  return !Number.isNaN(at) && now - at <= DELIVERY_WINDOW_MS;
 };
 
-/** Apaga marcas com mais de um dia: a janela da entrega é de 30 min, depois disso a marca não decide nada. */
-function limparMarcas(agora) {
-  const raiz = join(estado.raiz(), PASTA_DAS_MARCAS);
-  let projetos = [];
-  try { projetos = readdirSync(raiz); } catch { return; }
-  for (const projeto of projetos) {
-    let nomes = [];
-    try { nomes = readdirSync(join(raiz, projeto)); } catch { continue; }
-    for (const nome of nomes) {
-      const caminho = join(raiz, projeto, nome);
-      try { if (agora - statSync(caminho).mtimeMs > MARCA_VALE_MS) rmSync(caminho, { force: true }); } catch { /* outra volta já apagou */ }
+/** Deletes marks older than a day: the delivery window is 30 min, after that the mark decides nothing. */
+function cleanMarks(now) {
+  const base = join(state.root(), MARKS_FOLDER);
+  let projects = [];
+  try { projects = readdirSync(base); } catch { return; }
+  for (const project of projects) {
+    let names = [];
+    try { names = readdirSync(join(base, project)); } catch { continue; }
+    for (const name of names) {
+      const path = join(base, project, name);
+      try { if (now - statSync(path).mtimeMs > MARK_VALID_MS) rmSync(path, { force: true }); } catch { /* another round already deleted it */ }
     }
   }
 }
 
 /**
- * Entrega a resposta gravada no arquivo da pergunta por quem for (o Inari) (`respondida`, `lida: false`, dentro da janela).
- * Nunca grava a pergunta: o Inari a grava por temp+rename e uma regravação nossa poderia apagar a resposta dele.
- * A marca (`wx`) vem antes do pedido: dois programas na mesma volta entregam no máximo uma vez.
- * `fichas`: as de `estado.fichas()`, lidas uma vez pelo `contar`. Devolve os rótulos entregues.
+ * Delivers the answer someone else (Inari) wrote into the question file (`answered`, `read: false`, within the window).
+ * Never writes the question: Inari writes it by temp+rename and a rewrite of ours could erase its answer.
+ * The mark (`wx`) comes before the request: two programs in the same round deliver at most once.
+ * `records`: those from `state.records()`, read once by `count`. Returns the delivered labels.
  */
-export function entregarRespostasPendentes(agora = Date.now(), app = null, fichas = estado.fichas()) {
-  const entregues = [];
-  for (const { projeto, perguntas } of fichas) {
-    if (!/^[\w.-]+$/.test(projeto)) continue;
-    for (const p of perguntas) {
+export function deliverPendingAnswers(now = Date.now(), app = null, records = state.records()) {
+  const delivered = [];
+  for (const { project, questions } of records) {
+    if (!/^[\w.-]+$/.test(project)) continue;
+    for (const q of questions) {
       try {
-        if (!pendente(p, agora)) continue;
-        app ??= lerSessoesDoApp(estado.raiz());
-        const destino = destinoDaResposta(p, projeto, app, agora);
-        if (!destino) continue;
-        const pasta = join(estado.raiz(), PASTA_DAS_MARCAS, projeto);
-        mkdirSync(pasta, { recursive: true });
-        const chave = chaveDaResposta(p);
-        const marca = { id: p.id, chave, sessao: destino.sessao, em: new Date(agora).toISOString() };
+        if (!pending(q, now)) continue;
+        app ??= readAppSessions(state.root());
+        const target = answerTarget(q, project, app, now);
+        if (!target) continue;
+        const folder = join(state.root(), MARKS_FOLDER, project);
+        mkdirSync(folder, { recursive: true });
+        const key = answerKey(q);
+        const mark = { id: q.id, key, session: target.session, at: new Date(now).toISOString() };
         try {
-          writeFileSync(join(pasta, `${p.id}-${chave}.json`), `${JSON.stringify(marca, null, 2)}\n`, { flag: 'wx' });
+          writeFileSync(join(folder, `${q.id}-${key}.json`), `${JSON.stringify(mark, null, 2)}\n`, { flag: 'wx' });
         } catch (err) {
           if (err.code === 'EEXIST') continue;
           throw err;
         }
-        entregarResposta(p, projeto, p.resposta, app, agora);
-        entregues.push(estado.rotulo(projeto, p.id));
+        deliverAnswer(q, project, q.answer, app, now);
+        delivered.push(state.label(project, q.id));
       } catch (e) {
-        process.stderr.write(`entrega: ${projeto}/${p.id}: ${e.message}\n`);
+        process.stderr.write(`delivery: ${project}/${q.id}: ${e.message}\n`);
       }
     }
   }
-  limparMarcas(agora);
-  return entregues;
+  cleanMarks(now);
+  return delivered;
 }

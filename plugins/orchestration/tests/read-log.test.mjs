@@ -1,3 +1,4 @@
+// shortcut: this file checks Portuguese skill text and the skill's own scripts; Task 8 translates the skills and this test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';

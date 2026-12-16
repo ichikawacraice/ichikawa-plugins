@@ -4,80 +4,80 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import * as estado from '../lib/estado.mjs';
-import { decidir, relativoAoRepositorio } from '../hooks/area-de-outro.mjs';
+import * as state from '../lib/state.mjs';
+import { decide, relativeToRepo } from '../hooks/others-area.mjs';
 
-const MINHA = 'local_11111111-1111-1111-1111-111111111111';
-const OUTRA = 'local_22222222-2222-2222-2222-222222222222';
+const MINE = 'local_11111111-1111-1111-1111-111111111111';
+const OTHER = 'local_22222222-2222-2222-2222-222222222222';
 let home;
-let anterior;
+let previous;
 
 beforeEach(() => {
-  anterior = process.env.ICHIKAWA_HOME;
-  home = mkdtempSync(join(tmpdir(), 'area-de-outro-'));
+  previous = process.env.ICHIKAWA_HOME;
+  home = mkdtempSync(join(tmpdir(), 'others-area-'));
   process.env.ICHIKAWA_HOME = home;
 });
 afterEach(() => {
-  if (anterior === undefined) delete process.env.ICHIKAWA_HOME; else process.env.ICHIKAWA_HOME = anterior;
+  if (previous === undefined) delete process.env.ICHIKAWA_HOME; else process.env.ICHIKAWA_HOME = previous;
   rmSync(home, { recursive: true, force: true });
 });
 
-const PROJETO = 'projeto-teste';
-const criarItem = (campos) => estado.criar('itens', PROJETO, { titulo: 'Login', etapa: 'em-andamento', ...campos });
-const editar = (relativo, extra = {}) => ({ tool_name: 'Edit', cwd: join('/tmp', PROJETO), tool_input: { file_path: join('/tmp', PROJETO, relativo) }, ...extra });
-// Injeta o relativo para não depender do git; o nome do projeto vem do cwd.
-const rodar = (relativo, sessao = MINHA) => decidir(editar(relativo), sessao, relativo);
-const comArea = (arquivos, campos = {}) => criarItem({ sessao: OUTRA, area: { arquivos, em: new Date().toISOString() }, ...campos });
+const PROJECT = 'test-project';
+const createItem = (fields) => state.create('items', PROJECT, { title: 'Login', stage: 'execution', ...fields });
+const edit = (relative, extra = {}) => ({ tool_name: 'Edit', cwd: join('/tmp', PROJECT), tool_input: { file_path: join('/tmp', PROJECT, relative) }, ...extra });
+// Injects the relative path so it doesn't depend on git; the project name comes from the cwd.
+const run = (relative, session = MINE) => decide(edit(relative), session, relative);
+const withArea = (files, fields = {}) => createItem({ session: OTHER, area: { files, at: new Date().toISOString() }, ...fields });
 
-test('avisa quando o arquivo está na área de outro item vivo', () => {
-  const item = comArea(['src/a.ts']);
-  const motivo = rodar('src/a.ts');
-  assert.match(motivo, new RegExp(`${estado.rotulo(PROJETO, item.id)} · Login \\(src/a\\.ts\\), em em-andamento`));
-  assert.match(motivo, /perguntas item ver/);
-  assert.match(motivo, /diga na entrega/);
+test("warns when the file is in another live item's area", () => {
+  const item = withArea(['src/a.ts']);
+  const reason = run('src/a.ts');
+  assert.match(reason, new RegExp(`${state.label(PROJECT, item.id)} · Login \\(src/a\\.ts\\), in execution`));
+  assert.match(reason, /questions item show/);
+  assert.match(reason, /say so in the delivery/);
 });
 
-test('não avisa no próprio item, em item entregue, sem sessão atual nem fora da área', () => {
-  comArea(['src/a.ts'], { sessao: MINHA });
-  assert.equal(rodar('src/a.ts'), null);
-  comArea(['src/b.ts'], { entrega: { pr: 1 } });
-  assert.equal(rodar('src/b.ts'), null);
-  comArea(['src/c.ts'], { etapa: 'feito' });
-  assert.equal(rodar('src/c.ts'), null);
-  comArea(['src/d.ts']);
-  assert.equal(rodar('src/d.ts', null), null);
-  assert.equal(rodar('src/outro.ts'), null);
-  assert.equal(decidir({ tool_name: 'Edit', cwd: join('/tmp', PROJETO), tool_input: {} }, MINHA, null), null);
+test('no warning on its own item, a delivered item, without a current session or outside the area', () => {
+  withArea(['src/a.ts'], { session: MINE });
+  assert.equal(run('src/a.ts'), null);
+  withArea(['src/b.ts'], { delivery: { pr: 1 } });
+  assert.equal(run('src/b.ts'), null);
+  withArea(['src/c.ts'], { stage: 'done' });
+  assert.equal(run('src/c.ts'), null);
+  withArea(['src/d.ts']);
+  assert.equal(run('src/d.ts', null), null);
+  assert.equal(run('src/other.ts'), null);
+  assert.equal(decide({ tool_name: 'Edit', cwd: join('/tmp', PROJECT), tool_input: {} }, MINE, null), null);
 });
 
-test('avisa uma vez por arquivo na mesma sessão', () => {
-  comArea(['src/a.ts', 'src/b.ts']);
-  assert.ok(rodar('src/a.ts'));
-  assert.equal(rodar('src/a.ts'), null);
-  assert.ok(rodar('src/b.ts'));
-  assert.ok(rodar('src/a.ts', OUTRA.replace('2222', '3333')));
+test('warns once per file in the same session', () => {
+  withArea(['src/a.ts', 'src/b.ts']);
+  assert.ok(run('src/a.ts'));
+  assert.equal(run('src/a.ts'), null);
+  assert.ok(run('src/b.ts'));
+  assert.ok(run('src/a.ts', OTHER.replace('2222', '3333')));
 });
 
-test('pasta da área casa com arquivo dentro, em worktree diferente', () => {
+test('an area folder matches a file inside it, in a different worktree', () => {
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'wt-')));
   try {
-    const repos = ['um', 'dois'].map((nome) => {
-      const r = join(base, nome);
+    const repos = ['one', 'two'].map((name) => {
+      const r = join(base, name);
       mkdirSync(join(r, 'src/vtex-io'), { recursive: true });
       execFileSync('git', ['init', '-q', r]);
       writeFileSync(join(r, 'src/vtex-io/x.ts'), '');
       return r;
     });
     for (const r of repos) {
-      assert.equal(relativoAoRepositorio(join(r, 'src/vtex-io/x.ts'), r), 'src/vtex-io/x.ts');
+      assert.equal(relativeToRepo(join(r, 'src/vtex-io/x.ts'), r), 'src/vtex-io/x.ts');
     }
-    assert.equal(relativoAoRepositorio(join(base, 'fora.ts'), base), null);
+    assert.equal(relativeToRepo(join(base, 'outside.ts'), base), null);
     for (const r of repos) {
-      const projeto = estado.nomeDoProjeto(r);
-      estado.criar('itens', projeto, { titulo: 'Loja', etapa: 'em-andamento', sessao: OUTRA, area: { arquivos: ['src/vtex-io/'], em: new Date().toISOString() } });
-      const entrada = { tool_name: 'Write', cwd: r, tool_input: { file_path: join(r, 'src/vtex-io/x.ts') } };
-      // sem injetar o relativo: o hook o calcula pelo git
-      assert.match(decidir(entrada, `local_${String(repos.indexOf(r)).repeat(36)}`), /\(src\/vtex-io\/\)/);
+      const project = state.projectName(r);
+      state.create('items', project, { title: 'Store', stage: 'execution', session: OTHER, area: { files: ['src/vtex-io/'], at: new Date().toISOString() } });
+      const input = { tool_name: 'Write', cwd: r, tool_input: { file_path: join(r, 'src/vtex-io/x.ts') } };
+      // without injecting the relative path: the hook computes it through git
+      assert.match(decide(input, `local_${String(repos.indexOf(r)).repeat(36)}`), /\(src\/vtex-io\/\)/);
     }
   } finally { rmSync(base, { recursive: true, force: true }); }
 });

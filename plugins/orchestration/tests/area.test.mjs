@@ -3,60 +3,64 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import * as estado from '../lib/estado.mjs';
+import * as state from '../lib/state.mjs';
 import { main } from '../lib/cli.mjs';
-import { areaDoPlano, normalizarArea, tocaArea } from '../lib/area.mjs';
+import { areaFromPlan, normalizeArea, touchesArea } from '../lib/area.mjs';
 
-let saida;
-const rodar = (...args) => { saida = []; return main([...args, '--projeto', 'p'], (s) => saida.push(s)); };
-const texto = () => saida.join('\n');
+let output;
+const run = (...args) => { output = []; return main([...args, '--project', 'p'], (s) => output.push(s)); };
+const text = () => output.join('\n');
 
 beforeEach(() => {
   process.env.ICHIKAWA_HOME = mkdtempSync(join(tmpdir(), 'ichikawa-area-'));
 });
 
-test('areaDoPlano lê Criar, Mudar e Teste', () => {
-  const plano = [
-    '**Arquivos:**',
-    '- Criar: `lib/novo.mjs`',
-    '- Mudar: `lib/cli.mjs` (subcomando)',
-    '- Mudar: `lib/estado.mjs:90-95`',
-    '- Mudar: `lib/cli.mjs` (de novo)',
-    '- Teste: `tests/novo.test.mjs`',
-    '- Outra: `nao/entra.mjs`',
+test('areaFromPlan reads Create, Modify and Test', () => {
+  const plan = [
+    '**Files:**',
+    '- Create: `lib/new.mjs`',
+    '- Modify: `lib/cli.mjs` (subcommand)',
+    '- Modify: `lib/state.mjs:90-95`',
+    '- Modify: `lib/cli.mjs` (again)',
+    '- Test: `tests/new.test.mjs`',
+    '- Other: `not/in.mjs`',
   ].join('\n');
-  assert.deepEqual(areaDoPlano(plano), ['lib/novo.mjs', 'lib/cli.mjs', 'lib/estado.mjs', 'tests/novo.test.mjs']);
+  assert.deepEqual(areaFromPlan(plan), ['lib/new.mjs', 'lib/cli.mjs', 'lib/state.mjs', 'tests/new.test.mjs']);
 });
 
-test('normalizarArea tira ./ e espaços e mantém pasta com /', () => {
-  assert.deepEqual(normalizarArea([' ./a.ts ', 'src/b/', '']), ['a.ts', 'src/b/']);
+test('areaFromPlan still reads the Portuguese labels of older plans', () => {
+  assert.deepEqual(areaFromPlan('- Criar: `a.mjs`\n- Mudar: `b.mjs`\n- Teste: `c.test.mjs`'), ['a.mjs', 'b.mjs', 'c.test.mjs']);
 });
 
-test('tocaArea casa arquivo e pasta', () => {
-  assert.equal(tocaArea('src/vtex-io/o-workspace.ts', ['src/vtex-io/']), 'src/vtex-io/');
-  assert.equal(tocaArea('src/outro.ts', ['src/vtex-io/']), null);
-  assert.equal(tocaArea('a.ts', ['a.ts']), 'a.ts');
-  assert.equal(tocaArea('a.tsx', ['a.ts']), null);
+test('normalizeArea strips ./ and spaces and keeps a folder with /', () => {
+  assert.deepEqual(normalizeArea([' ./a.ts ', 'src/b/', '']), ['a.ts', 'src/b/']);
 });
 
-test('perguntas item area grava por --arquivos e imprime a área atual sem opção', async () => {
-  await rodar('item', 'nova', 'um item');
-  await rodar('item', 'area', 'F1', '--arquivos', 'a.ts, src/b/');
-  assert.match(texto(), /^\S+-F1 · área: a\.ts, src\/b\/$/);
-  const it = estado.ler('itens', 'p', 'F1');
-  assert.deepEqual(it.area.arquivos, ['a.ts', 'src/b/']);
-  assert.ok(!Number.isNaN(Date.parse(it.area.em)));
-  await rodar('item', 'area', 'F1');
-  assert.match(texto(), /área: a\.ts, src\/b\/$/);
+test('touchesArea matches file and folder', () => {
+  assert.equal(touchesArea('src/vtex-io/the-workspace.ts', ['src/vtex-io/']), 'src/vtex-io/');
+  assert.equal(touchesArea('src/other.ts', ['src/vtex-io/']), null);
+  assert.equal(touchesArea('a.ts', ['a.ts']), 'a.ts');
+  assert.equal(touchesArea('a.tsx', ['a.ts']), null);
 });
 
-test('perguntas item area grava pelo plano', async () => {
+test('questions item area records from --files and prints the current area without an option', async () => {
+  await run('item', 'new', 'one item');
+  await run('item', 'area', 'F1', '--files', 'a.ts, src/b/');
+  assert.match(text(), /^\S+-F1 · area: a\.ts, src\/b\/$/);
+  const it = state.read('items', 'p', 'F1');
+  assert.deepEqual(it.area.files, ['a.ts', 'src/b/']);
+  assert.ok(!Number.isNaN(Date.parse(it.area.at)));
+  await run('item', 'area', 'F1');
+  assert.match(text(), /area: a\.ts, src\/b\/$/);
+});
+
+test('questions item area records from the plan', async () => {
   const cwd = process.cwd();
-  const pasta = mkdtempSync(join(tmpdir(), 'ichikawa-plano-'));
-  mkdirSync(join(pasta, 'docs'));
-  writeFileSync(join(pasta, 'docs', 'p.md'), '- Criar: `lib/x.mjs`\n- Teste: `tests/x.test.mjs`\n');
-  await rodar('item', 'nova', 'outro');
-  process.chdir(pasta);
-  try { await rodar('item', 'area', 'F1', '--do-plano', 'docs/p.md'); } finally { process.chdir(cwd); }
-  assert.deepEqual(estado.ler('itens', 'p', 'F1').area.arquivos, ['lib/x.mjs', 'tests/x.test.mjs']);
+  const folder = mkdtempSync(join(tmpdir(), 'ichikawa-plan-'));
+  mkdirSync(join(folder, 'docs'));
+  writeFileSync(join(folder, 'docs', 'p.md'), '- Create: `lib/x.mjs`\n- Test: `tests/x.test.mjs`\n');
+  await run('item', 'new', 'another');
+  process.chdir(folder);
+  try { await run('item', 'area', 'F1', '--from-plan', 'docs/p.md'); } finally { process.chdir(cwd); }
+  assert.deepEqual(state.read('items', 'p', 'F1').area.files, ['lib/x.mjs', 'tests/x.test.mjs']);
 });

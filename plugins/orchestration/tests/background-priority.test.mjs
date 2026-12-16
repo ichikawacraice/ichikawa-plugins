@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sessaoAncestral, rebaixar } from '../hooks/prioridade-de-fundo.mjs';
+import { sessionAncestor, lower } from '../hooks/background-priority.mjs';
 
-const TABELA = `
+const TABLE = `
   1     0 /sbin/launchd
  500     1 /Applications/Claude.app/Contents/MacOS/Claude
  600   500 /Applications/Claude.app/Contents/Helpers/disclaimer
@@ -11,19 +11,19 @@ const TABELA = `
  900   800 node
 `;
 
-test('acha o processo claude subindo da árvore, e não o app Claude nem o disclaimer', () => {
-  assert.equal(sessaoAncestral(TABELA, 900), 700);
-  assert.equal(sessaoAncestral(TABELA, 600), null, 'acima da sessão não há sessão');
-  assert.equal(sessaoAncestral('', 900), null);
+test('finds the claude process climbing the tree, not the Claude app nor the disclaimer', () => {
+  assert.equal(sessionAncestor(TABLE, 900), 700);
+  assert.equal(sessionAncestor(TABLE, 600), null, 'there is no session above the session');
+  assert.equal(sessionAncestor('', 900), null);
 });
 
-test('rebaixa a sessão com renice 10, sem taskpolicy -b; fora do Mac ou desligado, nada', () => {
-  const chamadas = [];
-  const executar = (cmd, args) => { chamadas.push([cmd, ...args].join(' ')); return cmd === 'ps' ? TABELA.replace(' 900   800', ` ${process.pid}   800`) : ''; };
-  assert.equal(rebaixar({ env: {}, plataforma: 'darwin', executar }), 700);
-  assert.deepEqual(chamadas.slice(1), ['renice 10 -p 700']);
-  chamadas.length = 0;
-  assert.equal(rebaixar({ env: {}, plataforma: 'linux', executar }), null);
-  assert.equal(rebaixar({ env: { ICHIKAWA_PRIORIDADE_NORMAL: '1' }, plataforma: 'darwin', executar }), null);
-  assert.equal(chamadas.length, 0);
+test('lowers the session with renice 10, without taskpolicy -b; off the Mac or switched off, nothing', () => {
+  const calls = [];
+  const exec = (cmd, args) => { calls.push([cmd, ...args].join(' ')); return cmd === 'ps' ? TABLE.replace(' 900   800', ` ${process.pid}   800`) : ''; };
+  assert.equal(lower({ env: {}, platform: 'darwin', exec }), 700);
+  assert.deepEqual(calls.slice(1), ['renice 10 -p 700']);
+  calls.length = 0;
+  assert.equal(lower({ env: {}, platform: 'linux', exec }), null);
+  assert.equal(lower({ env: { ICHIKAWA_NORMAL_PRIORITY: '1' }, platform: 'darwin', exec }), null);
+  assert.equal(calls.length, 0);
 });

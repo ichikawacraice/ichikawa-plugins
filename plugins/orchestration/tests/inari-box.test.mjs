@@ -3,133 +3,133 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pastaDaCaixa, gravarCartao, lerSaidas, limparCartao, consumirRespostasDaCaixa } from '../lib/caixa.mjs';
-import * as estado from '../lib/estado.mjs';
+import { boxFolder, writeCard, readOutputs, clearCard, consumeBoxAnswers } from '../lib/inari-box.mjs';
+import * as state from '../lib/state.mjs';
 import { main } from '../lib/cli.mjs';
 
-const PROJETO = 'ichikawa-plugins';
-const PERGUNTA = { id: 'Q7', titulo: 'T', caso: 'C', seNaoDecidir: 'S', recomendacao: 'R', criadoEm: '2026-12-04T12:00:00.000Z' };
+const PROJECT = 'ichikawa-plugins';
+const QUESTION = { id: 'Q7', title: 'T', case: 'C', ifUndecided: 'S', recommendation: 'R', createdAt: '2026-12-04T12:00:00.000Z' };
 let tmp;
-let caixa;
+let box;
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'caixa-'));
+  tmp = mkdtempSync(join(tmpdir(), 'inari-box-'));
   process.env.ICHIKAWA_HOME = join(tmp, 'home');
   mkdirSync(process.env.ICHIKAWA_HOME);
   mkdirSync(join(tmp, 'Inari'));
-  caixa = join(tmp, 'Inari', 'caixa');
-  process.env.INARI_CAIXA = caixa;
+  box = join(tmp, 'Inari', 'caixa');
+  process.env.INARI_CAIXA = box;
   delete process.env.CLAUDE_CODE_HOST_SESSION_ID;
 });
 
-const saida = (nome, conteudo) => {
-  mkdirSync(join(caixa, 'saida'), { recursive: true });
-  writeFileSync(join(caixa, 'saida', nome), typeof conteudo === 'string' ? conteudo : JSON.stringify(conteudo));
+const output = (name, content) => {
+  mkdirSync(join(box, 'saida'), { recursive: true });
+  writeFileSync(join(box, 'saida', name), typeof content === 'string' ? content : JSON.stringify(content));
 };
 
-test('sem a pasta do Inari não grava nada', () => {
-  process.env.INARI_CAIXA = join(tmp, 'nada', 'caixa');
-  assert.equal(gravarCartao(PROJETO, PERGUNTA), null);
-  assert.equal(existsSync(join(tmp, 'nada')), false);
+test("without Inari's folder it writes nothing", () => {
+  process.env.INARI_CAIXA = join(tmp, 'none', 'caixa');
+  assert.equal(writeCard(PROJECT, QUESTION), null);
+  assert.equal(existsSync(join(tmp, 'none')), false);
 });
 
-test('com ICHIKAWA_HOME e sem INARI_CAIXA a caixa fica desligada', () => {
-  assert.equal(pastaDaCaixa({ ICHIKAWA_HOME: '/x' }), null);
+test('with ICHIKAWA_HOME and without INARI_CAIXA the box is off', () => {
+  assert.equal(boxFolder({ ICHIKAWA_HOME: '/x' }), null);
 });
 
-test('grava o cartão no formato do Inari', () => {
-  const caminho = gravarCartao(PROJETO, PERGUNTA);
-  assert.equal(caminho, join(caixa, 'entrada', 'ICH-Q7.json'));
-  assert.equal(statSync(caminho).mode & 0o777, 0o600);
-  assert.deepEqual(JSON.parse(readFileSync(caminho, 'utf8')), {
+test("writes the card in Inari's format", () => {
+  const path = writeCard(PROJECT, QUESTION);
+  assert.equal(path, join(box, 'entrada', 'ICH-Q7.json'));
+  assert.equal(statSync(path).mode & 0o777, 0o600);
+  assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), {
     versao: 1, id: 'ICH-Q7', origem: 'kit-orquestracao', titulo: 'T', corpo: 'C', seNaoDecidir: 'S', recomendacao: 'R',
-    projeto: PROJETO, resposta: { tipo: 'texto', padrao: 'Sim, siga a recomendação.' },
+    projeto: PROJECT, resposta: { tipo: 'texto', padrao: 'Yes, follow the recommendation.' },
     criadoEm: '2026-12-04T12:00:00.000Z', expiraEm: null,
   });
-  assert.deepEqual(readdirSync(join(caixa, 'entrada')), ['ICH-Q7.json']);
+  assert.deepEqual(readdirSync(join(box, 'entrada')), ['ICH-Q7.json']);
 });
 
-test('lê só saídas válidas', () => {
-  gravarCartao(PROJETO, PERGUNTA);
-  saida('ICH-Q7.json', { versao: 1, id: 'ICH-Q7', resposta: 'Sim', respondidoEm: '2026-12-04T13:00:00.000Z' });
-  saida('.oculta.json', { id: '.oculta', resposta: 'x' });
-  saida('torta.json', '{');
-  saida('ICH-Q8.json', { id: 'OUTRO', resposta: 'x' });
-  saida('ICH-Q9.json', { id: 'ICH-Q9' });
-  saida('ICH-Q10.json', { id: 'ICH-Q10', resposta: 'sem entrada' });
-  const lidas = lerSaidas().sort((a, b) => a.id.localeCompare(b.id));
-  assert.deepEqual(lidas, [
-    { id: 'ICH-Q10', resposta: 'sem entrada', respondidoEm: null, projeto: null },
-    { id: 'ICH-Q7', resposta: 'Sim', respondidoEm: '2026-12-04T13:00:00.000Z', projeto: PROJETO },
+test('reads only valid outputs', () => {
+  writeCard(PROJECT, QUESTION);
+  output('ICH-Q7.json', { versao: 1, id: 'ICH-Q7', resposta: 'Yes', respondidoEm: '2026-12-04T13:00:00.000Z' });
+  output('.hidden.json', { id: '.hidden', resposta: 'x' });
+  output('bad.json', '{');
+  output('ICH-Q8.json', { id: 'OTHER', resposta: 'x' });
+  output('ICH-Q9.json', { id: 'ICH-Q9' });
+  output('ICH-Q10.json', { id: 'ICH-Q10', resposta: 'no input' });
+  const read = readOutputs().sort((a, b) => a.id.localeCompare(b.id));
+  assert.deepEqual(read, [
+    { id: 'ICH-Q10', answer: 'no input', answeredAt: null, project: null },
+    { id: 'ICH-Q7', answer: 'Yes', answeredAt: '2026-12-04T13:00:00.000Z', project: PROJECT },
   ]);
-  assert.deepEqual(readdirSync(join(caixa, 'saida')).sort(), ['.oculta.json', 'ICH-Q10.json', 'ICH-Q7.json', 'ICH-Q8.json', 'ICH-Q9.json', 'torta.json']);
+  assert.deepEqual(readdirSync(join(box, 'saida')).sort(), ['.hidden.json', 'ICH-Q10.json', 'ICH-Q7.json', 'ICH-Q8.json', 'ICH-Q9.json', 'bad.json']);
 });
 
-test('limpar apaga entrada e saída', () => {
-  gravarCartao(PROJETO, PERGUNTA);
-  saida('ICH-Q7.json', { id: 'ICH-Q7', resposta: 'Sim' });
-  limparCartao(PROJETO, 'Q7');
-  assert.equal(existsSync(join(caixa, 'entrada', 'ICH-Q7.json')), false);
-  assert.equal(existsSync(join(caixa, 'saida', 'ICH-Q7.json')), false);
-  assert.doesNotThrow(() => limparCartao(PROJETO, 'Q7'));
+test('clearing deletes input and output', () => {
+  writeCard(PROJECT, QUESTION);
+  output('ICH-Q7.json', { id: 'ICH-Q7', resposta: 'Yes' });
+  clearCard(PROJECT, 'Q7');
+  assert.equal(existsSync(join(box, 'entrada', 'ICH-Q7.json')), false);
+  assert.equal(existsSync(join(box, 'saida', 'ICH-Q7.json')), false);
+  assert.doesNotThrow(() => clearCard(PROJECT, 'Q7'));
 });
 
-const SESSAO_DO_APP = 'local_12345678-1234-1234-1234-123456789abc';
-const rodar = async (...args) => { const linhas = []; await main(args, (l) => linhas.push(l)); return linhas.join('\n'); };
-const pedidos = () => {
-  const pasta = join(process.env.ICHIKAWA_HOME, 'pedidos');
-  return existsSync(pasta) ? readdirSync(pasta).map((n) => JSON.parse(readFileSync(join(pasta, n), 'utf8'))) : [];
+const APP_SESSION = 'local_12345678-1234-1234-1234-123456789abc';
+const run = async (...args) => { const lines = []; await main(args, (l) => lines.push(l)); return lines.join('\n'); };
+const requests = () => {
+  const folder = join(process.env.ICHIKAWA_HOME, 'requests');
+  return existsSync(folder) ? readdirSync(folder).map((n) => JSON.parse(readFileSync(join(folder, n), 'utf8'))) : [];
 };
-// Pergunta aberta da dona do app, com cartão na caixa; devolve o rótulo.
-const perguntaComCartao = (extra = {}) => {
-  const p = estado.criar('perguntas', 'p', { titulo: 'T', caso: 'C', seNaoDecidir: 'S', recomendacao: 'R', sessao: SESSAO_DO_APP, estado: 'aberta', resposta: null, respondidaEm: null, ...extra });
-  gravarCartao('p', p);
-  return estado.rotulo('p', p.id);
+// An open question from the app's owner, with a card in the box; returns the label.
+const questionWithCard = (extra = {}) => {
+  const q = state.create('questions', 'p', { title: 'T', case: 'C', ifUndecided: 'S', recommendation: 'R', session: APP_SESSION, status: 'open', answer: null, answeredAt: null, ...extra });
+  writeCard('p', q);
+  return state.label('p', q.id);
 };
 
-test('perguntas nova grava o cartão e responder limpa', async () => {
-  const r = (await rodar('nova', '--projeto', 'p', '--titulo', 'T', '--caso', 'C', '--se-nao', 'S', '--recomendacao', 'R')).trim();
-  assert.equal(existsSync(join(caixa, 'entrada', `${r}.json`)), true);
-  await rodar('responder', r, 'ok', '--projeto', 'p');
-  assert.equal(existsSync(join(caixa, 'entrada', `${r}.json`)), false);
+test('questions new writes the card and answer clears it', async () => {
+  const r = (await run('new', '--project', 'p', '--title', 'T', '--case', 'C', '--if-undecided', 'S', '--recommendation', 'R')).trim();
+  assert.equal(existsSync(join(box, 'entrada', `${r}.json`)), true);
+  await run('answer', r, 'ok', '--project', 'p');
+  assert.equal(existsSync(join(box, 'entrada', `${r}.json`)), false);
 });
 
-test('resposta do Inari vira resposta no arquivo e o contar a leva à sessão', async () => {
-  const r = perguntaComCartao();
-  saida(`${r}.json`, { versao: 1, id: r, resposta: 'pode', respondidoEm: '2026-12-04T13:00:00.000Z' });
-  assert.equal((await rodar('contar')).trim(), '0');
-  const p = estado.ler('perguntas', 'p', 'Q1');
-  assert.equal(p.estado, 'respondida');
-  assert.equal(p.via, 'inari');
-  assert.equal(p.lida, false);
-  const lista = pedidos();
-  assert.equal(lista.length, 1);
-  assert.equal(lista[0].sessao, SESSAO_DO_APP);
-  assert.match(lista[0].texto, /: pode$/);
-  assert.equal(existsSync(join(caixa, 'entrada', `${r}.json`)), false);
-  assert.equal(existsSync(join(caixa, 'saida', `${r}.json`)), false);
+test("Inari's answer becomes the answer in the file and count takes it to the session", async () => {
+  const r = questionWithCard();
+  output(`${r}.json`, { versao: 1, id: r, resposta: 'go ahead', respondidoEm: '2026-12-04T13:00:00.000Z' });
+  assert.equal((await run('count')).trim(), '0');
+  const q = state.read('questions', 'p', 'Q1');
+  assert.equal(q.status, 'answered');
+  assert.equal(q.via, 'inari');
+  assert.equal(q.read, false);
+  const list = requests();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].session, APP_SESSION);
+  assert.match(list[0].text, /: go ahead$/);
+  assert.equal(existsSync(join(box, 'entrada', `${r}.json`)), false);
+  assert.equal(existsSync(join(box, 'saida', `${r}.json`)), false);
 });
 
-test('saída de pergunta já respondida só limpa', () => {
-  const r = perguntaComCartao({ estado: 'respondida', resposta: 'antes' });
-  saida(`${r}.json`, { id: r, resposta: 'depois' });
-  consumirRespostasDaCaixa();
-  assert.equal(estado.ler('perguntas', 'p', 'Q1').resposta, 'antes');
-  assert.equal(pedidos().length, 0);
-  assert.equal(existsSync(join(caixa, 'saida', `${r}.json`)), false);
+test('an output for an already answered question only clears', () => {
+  const r = questionWithCard({ status: 'answered', answer: 'before' });
+  output(`${r}.json`, { id: r, resposta: 'after' });
+  consumeBoxAnswers();
+  assert.equal(state.read('questions', 'p', 'Q1').answer, 'before');
+  assert.equal(requests().length, 0);
+  assert.equal(existsSync(join(box, 'saida', `${r}.json`)), false);
 });
 
-test('saída alheia fica intocada', () => {
-  saida('OUTRA-COISA.json', { id: 'OUTRA-COISA', resposta: 'x' });
-  saida('ZZZ-Q99.json', { id: 'ZZZ-Q99', resposta: 'x' });
-  assert.doesNotThrow(() => consumirRespostasDaCaixa());
-  assert.deepEqual(readdirSync(join(caixa, 'saida')).sort(), ['OUTRA-COISA.json', 'ZZZ-Q99.json']);
+test("someone else's output is left untouched", () => {
+  output('SOMETHING-ELSE.json', { id: 'SOMETHING-ELSE', resposta: 'x' });
+  output('ZZZ-Q99.json', { id: 'ZZZ-Q99', resposta: 'x' });
+  assert.doesNotThrow(() => consumeBoxAnswers());
+  assert.deepEqual(readdirSync(join(box, 'saida')).sort(), ['SOMETHING-ELSE.json', 'ZZZ-Q99.json']);
 });
 
-test('consumir duas vezes registra uma', () => {
-  const r = perguntaComCartao();
-  saida(`${r}.json`, { id: r, resposta: 'pode' });
-  assert.deepEqual(consumirRespostasDaCaixa(), [r]);
-  assert.deepEqual(consumirRespostasDaCaixa(), []);
-  assert.equal(pedidos().length, 0, 'a caixa só grava o arquivo; quem entrega é o contar');
+test('consuming twice records once', () => {
+  const r = questionWithCard();
+  output(`${r}.json`, { id: r, resposta: 'go ahead' });
+  assert.deepEqual(consumeBoxAnswers(), [r]);
+  assert.deepEqual(consumeBoxAnswers(), []);
+  assert.equal(requests().length, 0, 'the box only writes the file; count delivers');
 });

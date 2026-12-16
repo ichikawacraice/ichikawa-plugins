@@ -1,128 +1,129 @@
-// A caixa de cartões do Inari (contrato em docs/contratos.md do repo inari): só arquivo.
-// `entrada/` é nossa, `saida/` é do Inari; quem apaga as duas é o kit. Melhor esforço: nunca derruba quem chama.
+// The Inari card box (contract in docs/contratos.md of the inari repo): files only.
+// `entrada/` is ours, `saida/` is Inari's; the kit deletes both. Best effort: never brings the caller down.
+// The folder names, the env var and the card fields are Inari's contract, so they stay as Inari reads them.
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import * as estado from './estado.mjs';
+import * as state from './state.mjs';
 
-export const RESPOSTA_PADRAO = 'Sim, siga a recomendação.';
-const ORIGEM = 'kit-orquestracao';
-const TAMANHO_MAXIMO = 64 * 1024;
+export const DEFAULT_ANSWER = 'Yes, follow the recommendation.';
+const ORIGIN = 'kit-orquestracao';
+const MAX_SIZE = 64 * 1024;
 
-/** `INARI_CAIXA` manda; com `ICHIKAWA_HOME` (testes) e sem ela, a caixa real fica fora do alcance. */
-export function pastaDaCaixa(env = process.env) {
+/** `INARI_CAIXA` wins; with `ICHIKAWA_HOME` (tests) and without it, the real box stays out of reach. */
+export function boxFolder(env = process.env) {
   if (env.INARI_CAIXA) return env.INARI_CAIXA;
   if (env.ICHIKAWA_HOME) return null;
   return join(homedir(), 'Library', 'Application Support', 'Inari', 'caixa');
 }
 
-/** Sem o Inari instalado (pasta-mãe ausente) a caixa não existe e nada é criado. */
-export function caixaLigada(env = process.env) {
-  const pasta = pastaDaCaixa(env);
-  return pasta !== null && existsSync(dirname(pasta));
+/** Without Inari installed (parent folder missing) the box doesn't exist and nothing is created. */
+export function boxOn(env = process.env) {
+  const folder = boxFolder(env);
+  return folder !== null && existsSync(dirname(folder));
 }
 
-export function cartaoDe(projeto, p) {
+export function cardOf(project, q) {
   return {
     versao: 1,
-    id: estado.rotulo(projeto, p.id),
-    origem: ORIGEM,
-    titulo: p.titulo,
-    corpo: p.caso ?? '',
-    seNaoDecidir: p.seNaoDecidir,
-    recomendacao: p.recomendacao,
-    projeto,
-    resposta: { tipo: 'texto', padrao: RESPOSTA_PADRAO },
-    criadoEm: p.criadoEm,
+    id: state.label(project, q.id),
+    origem: ORIGIN,
+    titulo: q.title,
+    corpo: q.case ?? '',
+    seNaoDecidir: q.ifUndecided,
+    recomendacao: q.recommendation,
+    projeto: project,
+    resposta: { tipo: 'texto', padrao: DEFAULT_ANSWER },
+    criadoEm: q.createdAt,
     expiraEm: null,
   };
 }
 
-/** Grava `entrada/<id>.json` por temporário + rename; devolve o caminho, ou `null` (desligada ou erro). */
-export function gravarCartao(projeto, p, env = process.env) {
-  if (!caixaLigada(env)) return null;
+/** Writes `entrada/<id>.json` via temp + rename; returns the path, or `null` (off or error). */
+export function writeCard(project, q, env = process.env) {
+  if (!boxOn(env)) return null;
   try {
-    const cartao = cartaoDe(projeto, p);
-    const pasta = join(pastaDaCaixa(env), 'entrada');
-    mkdirSync(pasta, { recursive: true, mode: 0o700 });
-    const destino = join(pasta, `${cartao.id}.json`);
-    const temp = join(pasta, `.${cartao.id}.${process.pid}.tmp`);
-    writeFileSync(temp, `${JSON.stringify(cartao, null, 2)}\n`, { mode: 0o600 });
-    renameSync(temp, destino);
-    return destino;
+    const card = cardOf(project, q);
+    const folder = join(boxFolder(env), 'entrada');
+    mkdirSync(folder, { recursive: true, mode: 0o700 });
+    const target = join(folder, `${card.id}.json`);
+    const temp = join(folder, `.${card.id}.${process.pid}.tmp`);
+    writeFileSync(temp, `${JSON.stringify(card, null, 2)}\n`, { mode: 0o600 });
+    renameSync(temp, target);
+    return target;
   } catch (e) {
-    process.stderr.write(`caixa: ${e.message}\n`);
+    process.stderr.write(`inari-box: ${e.message}\n`);
     return null;
   }
 }
 
-function lerArquivo(caminho) {
+function readFile(path) {
   try {
-    if (statSync(caminho).size > TAMANHO_MAXIMO) return null;
-    return JSON.parse(readFileSync(caminho, 'utf8'));
+    if (statSync(path).size > MAX_SIZE) return null;
+    return JSON.parse(readFileSync(path, 'utf8'));
   } catch { return null; }
 }
 
-/** As respostas dadas no Inari; arquivo ruim (torto, grande, de outro id) é pulado, nunca apagado. */
-export function lerSaidas(env = process.env) {
-  if (!caixaLigada(env)) return [];
-  const pasta = pastaDaCaixa(env);
-  let nomes = [];
-  try { nomes = readdirSync(join(pasta, 'saida')); } catch { return []; }
-  const lidas = [];
-  for (const nome of nomes) {
-    if (nome.startsWith('.') || !nome.endsWith('.json')) continue;
-    const id = nome.slice(0, -'.json'.length);
-    const s = lerArquivo(join(pasta, 'saida', nome));
-    if (!s || s.id !== id || typeof s.resposta !== 'string' || s.resposta === '') continue;
-    const entrada = lerArquivo(join(pasta, 'entrada', nome));
-    lidas.push({
+/** The answers given in Inari; a bad file (malformed, large, another id) is skipped, never deleted. */
+export function readOutputs(env = process.env) {
+  if (!boxOn(env)) return [];
+  const folder = boxFolder(env);
+  let names = [];
+  try { names = readdirSync(join(folder, 'saida')); } catch { return []; }
+  const read = [];
+  for (const name of names) {
+    if (name.startsWith('.') || !name.endsWith('.json')) continue;
+    const id = name.slice(0, -'.json'.length);
+    const out = readFile(join(folder, 'saida', name));
+    if (!out || out.id !== id || typeof out.resposta !== 'string' || out.resposta === '') continue;
+    const input = readFile(join(folder, 'entrada', name));
+    read.push({
       id,
-      resposta: s.resposta,
-      respondidoEm: typeof s.respondidoEm === 'string' ? s.respondidoEm : null,
-      projeto: entrada?.origem === ORIGEM && typeof entrada.projeto === 'string' ? entrada.projeto : null,
+      answer: out.resposta,
+      answeredAt: typeof out.respondidoEm === 'string' ? out.respondidoEm : null,
+      project: input?.origem === ORIGIN && typeof input.projeto === 'string' ? input.projeto : null,
     });
   }
-  return lidas;
+  return read;
 }
 
-/** Apaga a entrada e a saída da pergunta; o que não existe é ignorado. */
-export function limparCartao(projeto, idDaPergunta, env = process.env) {
-  if (!caixaLigada(env)) return;
-  const pasta = pastaDaCaixa(env);
-  const nome = `${estado.rotulo(projeto, idDaPergunta)}.json`;
+/** Deletes the question's input and output; what doesn't exist is ignored. */
+export function clearCard(project, questionId, env = process.env) {
+  if (!boxOn(env)) return;
+  const folder = boxFolder(env);
+  const name = `${state.label(project, questionId)}.json`;
   for (const sub of ['entrada', 'saida']) {
-    try { unlinkSync(join(pasta, sub, nome)); } catch (e) {
-      if (e.code !== 'ENOENT') process.stderr.write(`caixa: ${e.message}\n`);
+    try { unlinkSync(join(folder, sub, name)); } catch (e) {
+      if (e.code !== 'ENOENT') process.stderr.write(`inari-box: ${e.message}\n`);
     }
   }
 }
 
 /**
- * Consome as respostas dadas no Inari (`lida: false`); a entrega à sessão sai do
- * arquivo da pergunta (`entregarRespostasPendentes`), não daqui.
- * Só registra se a pergunta ainda está aberta (servidor e CLI podem correr juntos); aberta ou não, limpa o cartão.
- * Saída que não é de pergunta do kit existente fica intocada. Devolve os rótulos consumidos.
+ * Consumes the answers given in Inari (`read: false`); delivery to the session comes from the
+ * question file (`deliverPendingAnswers`), not from here.
+ * Records only if the question is still open (server and CLI may run together); open or not, it clears the card.
+ * An output that isn't from an existing kit question is left untouched. Returns the consumed labels.
  */
-export function consumirRespostasDaCaixa() {
-  const consumidos = [];
-  for (const saida of lerSaidas()) {
+export function consumeBoxAnswers() {
+  const consumed = [];
+  for (const out of readOutputs()) {
     try {
-      const id = estado.separarId(saida.id);
-      if (!id?.sigla || !/^Q\d+$/.test(id.id)) continue;
-      const projetos = saida.projeto ? [saida.projeto] : estado.projetosDaSigla(id.sigla);
-      if (projetos.length !== 1 || !/^[\w.-]+$/.test(projetos[0])) continue;
-      const projeto = projetos[0];
-      const p = estado.ler('perguntas', projeto, id.id);
-      if (!p) continue;
-      if (p.estado === 'aberta') {
-        estado.atualizar('perguntas', projeto, p.id, { estado: 'respondida', resposta: saida.resposta, respondidaEm: new Date().toISOString(), lida: false, via: 'inari' });
-        consumidos.push(saida.id);
+      const id = state.splitId(out.id);
+      if (!id?.prefix || !/^Q\d+$/.test(id.id)) continue;
+      const projects = out.project ? [out.project] : state.projectsWithPrefix(id.prefix);
+      if (projects.length !== 1 || !/^[\w.-]+$/.test(projects[0])) continue;
+      const project = projects[0];
+      const q = state.read('questions', project, id.id);
+      if (!q) continue;
+      if (q.status === 'open') {
+        state.update('questions', project, q.id, { status: 'answered', answer: out.answer, answeredAt: new Date().toISOString(), read: false, via: 'inari' });
+        consumed.push(out.id);
       }
-      limparCartao(projeto, p.id);
+      clearCard(project, q.id);
     } catch (e) {
-      process.stderr.write(`caixa: ${saida.id}: ${e.message}\n`);
+      process.stderr.write(`inari-box: ${out.id}: ${e.message}\n`);
     }
   }
-  return consumidos;
+  return consumed;
 }

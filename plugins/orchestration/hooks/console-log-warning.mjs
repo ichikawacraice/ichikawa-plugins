@@ -1,25 +1,25 @@
 #!/usr/bin/env node
-// PostToolUse (Edit|Write|MultiEdit): avisa, sem bloquear, quando a edição acrescenta `console.log` em código de produto
-// (.ts .tsx .js .jsx .mjs). Teste, script, configuração, bin e cli ficam de fora: lá o console é a saída.
-// Troca o hook de Stop do ECC (check-console-log, MIT, affaan-m/ECC 2.2.3) por um aviso na hora da edição.
+// PostToolUse (Edit|Write|MultiEdit): warns, without blocking, when the edit adds `console.log` to product code
+// (.ts .tsx .js .jsx .mjs). Tests, scripts, config, bin and cli stay out: there the console is the output.
+// Replaces ECC's Stop hook (check-console-log, MIT, affaan-m/ECC 2.2.3) with a warning at edit time.
 import { fileURLToPath } from 'node:url';
-import { avisar, caminhoDe, lerEntrada, rodar, textoGravado } from './comum.mjs';
+import { notify, pathOf, readInput, run, writtenText } from './common.mjs';
 
-const CODIGO = /\.(?:tsx?|jsx?|mjs)$/;
-const FORA = [/\.(?:test|spec)\./, /(?:^|\/)(?:scripts|bin|cli|__tests__)\//, /\.config\./, /(?:^|\/)cli[.-][^/]*$/];
+const CODE = /\.(?:tsx?|jsx?|mjs)$/;
+const EXCLUDED = [/\.(?:test|spec)\./, /(?:^|\/)(?:scripts|bin|cli|__tests__)\//, /\.config\./, /(?:^|\/)cli[.-][^/]*$/];
 const CONSOLE_LOG = /^(?!\s*(?:\/\/|\*)).*\bconsole\.log\s*\(/gm;
 
-export function decidir(entrada) {
-  const p = caminhoDe(entrada);
-  if (!p || !CODIGO.test(p) || FORA.some((r) => r.test(p))) return null;
-  const n = textoGravado(entrada).reduce((soma, t) => soma + (t.match(CONSOLE_LOG)?.length ?? 0), 0);
+export function decide(input) {
+  const p = pathOf(input);
+  if (!p || !CODE.test(p) || EXCLUDED.some((r) => r.test(p))) return null;
+  const n = writtenText(input).reduce((sum, t) => sum + (t.match(CONSOLE_LOG)?.length ?? 0), 0);
   if (!n) return null;
-  return `Aviso: esta edição deixou ${n} console.log em ${p.split('/').slice(-2).join('/')}. Tire antes do PR, ou troque pelo logger do projeto se o log é para ficar.`;
+  return `Warning: this edit left ${n} console.log in ${p.split('/').slice(-2).join('/')}. Remove it before the PR, or switch to the project's logger if the log is meant to stay.`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  rodar('aviso-console-log', () => {
-    const aviso = decidir(lerEntrada());
-    if (aviso) avisar(aviso);
+  run('console-log-warning', () => {
+    const warning = decide(readInput());
+    if (warning) notify(warning);
   });
 }

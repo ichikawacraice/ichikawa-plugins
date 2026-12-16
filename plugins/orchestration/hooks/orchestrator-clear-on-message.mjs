@@ -1,31 +1,32 @@
 #!/usr/bin/env node
-// UserPromptSubmit: com a limpeza pendente (gravada pelo Stop), só a mensagem do operador que pede a limpeza
-// ("limpa", "pode limpar", "/clear") faz a orquestradora se limpar ao fim do turno. Qualquer outra passa sem lembrete:
-// limpar sem o sim dele apagava o texto que ele lia e prendia as notas das donas até a próxima mensagem.
-// A pendência só sai no `perguntas passar-papel`.
+// UserPromptSubmit: with a pending clear (written by Stop), only the operator's message asking for it ("clear",
+// "limpa", "/clear") makes the orchestrator clear itself at the end of the turn. Any other passes without a reminder:
+// clearing without their yes erased the text they were reading and held the owners' notes until the next message.
+// The pending mark only goes away with `questions hand-off-role`.
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { lerEntrada, limpezaPendenteDe, papelDe, rodar } from './comum.mjs';
+import { readInput, clearPendingOf, roleOf, run } from './common.mjs';
 
-const PEDE_LIMPEZA = /(^|[^\p{L}])limp(a|e|ar)([^\p{L}]|$)|^\s*\/clear\b/iu;
-const PERGUNTA = /\?/;
+// The operator writes in Portuguese or English: "limpa", "pode limpar", "clear", "/clear".
+const ASKS_CLEAR = /(^|[^\p{L}])(limp(a|e|ar)|clear)([^\p{L}]|$)|^\s*\/clear\b/iu;
+const QUESTION = /\?/;
 
-/** O contexto a injetar no turno, ou null quando não há limpeza pendente ou a mensagem não pede a limpeza. */
-export function lembrarLimpeza(entrada) {
-  if (papelDe(entrada.session_id) !== 'orquestradora') return null;
-  const pendente = limpezaPendenteDe(entrada.session_id);
-  if (!pendente || !existsSync(pendente)) return null;
-  const prompt = String(entrada.prompt ?? '');
-  if (!PEDE_LIMPEZA.test(prompt) || PERGUNTA.test(prompt)) return null;
-  return 'O operador pediu a limpeza (a caixa 🧹 perguntou). Responda ao resto da mensagem, se houver. No mesmo turno: '
-    + 'pergunta sua ao operador que só está no chat vira `perguntas nova`; '
-    + `depois \`perguntas passar-papel --sessao-id ${entrada.session_id}\` e \`clear_session\` com "self" — a limpeza roda ao fim do turno. `
-    + 'Se a mensagem só fala de limpar outra coisa (cache, pasta, branch), ignore este lembrete.';
+/** The context to inject in the turn, or null when there's no pending clear or the message doesn't ask for it. */
+export function clearReminder(input) {
+  if (roleOf(input.session_id) !== 'orchestrator') return null;
+  const pending = clearPendingOf(input.session_id);
+  if (!pending || !existsSync(pending)) return null;
+  const prompt = String(input.prompt ?? '');
+  if (!ASKS_CLEAR.test(prompt) || QUESTION.test(prompt)) return null;
+  return 'The operator asked for the clear (the 🧹 box asked). Reply to the rest of the message, if any. In the same turn: '
+    + 'any question of yours to the operator that only lives in the chat becomes `questions new`; '
+    + `then \`questions hand-off-role --session-id ${input.session_id}\` and \`clear_session\` with "self" — the clear runs at the end of the turn. `
+    + 'If the message only talks about clearing something else (cache, folder, branch), ignore this reminder.';
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  rodar('orquestradora-limpa-na-mensagem', () => {
-    const contexto = lembrarLimpeza(lerEntrada());
-    if (contexto) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: contexto } }));
+  run('orchestrator-clear-on-message', () => {
+    const context = clearReminder(readInput());
+    if (context) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } }));
   });
 }

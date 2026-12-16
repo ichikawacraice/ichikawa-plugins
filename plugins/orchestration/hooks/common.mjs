@@ -1,88 +1,88 @@
-// O que os hooks dividem: ler a entrada, responder ao PreToolUse e o papel da sessão.
-// Hook com erro deixa passar: a trava não pode derrubar a sessão.
+// What the hooks share: reading the input, answering PreToolUse and the session's role.
+// A hook that errors lets things through: the guard must never bring the session down.
 import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { raiz } from '../lib/estado.mjs';
+import { root } from '../lib/state.mjs';
 
-export function lerEntrada() {
+export function readInput() {
   try { return JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { return {}; }
 }
 
-export const responder = (decisao, motivo) => process.stdout.write(JSON.stringify({
-  hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: decisao, permissionDecisionReason: motivo },
+export const respond = (decision, reason) => process.stdout.write(JSON.stringify({
+  hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: decision, permissionDecisionReason: reason },
 }));
 
-/** PostToolUse: só devolve contexto ao modelo (não bloqueia nem pergunta). */
-export const avisar = (contexto) => process.stdout.write(JSON.stringify({
-  hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: contexto },
+/** PostToolUse: only hands context back to the model (doesn't block or ask). */
+export const notify = (context) => process.stdout.write(JSON.stringify({
+  hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: context },
 }));
 
-/** Os textos que uma edição grava: `content` (Write), `new_string` (Edit) e cada `edits[].new_string` (MultiEdit). */
-export function textoGravado(entrada) {
-  const i = entrada.tool_input ?? {};
-  const partes = [i.content, i.new_string, ...(Array.isArray(i.edits) ? i.edits.map((e) => e?.new_string) : [])];
-  return partes.filter((t) => typeof t === 'string');
+/** The texts an edit writes: `content` (Write), `new_string` (Edit) and each `edits[].new_string` (MultiEdit). */
+export function writtenText(input) {
+  const i = input.tool_input ?? {};
+  const parts = [i.content, i.new_string, ...(Array.isArray(i.edits) ? i.edits.map((e) => e?.new_string) : [])];
+  return parts.filter((t) => typeof t === 'string');
 }
 
-const ID_DE_SESSAO = /^[\w-]{8,80}$/;
+const SESSION_ID = /^[\w-]{8,80}$/;
 
-/** O marcador do papel: `papeis/<session_id>` com o texto `orquestradora` (gravado por `perguntas papel`). */
-export const marcadorDe = (sessionId) => (ID_DE_SESSAO.test(String(sessionId ?? '')) ? join(raiz(), 'papeis', String(sessionId)) : null);
+/** The role marker: `roles/<session_id>` with the text `orchestrator` (written by `questions role`). */
+export const markerOf = (sessionId) => (SESSION_ID.test(String(sessionId ?? '')) ? join(root(), 'roles', String(sessionId)) : null);
 
-/** A limpeza pendente da orquestradora: gravada pelo Stop, apagada pelo `passar-papel`. */
-export const limpezaPendenteDe = (sessionId) => { const m = marcadorDe(sessionId); return m ? `${m}.limpeza-pendente` : null; };
+/** The orchestrator's pending clear: written by Stop, deleted by `hand-off-role`. */
+export const clearPendingOf = (sessionId) => { const m = markerOf(sessionId); return m ? `${m}.clear-pending` : null; };
 
-export function papelDe(sessionId) {
-  const m = marcadorDe(sessionId);
+export function roleOf(sessionId) {
+  const m = markerOf(sessionId);
   if (!m || !existsSync(m)) return null;
   try { return readFileSync(m, 'utf8').trim() || null; } catch { return null; }
 }
 
-// O /clear troca o session_id: o papel passa ao id novo pela `passagem.json`, gravada logo antes de limpar.
-const PASSAGEM_VALE_MS = 15 * 60_000;
-const passagem = () => join(raiz(), 'papeis', 'passagem.json');
-const pastaReal = (p) => { try { return realpathSync(p); } catch { return resolve(p); } };
+// /clear changes the session_id: the role passes to the new id through `handoff.json`, written right before clearing.
+const HANDOFF_VALID_MS = 15 * 60_000;
+const handoffFile = () => join(root(), 'roles', 'handoff.json');
+const realFolder = (p) => { try { return realpathSync(p); } catch { return resolve(p); } };
 
-/** Grava a passagem do papel da sessão `de` para a próxima sessão que começar na mesma pasta. */
-export function gravarPassagem(de, cwd, agora = Date.now()) {
-  const papel = papelDe(de);
-  if (!papel) throw new Error(`sessão ${de} sem papel: rode antes \`perguntas papel orquestradora --sessao-id ${de}\``);
-  mkdirSync(join(raiz(), 'papeis'), { recursive: true });
-  writeFileSync(passagem(), JSON.stringify({ papel, de, cwd: pastaReal(cwd), em: agora }));
-  rmSync(limpezaPendenteDe(de), { force: true });
-  return papel;
+/** Writes the handoff of session `from`'s role to the next session that starts in the same folder. */
+export function writeHandoff(from, cwd, now = Date.now()) {
+  const role = roleOf(from);
+  if (!role) throw new Error(`session ${from} has no role: first run \`questions role orchestrator --session-id ${from}\``);
+  mkdirSync(join(root(), 'roles'), { recursive: true });
+  writeFileSync(handoffFile(), JSON.stringify({ role, from, cwd: realFolder(cwd), at: now }));
+  rmSync(clearPendingOf(from), { force: true });
+  return role;
 }
 
-/** No início de uma sessão sem papel: herda o da passagem fresca da mesma pasta (nunca num resume). */
-export function herdarPapel(entrada, agora = Date.now()) {
-  const novo = marcadorDe(entrada.session_id);
-  if (!novo || existsSync(novo) || entrada.source === 'resume') return null;
-  let p;
-  try { p = JSON.parse(readFileSync(passagem(), 'utf8')); } catch { return null; }
-  if (!p?.papel || pastaReal(entrada.cwd || process.cwd()) !== p.cwd || agora - p.em > PASSAGEM_VALE_MS) return null;
-  writeFileSync(novo, `${p.papel}\n`);
-  rmSync(passagem(), { force: true });
-  const velho = marcadorDe(p.de);
-  if (velho && velho !== novo) rmSync(velho, { force: true });
-  return p.papel;
+/** At the start of a session without a role: inherits the one from a fresh handoff in the same folder (never on resume). */
+export function inheritRole(input, now = Date.now()) {
+  const fresh = markerOf(input.session_id);
+  if (!fresh || existsSync(fresh) || input.source === 'resume') return null;
+  let h;
+  try { h = JSON.parse(readFileSync(handoffFile(), 'utf8')); } catch { return null; }
+  if (!h?.role || realFolder(input.cwd || process.cwd()) !== h.cwd || now - h.at > HANDOFF_VALID_MS) return null;
+  writeFileSync(fresh, `${h.role}\n`);
+  rmSync(handoffFile(), { force: true });
+  const old = markerOf(h.from);
+  if (old && old !== fresh) rmSync(old, { force: true });
+  return h.role;
 }
 
-const CAUDA_DO_TRANSCRIPT = 512 * 1024;
+const TRANSCRIPT_TAIL = 512 * 1024;
 
-/** O tamanho do contexto na última resposta, pelo `usage` do transcript (o mesmo número do get_usage). */
-export function tokensDoContexto(transcriptPath) {
+/** The context size at the last reply, from the transcript's `usage` (the same number as get_usage). */
+export function contextTokens(transcriptPath) {
   let fd;
   try {
     fd = openSync(transcriptPath, 'r');
-    const tamanho = fstatSync(fd).size;
-    const n = Math.min(tamanho, CAUDA_DO_TRANSCRIPT);
+    const size = fstatSync(fd).size;
+    const n = Math.min(size, TRANSCRIPT_TAIL);
     const buf = Buffer.alloc(n);
-    readSync(fd, buf, 0, n, tamanho - n);
-    const linhas = buf.toString('utf8').split('\n');
-    for (let i = linhas.length - 1; i >= 0; i -= 1) {
+    readSync(fd, buf, 0, n, size - n);
+    const lines = buf.toString('utf8').split('\n');
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
       let u;
-      try { u = JSON.parse(linhas[i])?.message?.usage; } catch { continue; }
+      try { u = JSON.parse(lines[i])?.message?.usage; } catch { continue; }
       if (u) return (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
     }
     return null;
@@ -93,22 +93,22 @@ export function tokensDoContexto(transcriptPath) {
   }
 }
 
-/** O caminho absoluto que a ferramenta vai gravar, ou '' quando não grava arquivo. */
-export function caminhoDe(entrada) {
-  let p = entrada.tool_input?.file_path || entrada.tool_input?.notebook_path || '';
+/** The absolute path the tool will write, or '' when it writes no file. */
+export function pathOf(input) {
+  let p = input.tool_input?.file_path || input.tool_input?.notebook_path || '';
   if (!p) return '';
   if (p.startsWith('~/')) p = join(homedir(), p.slice(2));
-  return resolve(entrada.cwd || process.cwd(), p);
+  return resolve(input.cwd || process.cwd(), p);
 }
 
-/** Pastas que não são código de produto: a ~/.claude, os rascunhos e as temporárias. */
-export function foraDoProduto(p) {
+/** Folders that aren't product code: ~/.claude, scratch and temp folders. */
+export function outsideProduct(p) {
   return p.startsWith(join(homedir(), '.claude') + '/')
     || p.startsWith(resolve(tmpdir()) + '/')
     || /^\/(private\/)?(tmp|var\/folders)\//.test(p);
 }
 
-export function rodar(nome, fn) {
-  try { fn(); } catch (err) { process.stderr.write(`${nome}: ${err?.name ?? 'Error'}\n`); }
+export function run(name, fn) {
+  try { fn(); } catch (err) { process.stderr.write(`${name}: ${err?.name ?? 'Error'}\n`); }
   process.exitCode = 0;
 }

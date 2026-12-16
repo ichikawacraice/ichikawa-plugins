@@ -1,175 +1,178 @@
 #!/usr/bin/env node
-// SessionStart: injeta as regras do kit, o papel da sessão (herdado da passagem depois de um /clear), o modo ausente e as respostas do Inari
-// ainda não lidas. Só lê; nada aqui trava.
+// SessionStart: injects the kit's rules, the session's role (inherited from the handoff after a /clear), away mode and
+// the Inari answers not read yet. Read-only; nothing here blocks.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as estado from '../lib/estado.mjs';
-import { textoDoResumo } from './ausencia-na-volta.mjs';
-import { pendente } from '../lib/ausencia.mjs';
-import { lerSessoesDoApp, sessoesDaPagina } from '../lib/sessoes.mjs';
-import { herdarPapel, lerEntrada, marcadorDe, papelDe, rodar } from './comum.mjs';
+import * as state from '../lib/state.mjs';
+import { summaryText } from './away-on-return.mjs';
+import { pending } from '../lib/away.mjs';
+import { readAppSessions, pageSessions } from '../lib/sessions.mjs';
+import { inheritRole, readInput, markerOf, roleOf, run } from './common.mjs';
 
-const REGRAS = fileURLToPath(new URL('../regras.md', import.meta.url));
+const RULES = fileURLToPath(new URL('../regras.md', import.meta.url));
 
-/** A raiz do repositório (a pasta com `.git`, arquivo ou pasta) subindo de `cwd`; `null` fora de um. */
-function raizDoRepositorio(cwd) {
-  for (let pasta = cwd; ; pasta = dirname(pasta)) {
-    if (existsSync(join(pasta, '.git'))) return pasta;
-    if (dirname(pasta) === pasta) return null;
+/** The repository root (the folder with `.git`, file or folder) walking up from `cwd`; `null` outside one. */
+function repoRoot(cwd) {
+  for (let folder = cwd; ; folder = dirname(folder)) {
+    if (existsSync(join(folder, '.git'))) return folder;
+    if (dirname(folder) === folder) return null;
   }
 }
 
-const lerOuVazio = (caminho) => { try { return readFileSync(caminho, 'utf8'); } catch { return ''; } };
+const readOrEmpty = (path) => { try { return readFileSync(path, 'utf8'); } catch { return ''; } };
 /**
- * O app corta o `additionalContext` acima disto (doc de hooks do Claude Code) e passa à sessão só uma prévia de 2 000
- * caracteres com o caminho do arquivo. Por isso a skill do papel não vai colada: com ela, o início da orquestradora tinha
- * 21 564 caracteres (ICH-F66).
+ * The app cuts `additionalContext` above this (Claude Code hooks doc) and hands the session only a 2,000-character
+ * preview with the file path. That's why the role's skill isn't pasted in: with it, the orchestrator's start had
+ * 21,564 characters (ICH-F66).
  */
-export const LIMITE_DO_APP = 10_000;
+export const APP_LIMIT = 10_000;
 
 /**
- * A linha que manda a sessão chamar a skill do papel. Vai a cada início, também depois de compactar ou limpar, quando a
- * skill carregada some (medido em 25/11: orquestradora sem os selos depois de cada compactação).
+ * The line that tells the session to call the role's skill. It goes at every start, also after compacting or clearing,
+ * when the loaded skill is gone (measured on 25/11: the orchestrator lost its markers after each compaction).
  */
-export function linhaDoPapel(papel) {
-  return `Papel desta sessão: **${papel}**. Você é a ${papel}: chame a skill \`orquestracao:${papel}\` pela ferramenta Skill antes de agir (de novo a cada início, compactação ou limpeza: a skill carregada some com elas).`;
+export function roleLine(role) {
+  return `This session's role: **${role}**. You are the ${role}: call the \`orchestration:${role}\` skill with the Skill tool before acting (again at every start, compaction or clear: the loaded skill goes away with them).`;
 }
-const SEM_TESTE = /no test specified/;
-const DECLARA_AFETADOS = /afetad|affected|vitest related|--changed|test:changed/i;
+const NO_TEST = /no test specified/;
+const DECLARES_AFFECTED = /afetad|affected|vitest related|--changed|test:changed/i;
 
 /**
- * Projeto com script de teste no `package.json` da raiz e `CLAUDE.md` que não declara o comando de testes afetados:
- * a linha que manda a sessão à `orquestracao:testes-enxutos` antes de rodar teste. `null` em qualquer outro caso.
+ * A project with a test script in the root `package.json` and a `CLAUDE.md` that doesn't declare the affected-tests
+ * command: the line that sends the session to `orchestration:lean-tests` before running tests. `null` otherwise.
  */
-export function avisoDeTestes(cwd) {
-  const raiz = raizDoRepositorio(cwd);
-  if (!raiz) return null;
+export function testsNotice(cwd) {
+  const root = repoRoot(cwd);
+  if (!root) return null;
   let scripts;
-  try { scripts = JSON.parse(lerOuVazio(join(raiz, 'package.json')))?.scripts; } catch { return null; }
-  const teste = scripts?.test;
-  if (typeof teste !== 'string' || SEM_TESTE.test(teste)) return null;
-  const instrucoes = lerOuVazio(join(raiz, 'CLAUDE.md')) + lerOuVazio(join(raiz, '.claude', 'CLAUDE.md'));
-  if (DECLARA_AFETADOS.test(instrucoes)) return null;
-  return 'Este projeto tem testes, mas o `CLAUDE.md` não declara o comando de testes afetados: antes de rodar a suíte inteira durante o trabalho, siga o Diagnóstico de `orquestracao:testes-enxutos` e proponha ao operador o degrau que cabe (e as linhas do `CLAUDE.md`).';
+  try { scripts = JSON.parse(readOrEmpty(join(root, 'package.json')))?.scripts; } catch { return null; }
+  const test = scripts?.test;
+  if (typeof test !== 'string' || NO_TEST.test(test)) return null;
+  const instructions = readOrEmpty(join(root, 'CLAUDE.md')) + readOrEmpty(join(root, '.claude', 'CLAUDE.md'));
+  if (DECLARES_AFFECTED.test(instructions)) return null;
+  return "This project has tests, but its `CLAUDE.md` doesn't declare the affected-tests command: before running the whole suite during the work, follow the Diagnosis in `orchestration:lean-tests` and propose to the operator the step that fits (and the `CLAUDE.md` lines).";
 }
 
 /**
- * Para a orquestradora: os itens do projeto sem dona (a fila) e as donas paradas, com o comando para agir. O Inari já os
- * mostra, mas ninguém agia (auditoria de 01/12: ESL-F209, F223, F230 e SEW-F1 parados). Com o status do app velho, só a
- * fila: dizer que uma dona parou sem ler o app seria chute. `null` sem nada a listar.
+ * For the orchestrator: the project's items without an owner (the queue) and the stopped owners, with the command to
+ * act. Inari already shows them, but nobody acted (audit of 01/12: ESL-F209, F223, F230 and SEW-F1 stopped). With a
+ * stale app status, only the queue: saying an owner stopped without reading the app would be a guess. `null` with
+ * nothing to list.
  */
-export function filaEParadas(projeto, agora = Date.now()) {
-  const itens = estado.listar('itens', projeto).filter((i) => !i.entrega && !estado.etapaFinal(i.etapa)).map((i) => ({ projeto, i }));
-  if (!itens.length) return null;
-  const perguntas = estado.listar('perguntas', projeto).filter((p) => p.estado === 'aberta').map((p) => ({ projeto, p }));
-  const { grupos, fresca } = sessoesDaPagina({ itens, perguntas, app: lerSessoesDoApp(estado.raiz()), projetos: [projeto], sigla: estado.sigla, agora });
-  const g = grupos.find((x) => x.projeto === projeto);
-  const sig = estado.sigla(projeto);
-  const codigo = (id) => (sig ? `${sig}-${id}` : id);
-  const fila = g?.fila ?? [];
-  const paradas = fresca ? (g?.sessoes ?? []).filter((s) => s.estado === 'parada' || s.estado === 'falta-fechar') : [];
-  if (!fila.length && !paradas.length) return null;
-  const partes = [];
-  if (fila.length) partes.push(`Fila do projeto (itens sem dona): ${fila.map((f) => `${codigo(f.item)} · ${f.titulo}`).join('; ')}. Abra a dona de cada um ou marque \`perguntas item etapa F7 descartado\`.`);
-  if (paradas.length) partes.push(`Donas paradas: ${paradas.map((s) => `${codigo(s.item)} · ${s.titulo} — ${s.motivo.replace(/\.$/, '')}`).join('; ')}. Retome (nova dona e \`perguntas item etapa F7 <etapa> --sessao local_…\`), feche (\`perguntas item entregar F7 …\`) ou descarte (\`perguntas item etapa F7 descartado\`).`);
-  else if (!fresca) partes.push('Donas paradas: sem o status do app recente (a barra grava a cada minuto), não conferidas; veja o Inari.');
-  return partes.join('\n');
+export function queueAndStopped(project, now = Date.now()) {
+  const items = state.list('items', project).filter((i) => !i.delivery && !state.isFinalStage(i.stage)).map((i) => ({ project, i }));
+  if (!items.length) return null;
+  const questions = state.list('questions', project).filter((q) => q.status === 'open').map((q) => ({ project, q }));
+  const { groups, fresh } = pageSessions({ items, questions, app: readAppSessions(state.root()), projects: [project], prefix: state.prefix, now });
+  const g = groups.find((x) => x.project === project);
+  const pre = state.prefix(project);
+  const code = (id) => (pre ? `${pre}-${id}` : id);
+  const queue = g?.queue ?? [];
+  const stopped = fresh ? (g?.sessions ?? []).filter((s) => s.status === 'stopped' || s.status === 'needs-closing') : [];
+  if (!queue.length && !stopped.length) return null;
+  const parts = [];
+  if (queue.length) parts.push(`Project queue (items without an owner): ${queue.map((f) => `${code(f.item)} · ${f.title}`).join('; ')}. Open each one's owner or mark it \`questions item stage F7 dismissed\`.`);
+  if (stopped.length) parts.push(`Stopped owners: ${stopped.map((s) => `${code(s.item)} · ${s.title} — ${s.reason.replace(/\.$/, '')}`).join('; ')}. Resume (new owner and \`questions item stage F7 <stage> --session local_…\`), close (\`questions item deliver F7 …\`) or dismiss (\`questions item stage F7 dismissed\`).`);
+  else if (!fresh) parts.push('Stopped owners: no recent app status (the bar writes it every minute), not checked; see Inari.');
+  return parts.join('\n');
 }
 
-export const LIMITE_DO_MURAL = 4000;
-const ENTRADAS_DA_AREA_NO_MURAL = 5;
-const CABECALHO_DO_MURAL = 'Em andamento neste projeto (não edite a área de outro item sem combinar):';
+export const BOARD_LIMIT = 4000;
+const AREA_ENTRIES_ON_BOARD = 5;
+const BOARD_HEADER = "In progress in this project (don't edit another item's area without agreeing first):";
 
-function linhaDoMural(projeto, i) {
-  const arquivos = i.area?.arquivos ?? [];
-  const resto = arquivos.length - ENTRADAS_DA_AREA_NO_MURAL;
-  const area = arquivos.length
-    ? `área: ${arquivos.slice(0, ENTRADAS_DA_AREA_NO_MURAL).join(', ')}${resto > 0 ? ` (+${resto})` : ''}`
-    : 'área não declarada';
-  return `${estado.rotulo(projeto, i.id)} · ${i.titulo} — ${i.etapa}${i.pr ? ` · PR #${i.pr}` : ''} · ${area}`;
+function boardLine(project, i) {
+  const files = i.area?.files ?? [];
+  const rest = files.length - AREA_ENTRIES_ON_BOARD;
+  const area = files.length
+    ? `area: ${files.slice(0, AREA_ENTRIES_ON_BOARD).join(', ')}${rest > 0 ? ` (+${rest})` : ''}`
+    : 'area not declared';
+  return `${state.label(project, i.id)} · ${i.title} — ${i.stage}${i.pr ? ` · PR #${i.pr}` : ''} · ${area}`;
 }
 
-/** Itens vivos (sem entrega, etapa não final) do projeto. */
-const itensVivos = (projeto) => estado.listar('itens', projeto).filter((i) => !i.entrega && !estado.etapaFinal(i.etapa));
+/** The project's live items (no delivery, stage not final). */
+const liveItems = (project) => state.list('items', project).filter((i) => !i.delivery && !state.isFinalStage(i.stage));
 
 /**
- * O que está em andamento no projeto em OUTRAS sessões, um item por linha com a área que declarou, para quem começa
- * saber onde não mexer sem combinar. Corta em `LIMITE_DO_MURAL` na última linha inteira. `null` sem item de outra sessão.
+ * What is in progress in the project in OTHER sessions, one item per line with the area it declared, so whoever
+ * starts knows where not to touch without agreeing first. Cuts at `BOARD_LIMIT` on the last whole line. `null` with
+ * no item from another session.
  */
-export function muralDoProjeto(projeto, sessaoAtual) {
-  // Item sem `sessao` está na fila, sem dona: não está em andamento (a orquestradora o vê na fila).
-  const itens = itensVivos(projeto).filter((i) => i.sessao && i.sessao !== sessaoAtual);
-  if (!itens.length) return null;
-  const linhas = itens.map((i) => linhaDoMural(projeto, i));
-  const completo = [CABECALHO_DO_MURAL, ...linhas].join('\n');
-  if (completo.length <= LIMITE_DO_MURAL) return completo;
-  const fecho = (faltam) => `… e mais ${faltam} itens (perguntas item listar)`;
-  const saida = [CABECALHO_DO_MURAL];
-  let usado = CABECALHO_DO_MURAL.length;
-  let cabem = 0;
-  for (const l of linhas) {
-    // reserva o fecho com o maior número possível de itens faltando
-    if (usado + 1 + l.length + 1 + fecho(linhas.length).length > LIMITE_DO_MURAL) break;
-    saida.push(l);
-    usado += 1 + l.length;
-    cabem += 1;
+export function projectBoard(project, currentSession) {
+  // An item without `session` is in the queue, without an owner: it isn't in progress (the orchestrator sees it in the queue).
+  const items = liveItems(project).filter((i) => i.session && i.session !== currentSession);
+  if (!items.length) return null;
+  const lines = items.map((i) => boardLine(project, i));
+  const full = [BOARD_HEADER, ...lines].join('\n');
+  if (full.length <= BOARD_LIMIT) return full;
+  const closing = (missing) => `… and ${missing} more items (questions item list)`;
+  const out = [BOARD_HEADER];
+  let used = BOARD_HEADER.length;
+  let fit = 0;
+  for (const l of lines) {
+    // reserves the closing line with the largest possible number of missing items
+    if (used + 1 + l.length + 1 + closing(lines.length).length > BOARD_LIMIT) break;
+    out.push(l);
+    used += 1 + l.length;
+    fit += 1;
   }
-  saida.push(fecho(linhas.length - cabem));
-  return saida.join('\n');
+  out.push(closing(lines.length - fit));
+  return out.join('\n');
 }
 
 /**
- * A limpeza feita pelo operador no app não passa pelo `passar-papel`: a sessão nova nasce com outro id de transcript
- * e sem marcador, mas com o mesmo id do app. Se esse id é a orquestradora gravada do projeto, ela volta a ser
- * orquestradora (medido em 04/12/2026 no inari: sem isto, nascia sem papel nem skill).
+ * A clear done by the operator in the app doesn't go through `hand-off-role`: the new session is born with another
+ * transcript id and no marker, but with the same app id. If that id is the project's recorded orchestrator, it becomes
+ * the orchestrator again (measured on 04/12/2026 in inari: without this, it was born with no role or skill).
  */
-function orquestradoraLimpaPeloApp(entrada, projeto) {
-  const marcador = marcadorDe(entrada.session_id);
-  if (!marcador || existsSync(marcador)) return null;
-  const doApp = estado.sessaoDoAppAtual();
-  if (!doApp || doApp !== estado.orquestradoraDe(projeto)) return null;
-  mkdirSync(dirname(marcador), { recursive: true });
-  writeFileSync(marcador, 'orquestradora\n');
-  return 'orquestradora';
+function orchestratorClearedByApp(input, project) {
+  const marker = markerOf(input.session_id);
+  if (!marker || existsSync(marker)) return null;
+  const inApp = state.currentAppSession();
+  if (!inApp || inApp !== state.orchestratorOf(project)) return null;
+  mkdirSync(dirname(marker), { recursive: true });
+  writeFileSync(marker, 'orchestrator\n');
+  return 'orchestrator';
 }
 
-export function contexto(entrada) {
-  const partes = [readFileSync(REGRAS, 'utf8').trim()];
-  if (entrada.session_id) partes.push(`ID desta sessão para \`perguntas papel\`: ${entrada.session_id}`);
-  const projeto = estado.nomeDoProjeto(entrada.cwd || process.cwd());
-  partes.push(`Sigla do projeto: **${estado.sigla(projeto)}** — itens e perguntas se escrevem \`${estado.sigla(projeto)}-F7\`, \`${estado.sigla(projeto)}-Q12\` em títulos e mensagens (o CLI aceita os dois).`);
-  const herdado = herdarPapel(entrada) ?? orquestradoraLimpaPeloApp(entrada, projeto);
-  const papel = herdado ?? papelDe(entrada.session_id);
-  if (papel) partes.push(linhaDoPapel(papel));
-  // A cada início (e depois de um /clear), a orquestradora se regrava: é para ela que vai a resposta de dona arquivada.
-  if (papel === 'orquestradora') estado.gravarOrquestradora(projeto, estado.sessaoDoAppAtual());
-  if (herdado) partes.push('Você acabou de ser limpa: o andamento está em `perguntas item listar` e `perguntas listar`. Não releia transcripts; responda ao que chegar.');
-  const sessaoAtual = estado.sessaoDoAppAtual();
-  const mural = muralDoProjeto(projeto, sessaoAtual);
-  if (mural) {
-    partes.push(mural);
-    if (sessaoAtual && !itensVivos(projeto).some((i) => i.sessao === sessaoAtual)) {
-      partes.push(`Esta sessão não tem item: antes de editar código, \`perguntas item nova "<título>" --sessao ${sessaoAtual}\` e, com o plano escrito, \`perguntas item area <F> --do-plano <plano>\`.`);
+export function context(input) {
+  const parts = [readFileSync(RULES, 'utf8').trim()];
+  if (input.session_id) parts.push(`This session's ID for \`questions role\`: ${input.session_id}`);
+  const project = state.projectName(input.cwd || process.cwd());
+  const pre = state.prefix(project);
+  parts.push(`Project prefix: **${pre}** — items and questions are written \`${pre}-F7\`, \`${pre}-Q12\` in titles and messages (the CLI accepts both).`);
+  const inherited = inheritRole(input) ?? orchestratorClearedByApp(input, project);
+  const role = inherited ?? roleOf(input.session_id);
+  if (role) parts.push(roleLine(role));
+  // At every start (and after a /clear), the orchestrator re-records itself: an archived owner's answer goes to it.
+  if (role === 'orchestrator') state.saveOrchestrator(project, state.currentAppSession());
+  if (inherited) parts.push("You were just cleared: progress is in `questions item list` and `questions list`. Don't reread transcripts; respond to whatever comes.");
+  const currentSession = state.currentAppSession();
+  const board = projectBoard(project, currentSession);
+  if (board) {
+    parts.push(board);
+    if (currentSession && !liveItems(project).some((i) => i.session === currentSession)) {
+      parts.push(`This session has no item: before editing code, \`questions item new "<title>" --session ${currentSession}\` and, with the plan written, \`questions item area <F> --from-plan <plan>\`.`);
     }
   }
-  const testes = avisoDeTestes(entrada.cwd || process.cwd());
-  if (testes) partes.push(testes);
-  const ausente = estado.lerAusente();
-  if (ausente) partes.push(`O operador está AUSENTE desde ${ausente.desde ?? '?'}: pergunte pelo Inari (\`perguntas nova\`), não pare esperando no chat; siga com o que não depende dele. Dona que termina não se arquiva: fica livre para a orquestradora.`);
-  const volta = papel === 'orquestradora' && !ausente ? pendente(projeto) : null;
-  if (volta) partes.push(textoDoResumo(volta));
-  const fila = papel === 'orquestradora' ? filaEParadas(projeto) : null;
-  if (fila) partes.push(fila);
-  const novas = estado.listar('perguntas', projeto).filter((p) => p.estado === 'respondida' && p.lida === false);
-  if (novas.length) partes.push(`Há ${novas.length} resposta(s) dada(s) no Inari e não lida(s): rode \`perguntas novidades\`.`);
-  return partes.join('\n\n');
+  const tests = testsNotice(input.cwd || process.cwd());
+  if (tests) parts.push(tests);
+  const awayMode = state.readAway();
+  if (awayMode) parts.push(`The operator is AWAY since ${awayMode.since ?? '?'}: ask through Inari (\`questions new\`), don't stop waiting in the chat; carry on with what doesn't depend on them. An owner that finishes doesn't archive itself: it stays free for the orchestrator.`);
+  const back = role === 'orchestrator' && !awayMode ? pending(project) : null;
+  if (back) parts.push(summaryText(back));
+  const queue = role === 'orchestrator' ? queueAndStopped(project) : null;
+  if (queue) parts.push(queue);
+  const fresh = state.list('questions', project).filter((q) => q.status === 'answered' && q.read === false);
+  if (fresh.length) parts.push(`There are ${fresh.length} answer(s) given in Inari and not read: run \`questions updates\`.`);
+  return parts.join('\n\n');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  rodar('inicio', () => {
+  run('session-start', () => {
     process.stdout.write(JSON.stringify({
-      hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: contexto(lerEntrada()) },
+      hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: context(readInput()) },
     }));
   });
 }

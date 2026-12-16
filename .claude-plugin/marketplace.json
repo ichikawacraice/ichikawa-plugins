@@ -5,9 +5,9 @@
   },
   "plugins": [
     {
-      "name": "orquestracao",
-      "source": "./plugins/orquestracao",
-      "description": "A orquestradora abre uma sessão dona por item, as perguntas ao operador vão para o app Inari, e o processo (planejar, TDD, depurar, revisar, release develop→main) vem junto — sem fila de merge."
+      "name": "orchestration",
+      "source": "./plugins/orchestration",
+      "description": "The orchestrator opens one owner session per item, questions to the operator go to the Inari app, and the process (plan, TDD, debug, review, release develop→main) comes along — no merge queue."
     },
     {
       "name": "stack",

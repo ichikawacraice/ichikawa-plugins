@@ -1,62 +1,62 @@
 #!/usr/bin/env node
-// PostToolUse (Edit/Write/MultiEdit): avisa quando o arquivo editado está na área declarada por outro item vivo.
-// Só avisa, depois da edição: recusar travaria o falso positivo. Uma vez por par (sessão, arquivo).
-// A comparação é pelo caminho relativo à raiz do repositório, igual em worktrees diferentes.
+// PostToolUse (Edit/Write/MultiEdit): warns when the edited file is in the area declared by another live item.
+// Only warns, after the edit: refusing would lock in the false positive. Once per (session, file) pair.
+// The comparison is by the path relative to the repository root, the same across different worktrees.
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { avisar, caminhoDe, lerEntrada, rodar } from './comum.mjs';
-import * as estado from '../lib/estado.mjs';
-import { tocaArea } from '../lib/area.mjs';
+import { notify, pathOf, readInput, run } from './common.mjs';
+import * as state from '../lib/state.mjs';
+import { touchesArea } from '../lib/area.mjs';
 
-const PRAZO_DO_GIT_MS = 5_000;
+const GIT_TIMEOUT_MS = 5_000;
 
 const real = (p) => { try { return realpathSync(p); } catch { return null; } };
 
-/** O caminho do arquivo relativo à raiz do repositório dele, ou `null` fora de repositório. */
-export function relativoAoRepositorio(caminhoAbsoluto, cwd) {
+/** The file's path relative to its repository root, or `null` outside a repository. */
+export function relativeToRepo(absolutePath, cwd) {
   try {
-    const pasta = real(dirname(caminhoAbsoluto)) ?? real(cwd);
-    if (!pasta) return null;
-    const topo = execFileSync('git', ['-C', pasta, 'rev-parse', '--show-toplevel'], {
-      encoding: 'utf8', timeout: PRAZO_DO_GIT_MS, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'ignore'],
+    const folder = real(dirname(absolutePath)) ?? real(cwd);
+    if (!folder) return null;
+    const top = execFileSync('git', ['-C', folder, 'rev-parse', '--show-toplevel'], {
+      encoding: 'utf8', timeout: GIT_TIMEOUT_MS, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
-    const rel = relative(real(topo), join(pasta, basename(caminhoAbsoluto)));
+    const rel = relative(real(top), join(folder, basename(absolutePath)));
     return rel && !rel.startsWith('..') ? rel : null;
   } catch { return null; }
 }
 
-const arquivoDeMarcas = (sessao) => join(estado.raiz(), 'avisos-de-area', `${sessao}.json`);
+const marksFile = (session) => join(state.root(), 'area-warnings', `${session}.json`);
 
-const vivo = (item) => !item.entrega && !estado.etapaFinal(item.etapa);
+const live = (item) => !item.delivery && !state.isFinalStage(item.stage);
 
-export function decidir(entrada, sessaoAtual, relativo) {
-  if (!sessaoAtual) return null;
-  const caminho = caminhoDe(entrada);
-  if (!caminho) return null;
-  const rel = relativo !== undefined ? relativo : relativoAoRepositorio(caminho, entrada.cwd);
+export function decide(input, currentSession, relativePath) {
+  if (!currentSession) return null;
+  const path = pathOf(input);
+  if (!path) return null;
+  const rel = relativePath !== undefined ? relativePath : relativeToRepo(path, input.cwd);
   if (!rel) return null;
 
-  const projeto = estado.nomeDoProjeto(entrada.cwd);
-  for (const item of estado.listar('itens', projeto)) {
-    if (!vivo(item) || !item.sessao || item.sessao === sessaoAtual) continue;
-    const casou = tocaArea(rel, item.area?.arquivos);
-    if (!casou) continue;
+  const project = state.projectName(input.cwd);
+  for (const item of state.list('items', project)) {
+    if (!live(item) || !item.session || item.session === currentSession) continue;
+    const matched = touchesArea(rel, item.area?.files);
+    if (!matched) continue;
 
-    const marcas = estado.lerJson(arquivoDeMarcas(sessaoAtual)) ?? { arquivos: {} };
-    if (marcas.arquivos?.[rel]) return null;
-    estado.gravarJson(arquivoDeMarcas(sessaoAtual), { arquivos: { ...marcas.arquivos, [rel]: new Date().toISOString() } });
+    const marks = state.readJson(marksFile(currentSession)) ?? { files: {} };
+    if (marks.files?.[rel]) return null;
+    state.writeJson(marksFile(currentSession), { files: { ...marks.files, [rel]: new Date().toISOString() } });
 
-    const id = estado.rotulo(projeto, item.id);
-    return `Este arquivo está na área do ${id} · ${item.titulo} (${casou}), em ${item.etapa}. Combine antes de seguir: veja \`perguntas item ver ${id}\`; se a mudança é sua de fato, siga e diga na entrega.`;
+    const id = state.label(project, item.id);
+    return `This file is in the area of ${id} · ${item.title} (${matched}), in ${item.stage}. Agree on it before going on: see \`questions item show ${id}\`; if the change really is yours, go ahead and say so in the delivery.`;
   }
   return null;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  rodar('area-de-outro', () => {
-    const motivo = decidir(lerEntrada(), estado.sessaoDoAppAtual());
-    if (motivo) avisar(motivo);
+  run('others-area', () => {
+    const reason = decide(readInput(), state.currentAppSession());
+    if (reason) notify(reason);
   });
 }

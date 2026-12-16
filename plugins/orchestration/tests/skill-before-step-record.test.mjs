@@ -1,34 +1,36 @@
-// O registro dos hooks de skill e o texto que manda chamar a skill antes do passo.
+// The skill hooks' registration and the text that says to call the skill before the step.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const raiz = fileURLToPath(new URL('../../../', import.meta.url));
-const ler = (p) => readFileSync(raiz + p, 'utf8');
-const hooks = JSON.parse(ler('plugins/orquestracao/hooks/hooks.json')).hooks;
-const usa = (grupo, nome) => grupo.hooks.some((h) => h.command.includes(`/hooks/${nome}.mjs`));
+const root = fileURLToPath(new URL('../../../', import.meta.url));
+const read = (p) => readFileSync(root + p, 'utf8');
+const hooks = JSON.parse(read('plugins/orchestration/hooks/hooks.json')).hooks;
+const uses = (group, name) => group.hooks.some((h) => h.command.includes(`/hooks/${name}.mjs`));
 const pre = (matcher) => hooks.PreToolUse.filter((g) => g.matcher.split('|').includes(matcher));
 
-test('skill-antes-do-passo está em Write, Bash e Agent|Task', () => {
+test('skill-before-step is on Write, Bash and Agent|Task', () => {
   for (const m of ['Write', 'Bash', 'Agent', 'Task']) {
-    assert.ok(pre(m).some((g) => usa(g, 'skill-antes-do-passo')), `falta no matcher ${m}`);
+    assert.ok(pre(m).some((g) => uses(g, 'skill-before-step')), `missing on matcher ${m}`);
   }
 });
 
-test('skill-no-pedido está no UserPromptSubmit', () => {
-  assert.ok(hooks.UserPromptSubmit.some((g) => usa(g, 'skill-no-pedido')));
+test('skill-on-request is on UserPromptSubmit', () => {
+  assert.ok(hooks.UserPromptSubmit.some((g) => uses(g, 'skill-on-request')));
 });
 
-test('regras e dona mandam chamar pela ferramenta Skill, sem a seta de resumo', () => {
-  assert.match(ler('plugins/orquestracao/regras.md'), /ferramenta Skill/);
-  const dona = ler('plugins/orquestracao/skills/dona/SKILL.md');
-  assert.match(dona, /ferramenta Skill/);
-  assert.doesNotMatch(dona, /`orquestracao:planejar` →/);
+// shortcut: the rules, the owner skill and the README are still in Portuguese with the old names; Task 8/9 translates
+// them and updates these assertions.
+test('rules and owner say to call through the Skill tool, without the summary arrow', () => {
+  assert.match(read('plugins/orchestration/regras.md'), /ferramenta Skill/);
+  const owner = read('plugins/orchestration/skills/dona/SKILL.md');
+  assert.match(owner, /ferramenta Skill/);
+  assert.doesNotMatch(owner, /`orquestracao:planejar` →/);
 });
 
-test('README cita os dois hooks', () => {
-  const readme = ler('README.md');
+test('README cites both hooks', () => {
+  const readme = read('README.md');
   assert.match(readme, /`skill-antes-do-passo`/);
   assert.match(readme, /`skill-no-pedido`/);
 });

@@ -3,65 +3,65 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cobrarArquivamento } from '../hooks/dona-se-arquiva.mjs';
+import { demandArchive } from '../hooks/owner-self-archive.mjs';
 
-// 04/12/2026: IZA-F763, IZA-F757 e INA-F34 gravaram a entrega, chamaram o wrap_up e terminaram o turno sem o
-// archive_session; INA-F33 teve o arquivamento recusado (mensagem esperando) e não tentou de novo no turno seguinte.
+// 04/12/2026: IZA-F763, IZA-F757 and INA-F34 recorded the delivery, called wrap_up and ended the turn without
+// archive_session; INA-F33 had the archive refused (message waiting) and didn't try again on the next turn.
 
-const ENTREGAR = 'perguntas item entregar IZA-F763 --desfecho entregue --resultado "release no ar" --pr 3604';
-let pasta;
+const DELIVER = 'questions item deliver IZA-F763 --outcome delivered --result "release live" --pr 3604';
+let folder;
 let n = 0;
 
 beforeEach(() => {
   process.env.ICHIKAWA_HOME = mkdtempSync(join(tmpdir(), 'ichikawa-'));
-  mkdirSync(join(process.env.ICHIKAWA_HOME, 'papeis'), { recursive: true });
-  pasta = mkdtempSync(join(tmpdir(), 'transcript-'));
+  mkdirSync(join(process.env.ICHIKAWA_HOME, 'roles'), { recursive: true });
+  folder = mkdtempSync(join(tmpdir(), 'transcript-'));
 });
 
-/** Um turno: o pedido e as chamadas de shell da sessão. */
-function turno(comandos, pedido = 'segue') {
-  const linhas = [{ type: 'user', message: { role: 'user', content: pedido } }];
-  for (const command of comandos) {
-    linhas.push({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } });
+/** One turn: the request and the session's shell calls. */
+function turn(commands, request = 'go on') {
+  const lines = [{ type: 'user', message: { role: 'user', content: request } }];
+  for (const command of commands) {
+    lines.push({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } });
   }
-  linhas.push({ type: 'assistant', message: { content: [{ type: 'text', text: 'IZA-F763 entregue.' }] } });
-  const caminho = join(pasta, `t${n += 1}.jsonl`);
-  writeFileSync(caminho, linhas.map((l) => JSON.stringify(l)).join('\n'));
-  return caminho;
+  lines.push({ type: 'assistant', message: { content: [{ type: 'text', text: 'IZA-F763 delivered.' }] } });
+  const path = join(folder, `t${n += 1}.jsonl`);
+  writeFileSync(path, lines.map((l) => JSON.stringify(l)).join('\n'));
+  return path;
 }
 
-const entrada = (transcript_path, extra = {}) => ({ session_id: 'dona-1234-abcd', transcript_path, ...extra });
+const input = (transcript_path, extra = {}) => ({ session_id: 'owner-1234-abcd', transcript_path, ...extra });
 
-test('turno que gravou a entrega e termina sem se arquivar volta à sessão com o archive_session', () => {
-  const saida = cobrarArquivamento(entrada(turno([ENTREGAR])));
-  assert.equal(saida?.decision, 'block');
-  assert.match(saida.reason, /archive_session/);
-  assert.match(saida.reason, /"self"/);
+test('a turn that recorded the delivery and ends without archiving goes back to the session with archive_session', () => {
+  const out = demandArchive(input(turn([DELIVER])));
+  assert.equal(out?.decision, 'block');
+  assert.match(out.reason, /archive_session/);
+  assert.match(out.reason, /"self"/);
 });
 
-test('arquivamento recusado: o turno seguinte da mesma sessão cobra de novo, sem entregar outra vez', () => {
-  cobrarArquivamento(entrada(turno([ENTREGAR])));
-  assert.equal(cobrarArquivamento(entrada(turno(['ls']), { stop_hook_active: true })), null, 'a volta forçada não cobra de novo');
-  assert.equal(cobrarArquivamento(entrada(turno(['ls'], 'mensagem da orquestradora')))?.decision, 'block');
+test('archive refused: the next turn of the same session asks again, without delivering again', () => {
+  demandArchive(input(turn([DELIVER])));
+  assert.equal(demandArchive(input(turn(['ls']), { stop_hook_active: true })), null, 'the forced return does not ask again');
+  assert.equal(demandArchive(input(turn(['ls'], 'message from the orchestrator')))?.decision, 'block');
 });
 
-test('cobra no máximo três turnos, para não prender quem decidiu ficar aberta', () => {
-  cobrarArquivamento(entrada(turno([ENTREGAR])));
-  cobrarArquivamento(entrada(turno(['ls'])));
-  cobrarArquivamento(entrada(turno(['ls'])));
-  assert.equal(cobrarArquivamento(entrada(turno(['ls']))), null);
+test('asks for at most three turns, so it does not hold a session that chose to stay open', () => {
+  demandArchive(input(turn([DELIVER])));
+  demandArchive(input(turn(['ls'])));
+  demandArchive(input(turn(['ls'])));
+  assert.equal(demandArchive(input(turn(['ls']))), null);
 });
 
-test('sessão que não gravou entrega não é cobrada', () => {
-  assert.equal(cobrarArquivamento(entrada(turno(['perguntas item etapa F7 pr --pr 12', 'git push']))), null);
+test('a session that did not record a delivery is not asked', () => {
+  assert.equal(demandArchive(input(turn(['questions item stage F7 pr --pr 12', 'git push']))), null);
 });
 
-test('modo ausente ligado: a dona fica livre, não se arquiva', () => {
-  writeFileSync(join(process.env.ICHIKAWA_HOME, 'ausente.json'), '{"ligado":true,"desde":"2026-12-04T00:07:33-03:00"}');
-  assert.equal(cobrarArquivamento(entrada(turno([ENTREGAR]))), null);
+test('away mode on: the owner stays free, does not archive itself', () => {
+  writeFileSync(join(process.env.ICHIKAWA_HOME, 'away.json'), '{"on":true,"since":"2026-12-04T00:07:33-03:00"}');
+  assert.equal(demandArchive(input(turn([DELIVER]))), null);
 });
 
-test('a orquestradora que grava a entrega de um item não é mandada se arquivar', () => {
-  writeFileSync(join(process.env.ICHIKAWA_HOME, 'papeis', 'dona-1234-abcd'), 'orquestradora');
-  assert.equal(cobrarArquivamento(entrada(turno([ENTREGAR]))), null);
+test('the orchestrator that records an item delivery is not told to archive itself', () => {
+  writeFileSync(join(process.env.ICHIKAWA_HOME, 'roles', 'owner-1234-abcd'), 'orchestrator');
+  assert.equal(demandArchive(input(turn([DELIVER]))), null);
 });

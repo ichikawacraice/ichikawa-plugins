@@ -4,65 +4,65 @@ import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { main } from '../lib/cli.mjs';
-import * as estado from '../lib/estado.mjs';
-import { marcadorDe } from '../hooks/comum.mjs';
-import { linhasDeNovidade, novidadesDasDonas } from '../hooks/novidades-das-donas.mjs';
+import * as state from '../lib/state.mjs';
+import { markerOf } from '../hooks/common.mjs';
+import { updateLines, ownerUpdates } from '../hooks/owner-updates.mjs';
 
-let pasta;
+let folder;
 beforeEach(() => {
   process.env.ICHIKAWA_HOME = mkdtempSync(join(tmpdir(), 'ichikawa-'));
   delete process.env.CLAUDE_CODE_HOST_SESSION_ID;
-  pasta = mkdtempSync(join(tmpdir(), 'proj-'));
+  folder = mkdtempSync(join(tmpdir(), 'proj-'));
 });
 
-const DESDE = '2026-12-06T10:00:00.000Z';
-const DEPOIS = '2026-12-06T11:00:00.000Z';
-const ANTES = '2026-12-06T09:00:00.000Z';
-const ORQ = `local_${'a'.repeat(8)}-aaaa-aaaa-aaaa-${'a'.repeat(12)}`;
-const item = (id, desfecho, em, extra = {}) => ({ id, titulo: `t${id}`, pr: 12, entrega: { desfecho, resultado: 'x'.repeat(100), em, ...extra } });
+const SINCE = '2026-12-06T10:00:00.000Z';
+const AFTER = '2026-12-06T11:00:00.000Z';
+const BEFORE = '2026-12-06T09:00:00.000Z';
+const ORCH = `local_${'a'.repeat(8)}-aaaa-aaaa-aaaa-${'a'.repeat(12)}`;
+const item = (id, outcome, at, extra = {}) => ({ id, title: `t${id}`, pr: 12, delivery: { outcome, result: 'x'.repeat(100), at, ...extra } });
 
-test('linhasDeNovidade: uma linha por entrega e por pergunta nova, sem o que é velho nem o da orquestradora', () => {
-  const linhas = linhasDeNovidade({
-    projeto: 'kit',
-    desde: DESDE,
-    sessao: ORQ,
-    itens: [item('F7', 'entregue', DEPOIS), item('F8', 'parcial', DEPOIS), item('F9', 'parado', DEPOIS), item('F6', 'entregue', ANTES), { id: 'F5', titulo: 'sem entrega' }],
-    perguntas: [
-      { id: 'Q3', titulo: 'Qual cor?', item: 'F7', estado: 'aberta', criadoEm: DEPOIS, sessao: 'local_outra' },
-      { id: 'Q4', titulo: 'Minha', item: 'F7', estado: 'aberta', criadoEm: DEPOIS, sessao: ORQ },
-      { id: 'Q2', titulo: 'Velha', item: 'F7', estado: 'aberta', criadoEm: ANTES },
-      { id: 'Q5', titulo: 'Respondida', item: 'F7', estado: 'respondida', criadoEm: DEPOIS },
+test("updateLines: one line per delivery and per new question, without old ones or the orchestrator's", () => {
+  const lines = updateLines({
+    project: 'kit',
+    since: SINCE,
+    session: ORCH,
+    items: [item('F7', 'delivered', AFTER), item('F8', 'partial', AFTER), item('F9', 'stopped', AFTER), item('F6', 'delivered', BEFORE), { id: 'F5', title: 'no delivery' }],
+    questions: [
+      { id: 'Q3', title: 'Which color?', item: 'F7', status: 'open', createdAt: AFTER, session: 'local_other' },
+      { id: 'Q4', title: 'Mine', item: 'F7', status: 'open', createdAt: AFTER, session: ORCH },
+      { id: 'Q2', title: 'Old', item: 'F7', status: 'open', createdAt: BEFORE },
+      { id: 'Q5', title: 'Answered', item: 'F7', status: 'answered', createdAt: AFTER },
     ],
   });
-  assert.deepEqual(linhas, [
-    'KIT-F7 · 🟢 entregou · PR #12',
-    'KIT-F8 · 🟢 entregou em parte · PR #12',
-    `KIT-F9 · 🔴 parada · ${'x'.repeat(80)}…`,
-    'KIT-F7 · 🟡 aguarda · KIT-Q3 Qual cor?',
+  assert.deepEqual(lines, [
+    'KIT-F7 · 🟢 delivered · PR #12',
+    'KIT-F8 · 🟢 delivered in part · PR #12',
+    `KIT-F9 · 🔴 stopped · ${'x'.repeat(80)}…`,
+    'KIT-F7 · 🟡 waiting · KIT-Q3 Which color?',
   ]);
 });
 
-test('linhasDeNovidade: mais de 10 eventos, 10 linhas e a contagem do resto', () => {
-  const itens = Array.from({ length: 12 }, (_, i) => item(`F${i + 1}`, 'entregue', DEPOIS));
-  const linhas = linhasDeNovidade({ projeto: 'kit', desde: DESDE, sessao: ORQ, itens, perguntas: [] });
-  assert.equal(linhas.length, 11);
-  assert.equal(linhas[10], '+2');
+test('updateLines: more than 10 events, 10 lines and the count of the rest', () => {
+  const items = Array.from({ length: 12 }, (_, i) => item(`F${i + 1}`, 'delivered', AFTER));
+  const lines = updateLines({ project: 'kit', since: SINCE, session: ORCH, items, questions: [] });
+  assert.equal(lines.length, 11);
+  assert.equal(lines[10], '+2');
 });
 
-test('novidadesDasDonas: sem papel nada; primeira mensagem só marca; a seguinte traz a entrega nova', async () => {
-  const entrada = { session_id: 'sessao-novidade-1', cwd: pasta, prompt: 'oi' };
-  assert.equal(novidadesDasDonas(entrada, new Date(DESDE)), null);
-  assert.equal(existsSync(`${marcadorDe('sessao-novidade-1')}.visto`), false, 'sem papel não marca');
+test('ownerUpdates: no role, nothing; the first message only marks; the next one brings the new delivery', async () => {
+  const input = { session_id: 'session-update-1', cwd: folder, prompt: 'hi' };
+  assert.equal(ownerUpdates(input, new Date(SINCE)), null);
+  assert.equal(existsSync(`${markerOf('session-update-1')}.seen`), false, 'no role, no mark');
 
-  await main(['papel', 'orquestradora', '--sessao-id', 'sessao-novidade-1'], () => {});
-  assert.equal(novidadesDasDonas(entrada, new Date(DESDE)), null, 'primeira vez só marca');
+  await main(['role', 'orchestrator', '--session-id', 'session-update-1'], () => {});
+  assert.equal(ownerUpdates(input, new Date(SINCE)), null, 'the first time only marks');
 
-  const projeto = estado.nomeDoProjeto(pasta);
-  const criado = estado.criar('itens', projeto, { titulo: 'tema', etapa: 'feito' });
-  estado.atualizar('itens', projeto, criado.id, { pr: 7, entrega: { desfecho: 'entregue', em: DEPOIS } });
+  const project = state.projectName(folder);
+  const created = state.create('items', project, { title: 'theme', stage: 'done' });
+  state.update('items', project, created.id, { pr: 7, delivery: { outcome: 'delivered', at: AFTER } });
 
-  const texto = novidadesDasDonas(entrada, new Date('2026-12-06T12:00:00.000Z'));
-  assert.match(texto, /🟢 entregou · PR #7/);
-  assert.match(texto, /Inari/);
-  assert.equal(novidadesDasDonas(entrada, new Date('2026-12-06T13:00:00.000Z')), null, 'já visto');
+  const text = ownerUpdates(input, new Date('2026-12-06T12:00:00.000Z'));
+  assert.match(text, /🟢 delivered · PR #7/);
+  assert.match(text, /Inari/);
+  assert.equal(ownerUpdates(input, new Date('2026-12-06T13:00:00.000Z')), null, 'already seen');
 });

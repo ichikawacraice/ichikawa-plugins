@@ -1,465 +1,465 @@
 #!/usr/bin/env node
-// `perguntas`: as perguntas ao operador e os itens do projeto, um arquivo por registro.
-// Uso: perguntas ajuda
+// `questions`: the questions to the operator and the project's items, one file per record.
+// Usage: questions help
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { basename, join, resolve } from 'node:path';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import * as estado from './estado.mjs';
-import { gravarPassagem } from '../hooks/comum.mjs';
-import * as ausencia from './ausencia.mjs';
-import { custoDoItem, formatarCusto } from './custo.mjs';
-import { areaDoPlano, normalizarArea } from './area.mjs';
-import { lerSessoesDoApp, sessoesDaPagina } from './sessoes.mjs';
-import { limpar } from './limpeza.mjs';
-import { entregarRespostasPendentes } from './respostas.mjs';
-import { consumirRespostasDaCaixa, gravarCartao, limparCartao } from './caixa.mjs';
-import { DESFECHOS, blocoDaEntrega, emNuvem, importarDaNuvem, publicarNoPr } from './nuvem.mjs';
+import * as state from './state.mjs';
+import { writeHandoff } from '../hooks/common.mjs';
+import * as away from './away.mjs';
+import { itemCost, formatCost } from './cost.mjs';
+import { areaFromPlan, normalizeArea } from './area.mjs';
+import { readAppSessions, pageSessions } from './sessions.mjs';
+import { cleanup } from './cleanup.mjs';
+import { deliverPendingAnswers } from './answers.mjs';
+import { consumeBoxAnswers, writeCard, clearCard } from './inari-box.mjs';
+import { OUTCOMES, deliveryBlock, inCloud, importFromCloud, publishToPr } from './cloud.mjs';
 
-const ETAPAS = new Set(['planejamento', 'execucao', 'revisao', 'pr', 'feito', 'parado', 'descartado']);
+const STAGES = new Set(['planning', 'execution', 'review', 'pr', 'done', 'stopped', 'dismissed']);
 
-/** O que a limpeza apagou, numa linha: `apagados: N perguntas, M itens (mais …)`, ou `nada para limpar`. */
-function resumoDaLimpeza(r) {
+/** What the cleanup deleted, in one line: `deleted: N questions, M items (plus …)`, or `nothing to clean`. */
+function cleanupSummary(r) {
   const total = Object.values(r).reduce((a, b) => a + b, 0);
-  if (!total) return 'nada para limpar';
-  const extras = [['custos', r.custos], ['briefs', r.briefs], ['pedidos', r.pedidos], ['avisos', r.avisos]]
-    .filter(([, n]) => n > 0).map(([nome, n]) => `${n} ${nome}`);
-  return `apagados: ${r.perguntas} perguntas, ${r.itens} itens${extras.length ? ` (mais ${extras.join(', ')})` : ''}`;
+  if (!total) return 'nothing to clean';
+  const extras = [['costs', r.costs], ['briefs', r.briefs], ['requests', r.requests], ['warnings', r.warnings]]
+    .filter(([, n]) => n > 0).map(([name, n]) => `${n} ${name}`);
+  return `deleted: ${r.questions} questions, ${r.items} items${extras.length ? ` (plus ${extras.join(', ')})` : ''}`;
 }
 
-const ARQUIVO_DA_MARCA = 'arquivado-em.json';
-const DIA_MS = 24 * 60 * 60 * 1000;
+const MARK_FILE = 'archived-at.json';
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Limpa o que passou de 7 dias no máximo uma vez a cada 24 h (a marca é `arquivado-em.json`); sem marca ou ilegível, agora. */
-function limparUmaVezPorDia(agora = Date.now()) {
-  const caminho = join(estado.raiz(), ARQUIVO_DA_MARCA);
-  const ultima = Date.parse(estado.lerJson(caminho)?.em ?? '');
-  if (Number.isFinite(ultima) && agora - ultima < DIA_MS && agora >= ultima) return;
-  limpar(agora);
-  estado.gravarJson(caminho, { em: new Date(agora).toISOString() });
+/** Cleans what is past 7 days at most once every 24 h (the mark is `archived-at.json`); with no mark or an unreadable one, now. */
+function cleanupOncePerDay(now = Date.now()) {
+  const path = join(state.root(), MARK_FILE);
+  const last = Date.parse(state.readJson(path)?.at ?? '');
+  if (Number.isFinite(last) && now - last < DAY_MS && now >= last) return;
+  cleanup(now);
+  state.writeJson(path, { at: new Date(now).toISOString() });
 }
 
-const ARQUIVO_DA_VIGIA = 'vigia-em.json';
+const WATCH_FILE = 'watched-at.json';
 /**
- * Abaixo do intervalo de 30 s da barra: com uma sessão, toda volta roda; com 25, uma por janela. Cada volta abre todas as
- * fichas (~2.600 em 05/12/2026), e com a máquina trocando memória com o disco cada `open` esperou segundos (ICH-F65).
+ * Below the bar's 30 s interval: with one session, every round runs; with 25, one per window. Each round opens every
+ * record (~2,600 on 05/12/2026), and with the machine swapping memory to disk each `open` waited seconds (ICH-F65).
  */
-const JANELA_DA_VIGIA_MS = 25_000;
+const WATCH_WINDOW_MS = 25_000;
 
 /**
- * A volta da vigia (ICH-F62): consome a caixa do Inari, entrega as respostas, grava as procuradas e limpa uma vez por dia.
- * As fichas se leem uma vez e servem às rotinas (ICH-F65); devolve-as para quem ainda conta.
+ * The watcher's round (ICH-F62): consumes the Inari box, delivers the answers, writes the sought sessions and cleans once a day.
+ * The records are read once and serve every routine (ICH-F65); returns them for whoever still counts.
  */
-function voltaDaVigia() {
-  consumirDaCaixa();
-  const fichas = estado.fichas();
-  try { entregarRespostasPendentes(Date.now(), null, fichas); } catch (e) { process.stderr.write(`entrega: ${e.message}\n`); }
-  try { gravarProcuradasDosItens(fichas); } catch (e) { process.stderr.write(`procuradas: ${e.message}\n`); }
-  try { limparUmaVezPorDia(); } catch (e) { process.stderr.write(`limpeza: ${e.message}\n`); }
-  return fichas;
+function watcherRound() {
+  consumeFromBox();
+  const records = state.records();
+  try { deliverPendingAnswers(Date.now(), null, records); } catch (e) { process.stderr.write(`delivery: ${e.message}\n`); }
+  try { writeSoughtFromItems(records); } catch (e) { process.stderr.write(`sought: ${e.message}\n`); }
+  try { cleanupOncePerDay(); } catch (e) { process.stderr.write(`cleanup: ${e.message}\n`); }
+  return records;
 }
 
-/** Grava `sessoes-procuradas.json`: as donas dos itens vivos que o app não listou, para a barra perguntar por elas. */
-function gravarProcuradasDosItens(fichas, agora = Date.now()) {
-  const itens = [];
-  const perguntas = [];
-  for (const f of fichas) {
-    for (const p of f.perguntas) if (p.estado === 'aberta') perguntas.push({ projeto: f.projeto, p });
-    for (const i of f.itens) if (!estado.etapaFinal(i.etapa)) itens.push({ projeto: f.projeto, i });
+/** Writes `sought-sessions.json`: the owners of live items the app didn't list, so the bar asks about them. */
+function writeSoughtFromItems(records, now = Date.now()) {
+  const items = [];
+  const questions = [];
+  for (const r of records) {
+    for (const q of r.questions) if (q.status === 'open') questions.push({ project: r.project, q });
+    for (const i of r.items) if (!state.isFinalStage(i.stage)) items.push({ project: r.project, i });
   }
-  const r = sessoesDaPagina({ itens, perguntas, app: lerSessoesDoApp(estado.raiz()), projetos: fichas.map((f) => f.projeto), sigla: estado.sigla, agora });
-  estado.gravarProcuradas(r.procuradas, new Date(agora));
+  const page = pageSessions({ items, questions, app: readAppSessions(state.root()), projects: records.map((r) => r.project), prefix: state.prefix, now });
+  state.writeSought(page.sought, new Date(now));
 }
 
-const AJUDA = `perguntas — perguntas ao operador e itens do projeto
+const HELP = `questions — questions to the operator and the project's items
 
-  perguntas nova --titulo T --caso C --se-nao S --recomendacao R [--item F7] [--sessao local_…]
-  perguntas responder Q12 "resposta"        grava a resposta dada no chat (aceita Q12 ou ICH-Q12)
-  perguntas descartar Q12
-  perguntas listar [--todas] [--json]       as abertas deste projeto (--todas: inclusive respondidas)
-  perguntas novidades                       respostas dadas no Inari ainda não lidas (e marca lidas)
-  perguntas contar                          quantas abertas em todos os projetos (e faz a volta da vigia)
-  perguntas vigiar                          a volta da vigia da barra, uma por 25 s na máquina toda; não imprime
-  perguntas item nova "título" [--sessao local_…]
-  perguntas item etapa F7 <${[...ETAPAS].join('|')}> [--pr N] [--sessao local_…] [--feito F] [--falta F]
-  perguntas item andamento F7 --feito "o que já foi feito" --falta "o que falta"   o resumo que o cartão da sessão mostra
-  perguntas item area F7 [--arquivos "a.ts,src/b/" | --do-plano docs/planos/x.md]   a área que o item vai tocar (sem opção: mostra)
-  perguntas item entregar F7 --desfecho <entregue|parcial|parado> --resultado R
-            [--medido M] [--nao-medido N] [--proximo P ...] [--pr N]
-                                            a dona grava ao terminar, logo antes de se arquivar
-                                            na nuvem (CLAUDE_CODE_REMOTE=true): --pr obrigatório, a entrega vai ao corpo do PR
-  perguntas item listar [--json]            os itens abertos (os entregues não aparecem)
-  perguntas item ver F7 [--json]            um item, entregue ou não: etapa, desfecho da entrega e PR
-  perguntas custo [F7] [--json]             o custo medido por item (tokens-equivalentes), do maior ao menor; com id, por modelo
-  perguntas papel <orquestradora|nenhum> --sessao-id ID   marca o papel desta sessão (o ID vem do início da sessão)
-  perguntas passar-papel --sessao-id ID     logo antes do /clear: a próxima sessão nesta pasta herda o papel
-  perguntas sigla [SIG] [--todas]           a sigla do projeto (IZA em IZA-F3); com SIG, troca; --todas lista todas
-  perguntas arquivar                        apaga perguntas e entregues com mais de 7 dias (o contar faz uma vez por dia)
-  perguntas ausente [on|off]                o modo ausente: estado, liga ou desliga (por: chat)
-  perguntas ausente livres [--json]         as donas livres (sessões sem item vivo) e os itens que entregaram
-  perguntas ausente resumo [--md] [--desde ISO --ate ISO]   o que aconteceu no período pendente (ou no informado)
-  perguntas ausente entregue                marca o resumo pendente como entregue
+  questions new --title T --case C --if-undecided S --recommendation R [--item F7] [--session local_…]
+  questions answer Q12 "answer"             records the answer given in the chat (accepts Q12 or ICH-Q12)
+  questions dismiss Q12
+  questions list [--all] [--json]           this project's open ones (--all: answered ones too)
+  questions updates                         answers given in Inari not read yet (and marks them read)
+  questions count                           how many are open across all projects (and runs the watcher's round)
+  questions watch                           the bar watcher's round, one per 25 s for the whole machine; prints nothing
+  questions item new "title" [--session local_…]
+  questions item stage F7 <${[...STAGES].join('|')}> [--pr N] [--session local_…] [--done D] [--remaining R]
+  questions item progress F7 --done "what is done" --remaining "what is left"   the summary the session card shows
+  questions item area F7 [--files "a.ts,src/b/" | --from-plan docs/plans/x.md]   the area the item will touch (no option: shows it)
+  questions item deliver F7 --outcome <delivered|partial|stopped> --result R
+            [--measured M] [--not-measured N] [--next P ...] [--pr N]
+                                            the owner records it when done, right before archiving itself
+                                            in the cloud (CLAUDE_CODE_REMOTE=true): --pr required, the delivery goes to the PR body
+  questions item list [--json]              the open items (delivered ones don't show)
+  questions item show F7 [--json]           one item, delivered or not: stage, delivery outcome and PR
+  questions cost [F7] [--json]              the measured cost per item (token-equivalents), largest first; with an id, per model
+  questions role <orchestrator|none> --session-id ID   marks this session's role (the ID comes from the session start)
+  questions hand-off-role --session-id ID   right before /clear: the next session in this folder inherits the role
+  questions prefix [SIG] [--all]            the project's prefix (IZA in IZA-F3); with SIG, changes it; --all lists all
+  questions archive                         deletes questions and deliveries older than 7 days (count does it once a day)
+  questions away [on|off]                   away mode: status, turn on or off (by: chat)
+  questions away free [--json]              the free owners (sessions with no live item) and the items they delivered
+  questions away summary [--md] [--since ISO --until ISO]   what happened in the pending period (or the given one)
+  questions away delivered                  marks the pending summary as delivered
 
-Ids: F7 ou ICH-F7, Q12 ou ICH-Q12. Com a sigla e sem --projeto, a sigla escolhe o projeto.
-Opção comum: --projeto <nome> (padrão: a pasta do repositório principal).`;
+Ids: F7 or ICH-F7, Q12 or ICH-Q12. With the prefix and without --project, the prefix picks the project.
+Common option: --project <name> (default: the main repository's folder).`;
 
-const OPCOES = {
-  titulo: { type: 'string' }, caso: { type: 'string' }, 'se-nao': { type: 'string' },
-  recomendacao: { type: 'string' }, item: { type: 'string' }, sessao: { type: 'string' },
-  projeto: { type: 'string' }, todas: { type: 'boolean' }, json: { type: 'boolean' },
+const OPTIONS = {
+  title: { type: 'string' }, case: { type: 'string' }, 'if-undecided': { type: 'string' },
+  recommendation: { type: 'string' }, item: { type: 'string' }, session: { type: 'string' },
+  project: { type: 'string' }, all: { type: 'boolean' }, json: { type: 'boolean' },
   pr: { type: 'string' },
-  desfecho: { type: 'string' }, resultado: { type: 'string' }, medido: { type: 'string' },
-  'nao-medido': { type: 'string' }, proximo: { type: 'string', multiple: true }, 'sessao-id': { type: 'string' },
-  feito: { type: 'string' }, falta: { type: 'string' },
-  arquivos: { type: 'string' }, 'do-plano': { type: 'string' },
-  md: { type: 'boolean' }, desde: { type: 'string' }, ate: { type: 'string' },
+  outcome: { type: 'string' }, result: { type: 'string' }, measured: { type: 'string' },
+  'not-measured': { type: 'string' }, next: { type: 'string', multiple: true }, 'session-id': { type: 'string' },
+  done: { type: 'string' }, remaining: { type: 'string' },
+  files: { type: 'string' }, 'from-plan': { type: 'string' },
+  md: { type: 'boolean' }, since: { type: 'string' }, until: { type: 'string' },
 };
 
-const PAPEIS = new Set(['orquestradora', 'nenhum']);
+const ROLES = new Set(['orchestrator', 'none']);
 
-function marcarPapel(papel, sessaoId, projeto) {
-  if (!PAPEIS.has(papel) || !/^[\w-]{8,80}$/.test(sessaoId ?? '')) throw new Error('uso: perguntas papel <orquestradora|nenhum> --sessao-id ID');
-  const pasta = join(estado.raiz(), 'papeis');
-  const marcador = join(pasta, sessaoId);
-  if (papel === 'nenhum') { rmSync(marcador, { force: true }); return 'papel removido'; }
-  mkdirSync(pasta, { recursive: true });
-  writeFileSync(marcador, `${papel}\n`);
-  // A sessão do app recebe as respostas do Inari cuja dona foi arquivada.
-  const doApp = estado.gravarOrquestradora(projeto, estado.sessaoDoAppAtual());
-  return `papel: ${papel}${doApp ? '' : ' (fora do app: as respostas de donas arquivadas não terão para onde ir)'}`;
+function markRole(role, sessionId, project) {
+  if (!ROLES.has(role) || !/^[\w-]{8,80}$/.test(sessionId ?? '')) throw new Error('usage: questions role <orchestrator|none> --session-id ID');
+  const folder = join(state.root(), 'roles');
+  const marker = join(folder, sessionId);
+  if (role === 'none') { rmSync(marker, { force: true }); return 'role removed'; }
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(marker, `${role}\n`);
+  // The app session receives the Inari answers whose owner was archived.
+  const inApp = state.saveOrchestrator(project, state.currentAppSession());
+  return `role: ${role}${inApp ? '' : " (outside the app: answers from archived owners won't have anywhere to go)"}`;
 }
 
 /**
- * Separa `IZA-F3` em id local e projeto. Sem sigla, vale o projeto padrão; com sigla e sem --projeto,
- * a sigla escolhe o projeto; com --projeto, a sigla precisa ser a dele.
+ * Splits `IZA-F3` into local id and project. Without a prefix, the default project applies; with a prefix and without
+ * --project, the prefix picks the project; with --project, the prefix must be its own.
  */
-function resolver(texto, tipo, v, padrao) {
-  const sep = estado.separarId(texto);
-  if (!sep || sep.id[0] !== tipo) throw new Error(`id inválido: ${texto} (use ${tipo}3 ou ${estado.sigla(padrao)}-${tipo}3)`);
-  if (!sep.sigla || estado.sigla(padrao) === sep.sigla) return { id: sep.id, projeto: padrao };
-  const donos = estado.projetosDaSigla(sep.sigla);
-  const lido = `${sep.sigla}-${sep.id}`;
-  if (v.projeto) throw new Error(`${lido} é de ${donos.join(' ou ') || 'outro projeto'}, não de ${v.projeto}`);
-  if (donos.length === 1) return { id: sep.id, projeto: donos[0] };
-  if (!donos.length) throw new Error(`nenhum projeto com a sigla ${sep.sigla}`);
-  throw new Error(`a sigla ${sep.sigla} é de ${donos.join(' e ')}: use --projeto, ou troque uma com \`perguntas sigla\``);
+function resolveId(text, kind, v, fallback) {
+  const s = state.splitId(text);
+  if (!s || s.id[0] !== kind) throw new Error(`invalid id: ${text} (use ${kind}3 or ${state.prefix(fallback)}-${kind}3)`);
+  if (!s.prefix || state.prefix(fallback) === s.prefix) return { id: s.id, project: fallback };
+  const owners = state.projectsWithPrefix(s.prefix);
+  const read = `${s.prefix}-${s.id}`;
+  if (v.project) throw new Error(`${read} belongs to ${owners.join(' or ') || 'another project'}, not ${v.project}`);
+  if (owners.length === 1) return { id: s.id, project: owners[0] };
+  if (!owners.length) throw new Error(`no project with the prefix ${s.prefix}`);
+  throw new Error(`the prefix ${s.prefix} belongs to ${owners.join(' and ')}: use --project, or change one with \`questions prefix\``);
 }
 
-function avisarSeCoincide(projeto) {
-  const outros = estado.projetosDaSigla(estado.sigla(projeto), [projeto]).filter((p) => p !== projeto);
-  if (outros.length) process.stderr.write(`perguntas: a sigla ${estado.sigla(projeto)} coincide com ${outros.join(', ')}; troque com \`perguntas sigla XYZ --projeto ${projeto}\`\n`);
+function warnIfClashes(project) {
+  const others = state.projectsWithPrefix(state.prefix(project), [project]).filter((p) => p !== project);
+  if (others.length) process.stderr.write(`questions: the prefix ${state.prefix(project)} clashes with ${others.join(', ')}; change it with \`questions prefix XYZ --project ${project}\`\n`);
 }
 
-function cmdSigla(args, v, projeto, out) {
-  if (args[0]) { out(`${projeto}: ${estado.gravarSigla(projeto, args[0])}`); return 0; }
-  if (!v.todas) { out(estado.sigla(projeto)); return 0; }
-  const todos = [...new Set([...estado.projetos(), projeto])].sort();
-  const configuradas = estado.siglasConfiguradas();
-  out(todos.map((p) => {
-    const outros = todos.filter((o) => o !== p && estado.sigla(o) === estado.sigla(p));
-    const nota = outros.length ? ` — coincide com ${outros.join(', ')}: troque com \`perguntas sigla XYZ --projeto ${p}\`` : '';
-    return `${estado.sigla(p)} · ${p}${configuradas[p] ? ' (configurada)' : ''}${nota}`;
+function cmdPrefix(args, v, project, out) {
+  if (args[0]) { out(`${project}: ${state.savePrefix(project, args[0])}`); return 0; }
+  if (!v.all) { out(state.prefix(project)); return 0; }
+  const all = [...new Set([...state.projects(), project])].sort();
+  const configured = state.configuredPrefixes();
+  out(all.map((p) => {
+    const others = all.filter((o) => o !== p && state.prefix(o) === state.prefix(p));
+    const note = others.length ? ` — clashes with ${others.join(', ')}: change it with \`questions prefix XYZ --project ${p}\`` : '';
+    return `${state.prefix(p)} · ${p}${configured[p] ? ' (configured)' : ''}${note}`;
   }).join('\n'));
   return 0;
 }
 
-/** A etapa entra no histórico só quando muda: é dele que sai o tempo de cada etapa (ICH-F39). */
-function comHistorico(atual, etapa, agora = new Date()) {
-  const historico = Array.isArray(atual?.historico) ? atual.historico : [];
-  if (historico.at(-1)?.etapa === etapa || (!historico.length && atual?.etapa === etapa && etapa !== 'planejamento')) return historico;
-  return [...historico, { etapa, em: agora.toISOString() }];
+/** The stage goes into the history only when it changes: each stage's time comes from it (ICH-F39). */
+function withHistory(current, stage, now = new Date()) {
+  const history = Array.isArray(current?.history) ? current.history : [];
+  if (history.at(-1)?.stage === stage || (!history.length && current?.stage === stage && stage !== 'planning')) return history;
+  return [...history, { stage, at: now.toISOString() }];
 }
 
-/** O resumo feito/falta que a dona atualiza; o que não veio fica como estava. */
-function comAndamento(atual, v) {
-  if (!v.feito?.trim() && !v.falta?.trim()) return {};
-  const antes = atual?.andamento ?? {};
-  return { andamento: { feito: v.feito?.trim() || antes.feito || null, falta: v.falta?.trim() || antes.falta || null, em: new Date().toISOString() } };
+/** The done/remaining summary the owner updates; whatever didn't come stays as it was. */
+function withProgress(current, v) {
+  if (!v.done?.trim() && !v.remaining?.trim()) return {};
+  const before = current?.progress ?? {};
+  return { progress: { done: v.done?.trim() || before.done || null, remaining: v.remaining?.trim() || before.remaining || null, at: new Date().toISOString() } };
 }
 
-function montarEntrega(v) {
-  if (!DESFECHOS[v.desfecho]) throw new Error(`--desfecho precisa ser ${Object.keys(DESFECHOS).join(', ')}`);
-  if (!v.resultado?.trim()) throw new Error('faltou --resultado: o que mudou para quem usa (ou, se parou, o motivo)');
+function buildDelivery(v) {
+  if (!OUTCOMES[v.outcome]) throw new Error(`--outcome must be ${Object.keys(OUTCOMES).join(', ')}`);
+  if (!v.result?.trim()) throw new Error('missing --result: what changed for the user (or, if it stopped, why)');
   return {
-    desfecho: v.desfecho, resultado: v.resultado.trim(), medido: v.medido?.trim() || null,
-    naoMedido: v['nao-medido']?.trim() || null, proximos: (v.proximo ?? []).map((p) => p.trim()).filter(Boolean),
-    em: new Date().toISOString(),
+    outcome: v.outcome, result: v.result.trim(), measured: v.measured?.trim() || null,
+    notMeasured: v['not-measured']?.trim() || null, next: (v.next ?? []).map((p) => p.trim()).filter(Boolean),
+    at: new Date().toISOString(),
   };
 }
 
-function entregar(id, v, projeto) {
-  if (!id) throw new Error('uso: perguntas item entregar F7 --desfecho <entregue|parcial|parado> --resultado R');
-  const entrega = montarEntrega(v);
-  const atual = estado.ler('itens', projeto, id);
-  if (!atual) return null;
-  const campos = { etapa: DESFECHOS[v.desfecho], historico: comHistorico(atual, DESFECHOS[v.desfecho]), entrega, ...(v.pr ? { pr: Number(v.pr) } : {}) };
-  return estado.atualizar('itens', projeto, id, campos);
+function deliver(id, v, project) {
+  if (!id) throw new Error('usage: questions item deliver F7 --outcome <delivered|partial|stopped> --result R');
+  const delivery = buildDelivery(v);
+  const current = state.read('items', project, id);
+  if (!current) return null;
+  const fields = { stage: OUTCOMES[v.outcome], history: withHistory(current, OUTCOMES[v.outcome]), delivery, ...(v.pr ? { pr: Number(v.pr) } : {}) };
+  return state.update('items', project, id, fields);
 }
 
 /**
- * Na nuvem o estado do kit é do Mac: a entrega viaja no corpo do PR e a vigia do Mac a importa (ICH-F70). Grava local
- * se o item existir aqui; o PR é obrigatório, para qualquer desfecho.
+ * In the cloud the kit's state belongs to the Mac: the delivery travels in the PR body and the Mac's watcher imports it
+ * (ICH-F70). Records locally if the item exists here; the PR is required, for any outcome.
  */
-function entregarNaNuvem(texto, v, projeto, out) {
+function deliverInCloud(text, v, project, out) {
   const pr = Number(v.pr);
-  if (!Number.isInteger(pr) || pr <= 0) throw new Error('na nuvem a entrega viaja no PR: passe --pr N (sem código, abra um PR draft com o plano)');
-  const sep = estado.separarId(texto);
-  if (!sep || sep.id[0] !== 'F') throw new Error(`id inválido: ${texto} (use F3 ou ${estado.sigla(projeto)}-F3)`);
-  const it = entregar(sep.id, v, projeto);
-  const entrega = it?.entrega ?? montarEntrega(v);
-  const sigla = sep.sigla ?? estado.sigla(projeto);
-  publicarNoPr(pr, blocoDaEntrega({ item: sep.id, sigla, pr, entrega }), sep.id);
-  out(`${sigla}-${sep.id} — ${entrega.desfecho} · entrega no PR #${pr}: o Mac importa em até 5 min`);
+  if (!Number.isInteger(pr) || pr <= 0) throw new Error('in the cloud the delivery travels in the PR: pass --pr N (no code? open a draft PR with the plan)');
+  const s = state.splitId(text);
+  if (!s || s.id[0] !== 'F') throw new Error(`invalid id: ${text} (use F3 or ${state.prefix(project)}-F3)`);
+  const it = deliver(s.id, v, project);
+  const delivery = it?.delivery ?? buildDelivery(v);
+  const prefix = s.prefix ?? state.prefix(project);
+  publishToPr(pr, deliveryBlock({ item: s.id, prefix, pr, delivery }), s.id);
+  out(`${prefix}-${s.id} — ${delivery.outcome} · delivery on PR #${pr}: the Mac imports it within 5 min`);
   return 0;
 }
 
-const linha = (projeto, p) => `${estado.rotulo(projeto, p.id)} · ${p.titulo}${p.item ? ` (${estado.rotulo(projeto, p.item)})` : ''} — ${p.estado}`;
-const linhaDeItem = (projeto, i) => `${estado.rotulo(projeto, i.id)} · ${i.titulo} — ${i.etapa}`;
+const line = (project, q) => `${state.label(project, q.id)} · ${q.title}${q.item ? ` (${state.label(project, q.item)})` : ''} — ${q.status}`;
+const itemLine = (project, i) => `${state.label(project, i.id)} · ${i.title} — ${i.stage}`;
 
-function exigir(valores, nomes) {
-  const faltam = nomes.filter((n) => !valores[n]?.trim());
-  if (faltam.length) throw new Error(`faltou: ${faltam.map((n) => `--${n}`).join(', ')}. Pergunta vem inteira: caso, o que acontece se não decidir e a recomendação.`);
+function requireAll(values, names) {
+  const missing = names.filter((n) => !values[n]?.trim());
+  if (missing.length) throw new Error(`missing: ${missing.map((n) => `--${n}`).join(', ')}. A question comes whole: the case, what happens if undecided and the recommendation.`);
 }
 
-/** Respostas dadas no Inari entram antes de ler; a caixa é melhor esforço e nunca derruba o comando. */
-function consumirDaCaixa() {
-  try { consumirRespostasDaCaixa(); } catch (e) { process.stderr.write(`caixa: ${e.message}\n`); }
+/** Answers given in Inari come in before reading; the box is best effort and never brings the command down. */
+function consumeFromBox() {
+  try { consumeBoxAnswers(); } catch (e) { process.stderr.write(`inari-box: ${e.message}\n`); }
 }
 
-function cmdPergunta(acao, args, v, projeto, out) {
-  if (acao === 'nova') {
-    exigir(v, ['titulo', 'caso', 'se-nao', 'recomendacao']);
-    const item = v.item ? resolver(v.item, 'F', v, projeto) : null;
-    const alvo = item?.projeto ?? projeto;
-    // Quem pergunta recebe a resposta: a sessão do app que roda o comando, antes da dona gravada no item.
-    const sessao = v.sessao ?? estado.sessaoDoAppAtual() ?? (item ? estado.ler('itens', alvo, item.id)?.sessao : null) ?? null;
-    const p = estado.criar('perguntas', alvo, {
-      titulo: v.titulo, caso: v.caso, seNaoDecidir: v['se-nao'], recomendacao: v.recomendacao,
-      item: item?.id ?? null, sessao, estado: 'aberta', resposta: null, respondidaEm: null,
+function cmdQuestion(action, args, v, project, out) {
+  if (action === 'new') {
+    requireAll(v, ['title', 'case', 'if-undecided', 'recommendation']);
+    const item = v.item ? resolveId(v.item, 'F', v, project) : null;
+    const target = item?.project ?? project;
+    // Whoever asks gets the answer: the app session running the command, before the owner recorded on the item.
+    const session = v.session ?? state.currentAppSession() ?? (item ? state.read('items', target, item.id)?.session : null) ?? null;
+    const q = state.create('questions', target, {
+      title: v.title, case: v.case, ifUndecided: v['if-undecided'], recommendation: v.recommendation,
+      item: item?.id ?? null, session, status: 'open', answer: null, answeredAt: null,
     });
-    gravarCartao(alvo, p);
-    out(estado.rotulo(alvo, p.id));
+    writeCard(target, q);
+    out(state.label(target, q.id));
     return 0;
   }
-  if (acao === 'responder' || acao === 'descartar') {
-    const [texto, resposta] = args;
-    if (!texto) throw new Error(`uso: perguntas ${acao} Q12${acao === 'responder' ? ' "resposta"' : ''}`);
-    if (acao === 'responder' && !resposta?.trim()) throw new Error('a resposta não pode ser vazia');
-    const { id, projeto: alvo } = resolver(texto, 'Q', v, projeto);
-    const campos = acao === 'responder'
-      ? { estado: 'respondida', resposta, respondidaEm: new Date().toISOString(), lida: true }
-      : { estado: 'descartada' };
-    const p = estado.atualizar('perguntas', alvo, id, campos);
-    if (!p) throw new Error(`${estado.rotulo(alvo, id)} não existe em ${alvo}`);
-    limparCartao(alvo, id);
-    out(linha(alvo, p));
+  if (action === 'answer' || action === 'dismiss') {
+    const [text, answer] = args;
+    if (!text) throw new Error(`usage: questions ${action} Q12${action === 'answer' ? ' "answer"' : ''}`);
+    if (action === 'answer' && !answer?.trim()) throw new Error("the answer can't be empty");
+    const { id, project: target } = resolveId(text, 'Q', v, project);
+    const fields = action === 'answer'
+      ? { status: 'answered', answer, answeredAt: new Date().toISOString(), read: true }
+      : { status: 'dismissed' };
+    const q = state.update('questions', target, id, fields);
+    if (!q) throw new Error(`${state.label(target, id)} doesn't exist in ${target}`);
+    clearCard(target, id);
+    out(line(target, q));
     return 0;
   }
-  if (acao === 'listar') {
-    consumirDaCaixa();
-    const todas = estado.listar('perguntas', projeto).filter((p) => v.todas || p.estado === 'aberta');
-    out(v.json ? JSON.stringify(todas, null, 2) : (todas.map((p) => linha(projeto, p)).join('\n') || 'nenhuma pergunta aberta'));
+  if (action === 'list') {
+    consumeFromBox();
+    const all = state.list('questions', project).filter((q) => v.all || q.status === 'open');
+    out(v.json ? JSON.stringify(all, null, 2) : (all.map((q) => line(project, q)).join('\n') || 'no open questions'));
     return 0;
   }
-  if (acao === 'novidades') {
-    consumirDaCaixa();
-    const novas = estado.listar('perguntas', projeto).filter((p) => p.estado === 'respondida' && p.lida === false);
-    for (const p of novas) {
-      estado.atualizar('perguntas', projeto, p.id, { lida: true });
-      out(`${estado.rotulo(projeto, p.id)} · ${p.titulo} → ${p.resposta}`);
+  if (action === 'updates') {
+    consumeFromBox();
+    const fresh = state.list('questions', project).filter((q) => q.status === 'answered' && q.read === false);
+    for (const q of fresh) {
+      state.update('questions', project, q.id, { read: true });
+      out(`${state.label(project, q.id)} · ${q.title} → ${q.answer}`);
     }
-    if (!novas.length) out('nenhuma resposta nova');
+    if (!fresh.length) out('no new answers');
     return 0;
   }
-  if (acao === 'contar') {
-    const fichas = voltaDaVigia();
-    out(String(fichas.reduce((s, f) => s + f.perguntas.filter((p) => p.estado === 'aberta').length, 0)));
+  if (action === 'count') {
+    const records = watcherRound();
+    out(String(records.reduce((s, r) => s + r.questions.filter((q) => q.status === 'open').length, 0)));
     return 0;
   }
-  if (acao === 'vigiar') {
-    // A barra roda o vigia a cada 30 s em toda sessão; uma volta por janela basta para a máquina toda (ICH-F65).
-    const agora = Date.now();
-    const caminho = join(estado.raiz(), ARQUIVO_DA_VIGIA);
-    const ultima = Date.parse(estado.lerJson(caminho)?.em ?? '');
-    if (Number.isFinite(ultima) && agora >= ultima && agora - ultima < JANELA_DA_VIGIA_MS) return 0;
-    estado.gravarJson(caminho, { em: new Date(agora).toISOString() });
-    const fichas = voltaDaVigia();
-    // Só no `vigiar` (prazo de 20 s na barra), nunca no `contar` (3 s): a importação chama o `gh` (ICH-F70).
-    try { importarDaNuvem(fichas, { agora }); } catch (e) { process.stderr.write(`nuvem: ${e.message}\n`); }
+  if (action === 'watch') {
+    // The bar runs the watcher every 30 s in every session; one round per window is enough for the whole machine (ICH-F65).
+    const now = Date.now();
+    const path = join(state.root(), WATCH_FILE);
+    const last = Date.parse(state.readJson(path)?.at ?? '');
+    if (Number.isFinite(last) && now >= last && now - last < WATCH_WINDOW_MS) return 0;
+    state.writeJson(path, { at: new Date(now).toISOString() });
+    const records = watcherRound();
+    // Only in `watch` (20 s deadline on the bar), never in `count` (3 s): the import calls `gh` (ICH-F70).
+    try { importFromCloud(records, { now }); } catch (e) { process.stderr.write(`cloud: ${e.message}\n`); }
     return 0;
   }
   return null;
 }
 
-function cmdItem(args, v, projeto, out) {
-  const [acao, ...resto] = args;
-  if (acao === 'nova') {
-    const titulo = resto.join(' ').trim();
-    if (!titulo) throw new Error('uso: perguntas item nova "título"');
-    const it = estado.criar('itens', projeto, { titulo, etapa: 'planejamento', sessao: v.sessao ?? null, pr: null, historico: [{ etapa: 'planejamento', em: new Date().toISOString() }] });
-    avisarSeCoincide(projeto);
-    out(estado.rotulo(projeto, it.id));
+function cmdItem(args, v, project, out) {
+  const [action, ...rest] = args;
+  if (action === 'new') {
+    const title = rest.join(' ').trim();
+    if (!title) throw new Error('usage: questions item new "title"');
+    const it = state.create('items', project, { title, stage: 'planning', session: v.session ?? null, pr: null, history: [{ stage: 'planning', at: new Date().toISOString() }] });
+    warnIfClashes(project);
+    out(state.label(project, it.id));
     return 0;
   }
-  if (acao === 'etapa') {
-    const [texto, etapa] = resto;
-    if (!texto || !ETAPAS.has(etapa)) throw new Error(`uso: perguntas item etapa F7 <${[...ETAPAS].join('|')}>`);
-    const { id, projeto: alvo } = resolver(texto, 'F', v, projeto);
-    const atual = estado.ler('itens', alvo, id);
-    if (!atual) throw new Error(`${estado.rotulo(alvo, id)} não existe em ${alvo}`);
-    const campos = { etapa, historico: comHistorico(atual, etapa), ...comAndamento(atual, v), ...(v.pr ? { pr: Number(v.pr) } : {}), ...(v.sessao ? { sessao: v.sessao } : {}) };
-    out(linhaDeItem(alvo, estado.atualizar('itens', alvo, id, campos)));
+  if (action === 'stage') {
+    const [text, stage] = rest;
+    if (!text || !STAGES.has(stage)) throw new Error(`usage: questions item stage F7 <${[...STAGES].join('|')}>`);
+    const { id, project: target } = resolveId(text, 'F', v, project);
+    const current = state.read('items', target, id);
+    if (!current) throw new Error(`${state.label(target, id)} doesn't exist in ${target}`);
+    const fields = { stage, history: withHistory(current, stage), ...withProgress(current, v), ...(v.pr ? { pr: Number(v.pr) } : {}), ...(v.session ? { session: v.session } : {}) };
+    out(itemLine(target, state.update('items', target, id, fields)));
     return 0;
   }
-  if (acao === 'andamento') {
-    if (!resto[0]) throw new Error('uso: perguntas item andamento F7 --feito "…" --falta "…"');
-    if (!v.feito?.trim() && !v.falta?.trim()) throw new Error('faltou --feito ou --falta: o que já foi feito e o que falta');
-    const { id, projeto: alvo } = resolver(resto[0], 'F', v, projeto);
-    const atual = estado.ler('itens', alvo, id);
-    if (!atual) throw new Error(`${estado.rotulo(alvo, id)} não existe em ${alvo}`);
-    out(linhaDeItem(alvo, estado.atualizar('itens', alvo, id, comAndamento(atual, v))));
+  if (action === 'progress') {
+    if (!rest[0]) throw new Error('usage: questions item progress F7 --done "…" --remaining "…"');
+    if (!v.done?.trim() && !v.remaining?.trim()) throw new Error('missing --done or --remaining: what is done and what is left');
+    const { id, project: target } = resolveId(rest[0], 'F', v, project);
+    const current = state.read('items', target, id);
+    if (!current) throw new Error(`${state.label(target, id)} doesn't exist in ${target}`);
+    out(itemLine(target, state.update('items', target, id, withProgress(current, v))));
     return 0;
   }
-  if (acao === 'area') {
-    if (!resto[0]) throw new Error('uso: perguntas item area F7 [--arquivos "a.ts,src/b/" | --do-plano plano.md]');
-    const { id, projeto: alvo } = resolver(resto[0], 'F', v, projeto);
-    const atual = estado.ler('itens', alvo, id);
-    if (!atual) throw new Error(`${estado.rotulo(alvo, id)} não existe em ${alvo}`);
-    let item = atual;
-    if (v.arquivos !== undefined || v['do-plano'] !== undefined) {
-      const lista = v['do-plano'] !== undefined ? areaDoPlano(readFileSync(resolve(v['do-plano']), 'utf8')) : normalizarArea(v.arquivos.split(','));
-      if (!lista.length) throw new Error('a área ficou vazia: nenhum arquivo informado');
-      item = estado.atualizar('itens', alvo, id, { area: { arquivos: lista, em: new Date().toISOString() } });
+  if (action === 'area') {
+    if (!rest[0]) throw new Error('usage: questions item area F7 [--files "a.ts,src/b/" | --from-plan plan.md]');
+    const { id, project: target } = resolveId(rest[0], 'F', v, project);
+    const current = state.read('items', target, id);
+    if (!current) throw new Error(`${state.label(target, id)} doesn't exist in ${target}`);
+    let item = current;
+    if (v.files !== undefined || v['from-plan'] !== undefined) {
+      const files = v['from-plan'] !== undefined ? areaFromPlan(readFileSync(resolve(v['from-plan']), 'utf8')) : normalizeArea(v.files.split(','));
+      if (!files.length) throw new Error('the area came out empty: no files given');
+      item = state.update('items', target, id, { area: { files, at: new Date().toISOString() } });
     }
-    out(`${estado.rotulo(alvo, id)} · área: ${item.area?.arquivos?.join(', ') || 'nenhuma'}`);
+    out(`${state.label(target, id)} · area: ${item.area?.files?.join(', ') || 'none'}`);
     return 0;
   }
-  if (acao === 'entregar') {
-    if (!resto[0]) throw new Error('uso: perguntas item entregar F7 --desfecho <entregue|parcial|parado> --resultado R');
-    if (emNuvem()) return entregarNaNuvem(resto[0], v, projeto, out);
-    const { id, projeto: alvo } = resolver(resto[0], 'F', v, projeto);
-    const it = entregar(id, v, alvo);
-    if (!it) throw new Error(`${estado.rotulo(alvo, id)} não existe em ${alvo}`);
-    out(`${estado.rotulo(alvo, it.id)} · ${it.titulo} — ${it.entrega.desfecho}`);
+  if (action === 'deliver') {
+    if (!rest[0]) throw new Error('usage: questions item deliver F7 --outcome <delivered|partial|stopped> --result R');
+    if (inCloud()) return deliverInCloud(rest[0], v, project, out);
+    const { id, project: target } = resolveId(rest[0], 'F', v, project);
+    const it = deliver(id, v, target);
+    if (!it) throw new Error(`${state.label(target, id)} doesn't exist in ${target}`);
+    out(`${state.label(target, it.id)} · ${it.title} — ${it.delivery.outcome}`);
     return 0;
   }
-  if (acao === 'ver') {
-    if (!resto[0]) throw new Error('uso: perguntas item ver F7');
-    const { id, projeto: alvo } = resolver(resto[0], 'F', v, projeto);
-    const it = estado.ler('itens', alvo, id);
-    if (!it) throw new Error(`${estado.rotulo(alvo, id)} não existe em ${alvo}`);
-    const entrega = it.entrega?.desfecho ?? 'sem entrega';
-    out(v.json ? JSON.stringify(it, null, 2) : `${linhaDeItem(alvo, it)} · ${entrega}${it.pr ? ` · PR #${it.pr}` : ''}`);
+  if (action === 'show') {
+    if (!rest[0]) throw new Error('usage: questions item show F7');
+    const { id, project: target } = resolveId(rest[0], 'F', v, project);
+    const it = state.read('items', target, id);
+    if (!it) throw new Error(`${state.label(target, id)} doesn't exist in ${target}`);
+    const delivery = it.delivery?.outcome ?? 'no delivery';
+    out(v.json ? JSON.stringify(it, null, 2) : `${itemLine(target, it)} · ${delivery}${it.pr ? ` · PR #${it.pr}` : ''}`);
     return 0;
   }
-  if (acao === 'listar') {
-    const itens = estado.listar('itens', projeto).filter((i) => !['feito', 'parado', 'descartado'].includes(i.etapa));
-    out(v.json ? JSON.stringify(itens, null, 2) : (itens.map((i) => `${linhaDeItem(projeto, i)}${i.pr ? ` · PR #${i.pr}` : ''}`).join('\n') || 'nenhum item aberto'));
+  if (action === 'list') {
+    const items = state.list('items', project).filter((i) => !state.isFinalStage(i.stage));
+    out(v.json ? JSON.stringify(items, null, 2) : (items.map((i) => `${itemLine(project, i)}${i.pr ? ` · PR #${i.pr}` : ''}`).join('\n') || 'no open items'));
     return 0;
   }
   return null;
 }
 
-function cmdCusto(args, v, projeto, out) {
-  const linha = (alvo, i, t) => `${linhaDeItem(alvo, i).replace(/ — [^—]*$/, '')} — ${formatarCusto(t).replace(' tokens-equivalentes', ' eq')}`;
+function cmdCost(args, v, project, out) {
+  const costLine = (target, i, t) => `${itemLine(target, i).replace(/ — [^—]*$/, '')} — ${formatCost(t).replace(' token-equivalents', ' eq')}`;
   if (args[0]) {
-    const { id, projeto: alvo } = resolver(args[0], 'F', v, projeto);
-    const it = estado.ler('itens', alvo, id);
-    if (!it) throw new Error(`${estado.rotulo(alvo, id)} não existe em ${alvo}`);
-    const t = custoDoItem(alvo, id);
-    if (!t) throw new Error(`${estado.rotulo(alvo, id)} ainda sem custo medido`);
+    const { id, project: target } = resolveId(args[0], 'F', v, project);
+    const it = state.read('items', target, id);
+    if (!it) throw new Error(`${state.label(target, id)} doesn't exist in ${target}`);
+    const t = itemCost(target, id);
+    if (!t) throw new Error(`${state.label(target, id)} has no measured cost yet`);
     if (v.json) { out(JSON.stringify(t, null, 2)); return 0; }
-    const modelos = Object.entries(t.porModelo).sort((a, b) => b[1] - a[1])
-      .map(([m, valor]) => `${m} ${Math.round((valor / (t.equivalente || 1)) * 100)}%`);
-    out(`${linha(alvo, it, t)}${modelos.length ? `\n  por modelo: ${modelos.join(', ')}` : ''}`);
+    const models = Object.entries(t.byModel).sort((a, b) => b[1] - a[1])
+      .map(([m, value]) => `${m} ${Math.round((value / (t.equivalent || 1)) * 100)}%`);
+    out(`${costLine(target, it, t)}${models.length ? `\n  by model: ${models.join(', ')}` : ''}`);
     return 0;
   }
-  const com = estado.listar('itens', projeto)
-    .map((i) => ({ i, t: custoDoItem(projeto, i.id) })).filter((x) => x.t)
-    .sort((a, b) => b.t.equivalente - a.t.equivalente);
-  out(v.json ? JSON.stringify(com.map(({ i, t }) => ({ item: i.id, titulo: i.titulo, totais: t })), null, 2)
-    : (com.map(({ i, t }) => linha(projeto, i, t)).join('\n') || 'nenhum item com custo medido'));
+  const withCost = state.list('items', project)
+    .map((i) => ({ i, t: itemCost(project, i.id) })).filter((x) => x.t)
+    .sort((a, b) => b.t.equivalent - a.t.equivalent);
+  out(v.json ? JSON.stringify(withCost.map(({ i, t }) => ({ item: i.id, title: i.title, totals: t })), null, 2)
+    : (withCost.map(({ i, t }) => costLine(project, i, t)).join('\n') || 'no item with a measured cost'));
   return 0;
 }
 
-const horaDe = (iso) => `${ausencia.horaSP(iso)} (SP)`;
+const timeOf = (iso) => `${away.timeSP(iso)} (SP)`;
 
-function cmdAusente(args, v, projeto, out) {
-  const [acao] = args;
-  if (!acao) {
-    const a = estado.lerAusente();
-    const p = ausencia.pendente(projeto);
-    const resumo = p ? ` · resumo pendente de ${horaDe(p.desde)} → ${horaDe(p.ate)}` : '';
-    out(`${a ? `ligado desde ${horaDe(a.desde)}` : 'desligado'}${resumo}`);
+function cmdAway(args, v, project, out) {
+  const [action] = args;
+  if (!action) {
+    const a = state.readAway();
+    const p = away.pending(project);
+    const summary = p ? ` · summary pending for ${timeOf(p.since)} → ${timeOf(p.until)}` : '';
+    out(`${a ? `on since ${timeOf(a.since)}` : 'off'}${summary}`);
     return 0;
   }
-  if (acao === 'on') {
-    out(`ligado desde ${horaDe(ausencia.ligar({ por: 'chat' }).desde)}`);
+  if (action === 'on') {
+    out(`on since ${timeOf(away.turnOn({ by: 'chat' }).since)}`);
     return 0;
   }
-  if (acao === 'off') {
-    out(ausencia.desligar({ por: 'chat' }) ? 'desligado' : 'já estava desligado');
+  if (action === 'off') {
+    out(away.turnOff({ by: 'chat' }) ? 'off' : 'was already off');
     return 0;
   }
-  if (acao === 'livres') {
-    const livres = ausencia.donasLivres(projeto);
-    out(v.json ? JSON.stringify(livres, null, 2) : (livres.map((d) => `${d.sessao} · ${d.itens.map((i) => estado.rotulo(projeto, i)).join(', ')}`).join('\n') || 'nenhuma dona livre'));
+  if (action === 'free') {
+    const free = away.freeOwners(project);
+    out(v.json ? JSON.stringify(free, null, 2) : (free.map((o) => `${o.session} · ${o.items.map((i) => state.label(project, i)).join(', ')}`).join('\n') || 'no free owners'));
     return 0;
   }
-  if (acao === 'resumo') {
-    const informado = v.desde && v.ate ? { desde: v.desde, ate: v.ate } : null;
-    const p = informado ?? ausencia.pendente(projeto) ?? ausencia.periodo();
-    if (!p) throw new Error('sem período: passe --desde e --ate');
-    const resumo = ausencia.montarResumo({ projeto, desde: p.desde, ate: p.ate, repo: process.cwd() });
-    out(v.md ? ausencia.emMarkdown(resumo) : JSON.stringify(resumo, null, 2));
+  if (action === 'summary') {
+    const given = v.since && v.until ? { since: v.since, until: v.until } : null;
+    const p = given ?? away.pending(project) ?? away.period();
+    if (!p) throw new Error('no period: pass --since and --until');
+    const summary = away.buildSummary({ project, since: p.since, until: p.until, repo: process.cwd() });
+    out(v.md ? away.toMarkdown(summary) : JSON.stringify(summary, null, 2));
     return 0;
   }
-  if (acao === 'entregue') {
-    const p = ausencia.pendente(projeto);
-    if (!p) { out('nada pendente'); return 0; }
-    ausencia.marcarEntregue(projeto, p);
-    out(`resumo entregue: ${p.desde} → ${p.ate}`);
+  if (action === 'delivered') {
+    const p = away.pending(project);
+    if (!p) { out('nothing pending'); return 0; }
+    away.markDelivered(project, p);
+    out(`summary delivered: ${p.since} → ${p.until}`);
     return 0;
   }
   return null;
 }
 
-/** O projeto da pasta atual; grava onde mora o repositório dele, para a vigia ler os PRs (ICH-F70). */
-function projetoDaPasta() {
-  const pasta = estado.raizDoRepositorio();
-  if (!pasta) return estado.nomeDoProjeto();
-  try { estado.gravarPasta(basename(pasta), pasta); } catch { /* registro de melhor esforço */ }
-  return basename(pasta);
+/** The current folder's project; records where its repository lives, so the watcher can read its PRs (ICH-F70). */
+function projectOfCwd() {
+  const folder = state.repoRoot();
+  if (!folder) return state.projectName();
+  try { state.saveFolder(basename(folder), folder); } catch { /* best-effort record */ }
+  return basename(folder);
 }
 
 export async function main(argv, out = (s) => process.stdout.write(`${s}\n`)) {
-  const { values: v, positionals } = parseArgs({ args: argv, options: OPCOES, allowPositionals: true, strict: true });
+  const { values: v, positionals } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true });
   const [cmd, ...args] = positionals;
-  if (!cmd || cmd === 'ajuda' || cmd === 'help') { out(AJUDA); return 0; }
-  // `contar` e `vigiar` somam todos os projetos e rodam a cada 30 s em toda sessão: não pagam o `git` do nome do projeto (ICH-F65).
-  const projeto = cmd === 'contar' || cmd === 'vigiar' ? null : v.projeto || projetoDaPasta();
-  if (cmd === 'papel') { out(marcarPapel(args[0], v['sessao-id'], projeto)); return 0; }
-  if (cmd === 'passar-papel') {
-    if (!/^[\w-]{8,80}$/.test(v['sessao-id'] ?? '')) throw new Error('uso: perguntas passar-papel --sessao-id ID');
-    out(`passagem gravada: a próxima sessão nesta pasta (15 min) assume ${gravarPassagem(v['sessao-id'], process.cwd())}`);
+  if (!cmd || cmd === 'help') { out(HELP); return 0; }
+  // `count` and `watch` add up every project and run every 30 s in every session: they don't pay for the project name's `git` (ICH-F65).
+  const project = cmd === 'count' || cmd === 'watch' ? null : v.project || projectOfCwd();
+  if (cmd === 'role') { out(markRole(args[0], v['session-id'], project)); return 0; }
+  if (cmd === 'hand-off-role') {
+    if (!/^[\w-]{8,80}$/.test(v['session-id'] ?? '')) throw new Error('usage: questions hand-off-role --session-id ID');
+    out(`handoff recorded: the next session in this folder (15 min) takes on ${writeHandoff(v['session-id'], process.cwd())}`);
     return 0;
   }
-  if (cmd === 'sigla') return cmdSigla(args, v, projeto, out);
-  if (cmd === 'arquivar') {
-    out(resumoDaLimpeza(limpar()));
+  if (cmd === 'prefix') return cmdPrefix(args, v, project, out);
+  if (cmd === 'archive') {
+    out(cleanupSummary(cleanup()));
     return 0;
   }
-  if (cmd === 'item') return cmdItem(args, v, projeto, out) ?? (out(AJUDA), 1);
-  if (cmd === 'custo') return cmdCusto(args, v, projeto, out);
-  if (cmd === 'ausente') return cmdAusente(args, v, projeto, out) ?? (out(AJUDA), 1);
-  return cmdPergunta(cmd, args, v, projeto, out) ?? (out(AJUDA), 1);
+  if (cmd === 'item') return cmdItem(args, v, project, out) ?? (out(HELP), 1);
+  if (cmd === 'cost') return cmdCost(args, v, project, out);
+  if (cmd === 'away') return cmdAway(args, v, project, out) ?? (out(HELP), 1);
+  return cmdQuestion(cmd, args, v, project, out) ?? (out(HELP), 1);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     process.exitCode = await main(process.argv.slice(2));
   } catch (err) {
-    process.stderr.write(`perguntas: ${err.message}\n`);
+    process.stderr.write(`questions: ${err.message}\n`);
     process.exitCode = 1;
   }
 }

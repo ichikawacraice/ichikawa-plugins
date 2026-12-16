@@ -1,39 +1,39 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decidir } from '../hooks/subagente-no-modelo.mjs';
+import { decide } from '../hooks/subagent-model.mjs';
 
-const chamar = (tool_input, tool_name = 'Agent') => decidir({ tool_name, tool_input });
+const call = (tool_input, tool_name = 'Agent') => decide({ tool_name, tool_input });
 
-test('general-purpose sem model é recusado, com o tipo e a saída barata no texto', () => {
-  const motivo = chamar({ subagent_type: 'general-purpose', prompt: 'x' });
-  assert.match(motivo, /subagente general-purpose sem model roda em Opus/);
-  assert.match(motivo, /orquestracao:executor/);
-  assert.match(motivo, /orquestracao:explorador/);
+test('general-purpose without model is refused, with the type and the cheap way out in the text', () => {
+  const reason = call({ subagent_type: 'general-purpose', prompt: 'x' });
+  assert.match(reason, /a general-purpose subagent without model runs on Opus/);
+  assert.match(reason, /orchestration:executor/);
+  assert.match(reason, /orchestration:explorer/);
 });
 
-test('Explore sem model é recusado', () => {
-  assert.match(chamar({ subagent_type: 'Explore' }), /subagente Explore sem model/);
+test('Explore without model is refused', () => {
+  assert.match(call({ subagent_type: 'Explore' }), /a Explore subagent without model/);
 });
 
-test('sem subagent_type é tratado como general-purpose; vale também para Task', () => {
-  assert.match(chamar({ prompt: 'x' }), /subagente general-purpose sem model/);
-  assert.match(chamar({ prompt: 'x' }, 'Task'), /subagente general-purpose sem model/);
+test('without subagent_type it counts as general-purpose; also for Task', () => {
+  assert.match(call({ prompt: 'x' }), /general-purpose subagent without model/);
+  assert.match(call({ prompt: 'x' }, 'Task'), /general-purpose subagent without model/);
 });
 
-test('model vazio ou só espaço conta como ausente', () => {
-  assert.match(chamar({ model: '' }), /sem model/);
-  assert.match(chamar({ model: '   ' }), /sem model/);
+test('an empty or blank model counts as missing', () => {
+  assert.match(call({ model: '' }), /without model/);
+  assert.match(call({ model: '   ' }), /without model/);
 });
 
-test('com model preenchido passa', () => {
-  assert.equal(chamar({ subagent_type: 'general-purpose', model: 'haiku' }), null);
+test('with a model it passes', () => {
+  assert.equal(call({ subagent_type: 'general-purpose', model: 'haiku' }), null);
 });
 
-test('outros tipos passam: executor e fork', () => {
-  assert.equal(chamar({ subagent_type: 'orquestracao:executor' }), null);
-  assert.equal(chamar({ subagent_type: 'fork' }), null);
+test('other types pass: executor and fork', () => {
+  assert.equal(call({ subagent_type: 'orchestration:executor' }), null);
+  assert.equal(call({ subagent_type: 'fork' }), null);
 });
 
-test('outra ferramenta passa', () => {
-  assert.equal(chamar({ prompt: 'x' }, 'Bash'), null);
+test('another tool passes', () => {
+  assert.equal(call({ prompt: 'x' }, 'Bash'), null);
 });

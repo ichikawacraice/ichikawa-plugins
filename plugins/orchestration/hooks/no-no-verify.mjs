@@ -1,87 +1,86 @@
 #!/usr/bin/env node
-// PreToolUse (Bash): pular os hooks do git pergunta antes. `--no-verify`, `-n` do commit e `-c core.hooksPath=` desligam
-// a checagem que o projeto montou; o agente costuma usar para o commit passar em vez de consertar o que falhou.
-// Ideia absorvida do ECC (block-no-verify, MIT, affaan-m/ECC 2.2.3); aqui pergunta em vez de bloquear.
+// PreToolUse (Bash): skipping git hooks asks first. `--no-verify`, commit's `-n` and `-c core.hooksPath=` turn off
+// the check the project set up; the agent tends to use them to get the commit through instead of fixing what failed.
+// Idea absorbed from ECC (block-no-verify, MIT, affaan-m/ECC 2.2.3); here it asks instead of blocking.
 import { fileURLToPath } from 'node:url';
-import { lerEntrada, responder, rodar } from './comum.mjs';
+import { readInput, respond, run } from './common.mjs';
 
-const SEPARADORES = new Set(['&&', '||', ';', '|', '&', '\n']);
-const PROFUNDIDADE_MAXIMA = 2;
-// Opções do `git commit` que levam valor: o que vem colado depois delas num feixe (`-am`) é o valor, não mais opções.
-const COMMIT_COM_VALOR = new Set(['m', 'F', 'C', 'c', 'S', 'u', 't']);
-// Opções globais do git que levam o valor no token seguinte.
-const GLOBAIS_COM_VALOR = new Set(['-C', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env']);
+const MAX_DEPTH = 2;
+// `git commit` options that take a value: what comes glued after them in a bundle (`-am`) is the value, not more options.
+const COMMIT_WITH_VALUE = new Set(['m', 'F', 'C', 'c', 'S', 'u', 't']);
+// git's global options that take the value in the next token.
+const GLOBALS_WITH_VALUE = new Set(['-C', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env']);
 
-/** Quebra o comando em segmentos de tokens, respeitando aspas simples e duplas. */
-export function segmentos(comando) {
-  const saida = [];
+/** Splits the command into token segments, honoring single and double quotes. */
+export function segments(command) {
+  const out = [];
   let seg = [];
-  let atual = '';
-  let aberto = false;
-  let aspas = null;
-  const fechaToken = () => { if (aberto) seg.push(atual); atual = ''; aberto = false; };
-  const fechaSegmento = () => { fechaToken(); if (seg.length) saida.push(seg); seg = []; };
-  const s = String(comando ?? '');
+  let current = '';
+  let open = false;
+  let quote = null;
+  const closeToken = () => { if (open) seg.push(current); current = ''; open = false; };
+  const closeSegment = () => { closeToken(); if (seg.length) out.push(seg); seg = []; };
+  const s = String(command ?? '');
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
-    if (aspas) {
-      if (c === aspas) aspas = null;
-      else if (c === '\\' && aspas === '"' && i + 1 < s.length) atual += s[++i];
-      else atual += c;
-    } else if (c === "'" || c === '"') { aspas = c; aberto = true; }
-    else if (c === '\\' && i + 1 < s.length) { atual += s[++i]; aberto = true; }
-    else if (/\s/.test(c) && c !== '\n') fechaToken();
+    if (quote) {
+      if (c === quote) quote = null;
+      else if (c === '\\' && quote === '"' && i + 1 < s.length) current += s[++i];
+      else current += c;
+    } else if (c === "'" || c === '"') { quote = c; open = true; }
+    else if (c === '\\' && i + 1 < s.length) { current += s[++i]; open = true; }
+    else if (/\s/.test(c) && c !== '\n') closeToken();
     else if (c === '\n' || c === ';' || c === '|' || c === '&') {
-      fechaSegmento();
-    } else { atual += c; aberto = true; }
+      closeSegment();
+    } else { current += c; open = true; }
   }
-  fechaSegmento();
-  return saida;
+  closeSegment();
+  return out;
 }
 
-const feixeComN = (token) => {
+const bundleWithN = (token) => {
   if (!/^-[A-Za-z]+$/.test(token)) return false;
-  for (const letra of token.slice(1)) {
-    if (letra === 'n') return true;
-    if (COMMIT_COM_VALOR.has(letra)) return false;
+  for (const letter of token.slice(1)) {
+    if (letter === 'n') return true;
+    if (COMMIT_WITH_VALUE.has(letter)) return false;
   }
   return false;
 };
 
-function checarGit(tokens, indiceDoGit) {
+function checkGit(tokens, gitIndex) {
   let hooksPath = false;
-  let i = indiceDoGit + 1;
+  let i = gitIndex + 1;
   for (; i < tokens.length; i++) {
     const t = tokens[i];
     if (t === '-c') { if (/^core\.hookspath=/i.test(tokens[i + 1] ?? '')) hooksPath = true; i++; continue; }
     if (/^--config-env=core\.hookspath=/i.test(t)) { hooksPath = true; continue; }
-    if (GLOBAIS_COM_VALOR.has(t)) { i++; continue; }
+    if (GLOBALS_WITH_VALUE.has(t)) { i++; continue; }
     if (t.startsWith('-')) continue;
     break;
   }
   const sub = tokens[i];
   if (sub !== 'commit' && sub !== 'push') return null;
-  if (hooksPath) return '`-c core.hooksPath=` desliga os hooks do git';
+  if (hooksPath) return '`-c core.hooksPath=` turns off the git hooks';
   for (const t of tokens.slice(i + 1)) {
-    if (t === '--no-verify') return `\`git ${sub} --no-verify\` pula os hooks do git`;
-    if (sub === 'commit' && feixeComN(t)) return '`git commit -n` pula os hooks do git (é o mesmo que --no-verify)';
+    if (t === '--no-verify') return `\`git ${sub} --no-verify\` skips the git hooks`;
+    if (sub === 'commit' && bundleWithN(t)) return '`git commit -n` skips the git hooks (same as --no-verify)';
   }
   return null;
 }
 
-export function achar(comando, fundo = 0) {
-  for (const tokens of segmentos(comando)) {
+export function find(command, depth = 0) {
+  for (const tokens of segments(command)) {
     for (let i = 0; i < tokens.length; i++) {
       if (tokens[i].split('/').pop() === 'git') {
-        const achado = checarGit(tokens, i);
-        if (achado) return achado;
+        const found = checkGit(tokens, i);
+        if (found) return found;
       }
     }
-    if (fundo < PROFUNDIDADE_MAXIMA) {
+    if (depth < MAX_DEPTH) {
       for (const t of tokens) {
         if (/\bgit\b/.test(t) && /\s/.test(t)) {
-          const achado = achar(t, fundo + 1);
-          if (achado) return achado;
+          const found = find(t, depth + 1);
+          if (found) return found;
         }
       }
     }
@@ -89,15 +88,15 @@ export function achar(comando, fundo = 0) {
   return null;
 }
 
-export function decidir(entrada) {
-  if (entrada.tool_name !== 'Bash') return null;
-  const achado = achar(entrada.tool_input?.command);
-  return achado ? `${achado}. Os hooks existem para pegar o erro antes do CI: conserte o que falhou. Aprove só se pular for o pedido.` : null;
+export function decide(input) {
+  if (input.tool_name !== 'Bash') return null;
+  const found = find(input.tool_input?.command);
+  return found ? `${found}. The hooks exist to catch the error before CI: fix what failed. Approve only if skipping is the request.` : null;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  rodar('sem-no-verify', () => {
-    const motivo = decidir(lerEntrada());
-    if (motivo) responder('ask', motivo);
+  run('no-no-verify', () => {
+    const reason = decide(readInput());
+    if (reason) respond('ask', reason);
   });
 }

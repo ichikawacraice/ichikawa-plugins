@@ -1,88 +1,88 @@
-// O mural do início da sessão: o que está em andamento no projeto em outras sessões, com a área de cada item.
+// The session start board: what is in progress in the project in other sessions, with each item's area.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import * as estado from '../lib/estado.mjs';
-import { contexto, muralDoProjeto, LIMITE_DO_MURAL } from '../hooks/inicio.mjs';
+import * as state from '../lib/state.mjs';
+import { context, projectBoard, BOARD_LIMIT } from '../hooks/session-start.mjs';
 
-let pasta;
-let projeto;
+let folder;
+let project;
 beforeEach(() => {
   process.env.ICHIKAWA_HOME = mkdtempSync(join(tmpdir(), 'ichikawa-'));
   delete process.env.CLAUDE_CODE_HOST_SESSION_ID;
-  pasta = join(mkdtempSync(join(tmpdir(), 'raiz-')), 'kit');
-  mkdirSync(pasta);
-  projeto = estado.nomeDoProjeto(pasta);
+  folder = join(mkdtempSync(join(tmpdir(), 'root-')), 'kit');
+  mkdirSync(folder);
+  project = state.projectName(folder);
 });
 
-const area = (arquivos) => ({ arquivos, em: '2026-12-03T10:00:00.000Z' });
+const area = (files) => ({ files, at: '2026-12-03T10:00:00.000Z' });
 
-test('mural lista os itens de outras sessões com a área', () => {
-  estado.criar('itens', projeto, { titulo: 'Com área', etapa: 'execucao', sessao: 'local_a', pr: 12, area: area(['a.ts', 'src/b/']) });
-  estado.criar('itens', projeto, { titulo: 'Sem área', etapa: 'planejamento', sessao: 'local_b' });
-  estado.criar('itens', projeto, { titulo: 'Entregue', etapa: 'execucao', sessao: 'local_c', entrega: { desfecho: 'entregue' } });
-  estado.criar('itens', projeto, { titulo: 'Final', etapa: 'feito', sessao: 'local_d' });
-  const s = estado.sigla(projeto);
-  const mural = muralDoProjeto(projeto, 'local_atual');
-  const linhas = mural.split('\n');
-  assert.equal(linhas[0], 'Em andamento neste projeto (não edite a área de outro item sem combinar):');
-  assert.equal(linhas.length, 3);
-  assert.equal(linhas[1], `${s}-F2 · Sem área — planejamento · área não declarada`);
-  assert.equal(linhas[2], `${s}-F1 · Com área — execucao · PR #12 · área: a.ts, src/b/`);
+test("the board lists other sessions' items with the area", () => {
+  state.create('items', project, { title: 'With area', stage: 'execution', session: 'local_a', pr: 12, area: area(['a.ts', 'src/b/']) });
+  state.create('items', project, { title: 'No area', stage: 'planning', session: 'local_b' });
+  state.create('items', project, { title: 'Delivered', stage: 'execution', session: 'local_c', delivery: { outcome: 'delivered' } });
+  state.create('items', project, { title: 'Final', stage: 'done', session: 'local_d' });
+  const s = state.prefix(project);
+  const board = projectBoard(project, 'local_current');
+  const lines = board.split('\n');
+  assert.equal(lines[0], "In progress in this project (don't edit another item's area without agreeing first):");
+  assert.equal(lines.length, 3);
+  assert.equal(lines[1], `${s}-F2 · No area — planning · area not declared`);
+  assert.equal(lines[2], `${s}-F1 · With area — execution · PR #12 · area: a.ts, src/b/`);
 });
 
-test('a área corta em 5 entradas e mostra (+N)', () => {
-  estado.criar('itens', projeto, { titulo: 'Grande', etapa: 'execucao', sessao: 'local_a', area: area(['1', '2', '3', '4', '5', '6', '7']) });
-  assert.match(muralDoProjeto(projeto, 'local_x'), /área: 1, 2, 3, 4, 5 \(\+2\)$/);
+test('the area cuts at 5 entries and shows (+N)', () => {
+  state.create('items', project, { title: 'Big', stage: 'execution', session: 'local_a', area: area(['1', '2', '3', '4', '5', '6', '7']) });
+  assert.match(projectBoard(project, 'local_x'), /area: 1, 2, 3, 4, 5 \(\+2\)$/);
 });
 
-test('o item da própria sessão fica de fora', () => {
-  estado.criar('itens', projeto, { titulo: 'Meu', etapa: 'execucao', sessao: 'local_eu' });
-  estado.criar('itens', projeto, { titulo: 'Do outro', etapa: 'execucao', sessao: 'local_outro' });
-  const mural = muralDoProjeto(projeto, 'local_eu');
-  assert.match(mural, /Do outro/);
-  assert.doesNotMatch(mural, /Meu/);
+test("the session's own item stays out", () => {
+  state.create('items', project, { title: 'Mine', stage: 'execution', session: 'local_me' });
+  state.create('items', project, { title: "The other's", stage: 'execution', session: 'local_other' });
+  const board = projectBoard(project, 'local_me');
+  assert.match(board, /The other's/);
+  assert.doesNotMatch(board, /Mine/);
 });
 
-test('item sem dona (na fila) fica de fora do mural', () => {
-  estado.criar('itens', projeto, { titulo: 'Na fila', etapa: 'planejamento' });
-  assert.equal(muralDoProjeto(projeto, 'local_atual'), null);
-  assert.equal(muralDoProjeto(projeto, undefined), null);
+test('an item without an owner (in the queue) stays off the board', () => {
+  state.create('items', project, { title: 'In the queue', stage: 'planning' });
+  assert.equal(projectBoard(project, 'local_current'), null);
+  assert.equal(projectBoard(project, undefined), null);
 });
 
-test('corta em LIMITE_DO_MURAL e diz quantos faltam', () => {
-  const longa = Array.from({ length: 5 }, (_, i) => `src/pasta-bem-comprida/outra-pasta/arquivo-${i}.ts`);
-  for (let i = 0; i < 30; i += 1) estado.criar('itens', projeto, { titulo: `Item ${i}`, etapa: 'execucao', sessao: `local_${i}`, area: area(longa) });
-  const mural = muralDoProjeto(projeto, 'local_atual');
-  assert.ok(mural.length <= LIMITE_DO_MURAL, `${mural.length} > ${LIMITE_DO_MURAL}`);
-  assert.match(mural, /… e mais \d+ itens \(perguntas item listar\)$/);
+test('cuts at BOARD_LIMIT and says how many are missing', () => {
+  const long = Array.from({ length: 5 }, (_, i) => `src/a-rather-long-folder/another-folder/file-${i}.ts`);
+  for (let i = 0; i < 30; i += 1) state.create('items', project, { title: `Item ${i}`, stage: 'execution', session: `local_${i}`, area: area(long) });
+  const board = projectBoard(project, 'local_current');
+  assert.ok(board.length <= BOARD_LIMIT, `${board.length} > ${BOARD_LIMIT}`);
+  assert.match(board, /… and \d+ more items \(questions item list\)$/);
 });
 
-test('sem item de outra sessão, null', () => {
-  assert.equal(muralDoProjeto(projeto, 'local_eu'), null);
-  estado.criar('itens', projeto, { titulo: 'Meu', etapa: 'execucao', sessao: 'local_eu' });
-  assert.equal(muralDoProjeto(projeto, 'local_eu'), null);
+test('without an item from another session, null', () => {
+  assert.equal(projectBoard(project, 'local_me'), null);
+  state.create('items', project, { title: 'Mine', stage: 'execution', session: 'local_me' });
+  assert.equal(projectBoard(project, 'local_me'), null);
 });
 
-test('contexto: o mural entra para qualquer papel; sessão sem item recebe a linha do comando', () => {
-  estado.criar('itens', projeto, { titulo: 'Do outro', etapa: 'execucao', sessao: 'local_outro' });
+test('context: the board goes in for any role; a session without an item gets the command line', () => {
+  state.create('items', project, { title: "The other's", stage: 'execution', session: 'local_other' });
   process.env.CLAUDE_CODE_HOST_SESSION_ID = 'local_11111111-1111-1111-1111-111111111111';
-  const texto = contexto({ cwd: pasta, session_id: 's1' });
-  assert.match(texto, /Em andamento neste projeto/);
-  assert.match(texto, /Esta sessão não tem item: antes de editar código, `perguntas item nova "<título>" --sessao local_11111111-1111-1111-1111-111111111111`/);
-  assert.match(texto, /`perguntas item area <F> --do-plano <plano>`/);
+  const text = context({ cwd: folder, session_id: 's1' });
+  assert.match(text, /In progress in this project/);
+  assert.match(text, /This session has no item: before editing code, `questions item new "<title>" --session local_11111111-1111-1111-1111-111111111111`/);
+  assert.match(text, /`questions item area <F> --from-plan <plan>`/);
 });
 
-test('contexto: sessão com item vivo não recebe a linha; fora do app mostra todos e não acrescenta a linha', () => {
-  estado.criar('itens', projeto, { titulo: 'Do outro', etapa: 'execucao', sessao: 'local_outro' });
-  estado.criar('itens', projeto, { titulo: 'Meu', etapa: 'execucao', sessao: 'local_11111111-1111-1111-1111-111111111111' });
+test("context: a session with a live item doesn't get the line; outside the app it shows all and doesn't add the line", () => {
+  state.create('items', project, { title: "The other's", stage: 'execution', session: 'local_other' });
+  state.create('items', project, { title: 'Mine', stage: 'execution', session: 'local_11111111-1111-1111-1111-111111111111' });
   process.env.CLAUDE_CODE_HOST_SESSION_ID = 'local_11111111-1111-1111-1111-111111111111';
-  assert.doesNotMatch(contexto({ cwd: pasta, session_id: 's1' }), /Esta sessão não tem item/);
+  assert.doesNotMatch(context({ cwd: folder, session_id: 's1' }), /This session has no item/);
   delete process.env.CLAUDE_CODE_HOST_SESSION_ID;
-  const fora = contexto({ cwd: pasta, session_id: 's1' });
-  assert.match(fora, /Do outro/);
-  assert.match(fora, /Meu/);
-  assert.doesNotMatch(fora, /Esta sessão não tem item/);
+  const outside = context({ cwd: folder, session_id: 's1' });
+  assert.match(outside, /The other's/);
+  assert.match(outside, /Mine/);
+  assert.doesNotMatch(outside, /This session has no item/);
 });

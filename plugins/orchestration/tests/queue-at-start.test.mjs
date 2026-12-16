@@ -1,72 +1,72 @@
-// O início da sessão da orquestradora lista a fila do projeto (itens sem dona) e as donas paradas, com o comando para agir.
+// The orchestrator's session start lists the project queue (items without an owner) and the stopped owners, with the command to act.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { main } from '../lib/cli.mjs';
-import * as estado from '../lib/estado.mjs';
-import { contexto } from '../hooks/inicio.mjs';
+import * as state from '../lib/state.mjs';
+import { context } from '../hooks/session-start.mjs';
 
-let pasta;
-let projeto;
+let folder;
+let project;
 beforeEach(() => {
   process.env.ICHIKAWA_HOME = mkdtempSync(join(tmpdir(), 'ichikawa-'));
   process.env.CLAUDE_CONFIG_DIR = mkdtempSync(join(tmpdir(), 'claude-'));
   delete process.env.CLAUDE_CODE_HOST_SESSION_ID;
-  pasta = join(mkdtempSync(join(tmpdir(), 'raiz-')), 'kit');
-  mkdirSync(pasta);
-  projeto = estado.nomeDoProjeto(pasta);
+  folder = join(mkdtempSync(join(tmpdir(), 'root-')), 'kit');
+  mkdirSync(folder);
+  project = state.projectName(folder);
 });
 
-const gravarApp = (sessoes, lidoHaMs = 30_000) => writeFileSync(join(process.env.ICHIKAWA_HOME, 'sessoes-do-app.json'),
-  JSON.stringify({ lidoEm: new Date(Date.now() - lidoHaMs).toISOString(), sessoes }));
+const writeApp = (sessions, readAgoMs = 30_000) => writeFileSync(join(process.env.ICHIKAWA_HOME, 'app-sessions.json'),
+  JSON.stringify({ readAt: new Date(Date.now() - readAgoMs).toISOString(), sessions }));
 
-const orquestradora = async (id) => { await main(['papel', 'orquestradora', '--sessao-id', id], () => {}); return id; };
+const orchestrator = async (id) => { await main(['role', 'orchestrator', '--session-id', id], () => {}); return id; };
 
-/** Só as linhas da fila e das donas paradas (o mural do início também cita os itens vivos). */
-const listas = (texto) => (texto.match(/^(Fila do projeto|Donas paradas).*$/gm) ?? []).join('\n');
+/** Only the queue and stopped-owner lines (the start board also cites the live items). */
+const lists = (text) => (text.match(/^(Project queue|Stopped owners).*$/gm) ?? []).join('\n');
 
-test('orquestradora vê a fila e as donas paradas com o comando para agir; trabalhando e outro projeto ficam de fora', async () => {
-  estado.criar('itens', projeto, { titulo: 'Sem dona ainda', etapa: 'planejamento' });
-  estado.criar('itens', projeto, { titulo: 'Dona arquivada', etapa: 'execucao', sessao: 'local_arq' });
-  estado.criar('itens', projeto, { titulo: 'Dona sumiu', etapa: 'execucao', sessao: 'local_sumiu' });
-  estado.criar('itens', projeto, { titulo: 'Dona viva', etapa: 'execucao', sessao: 'local_viva' });
-  estado.criar('itens', projeto, { titulo: 'PR mergeado', etapa: 'pr', sessao: 'local_merge' });
-  estado.criar('itens', 'outro', { titulo: 'Fila de outro projeto', etapa: 'planejamento' });
-  gravarApp([
-    { sessionId: 'local_arq', title: 'x', cwd: pasta, isArchived: true },
-    { sessionId: 'local_viva', title: 'y', cwd: pasta, isRunning: true },
-    { sessionId: 'local_merge', title: 'z', cwd: pasta, isArchived: true, prNumber: 9, prState: 'MERGED' },
+test('the orchestrator sees the queue and the stopped owners with the command to act; working and another project stay out', async () => {
+  state.create('items', project, { title: 'No owner yet', stage: 'planning' });
+  state.create('items', project, { title: 'Owner archived', stage: 'execution', session: 'local_arq' });
+  state.create('items', project, { title: 'Owner gone', stage: 'execution', session: 'local_gone' });
+  state.create('items', project, { title: 'Owner alive', stage: 'execution', session: 'local_alive' });
+  state.create('items', project, { title: 'PR merged', stage: 'pr', session: 'local_merge' });
+  state.create('items', 'other', { title: "Another project's queue", stage: 'planning' });
+  writeApp([
+    { sessionId: 'local_arq', title: 'x', cwd: folder, isArchived: true },
+    { sessionId: 'local_alive', title: 'y', cwd: folder, isRunning: true },
+    { sessionId: 'local_merge', title: 'z', cwd: folder, isArchived: true, prNumber: 9, prState: 'MERGED' },
   ]);
-  const texto = contexto({ session_id: await orquestradora('sessao-fila-1'), cwd: pasta });
-  const sig = estado.sigla(projeto);
-  assert.match(texto, new RegExp(`${sig}-F1 · Sem dona ainda`));
-  assert.match(texto, new RegExp(`${sig}-F2 · Dona arquivada — A dona foi arquivada sem gravar a entrega`));
-  assert.match(texto, new RegExp(`${sig}-F3 · Dona sumiu — A sessão dona não está aberta no app`));
-  assert.match(texto, new RegExp(`${sig}-F5 · PR mergeado — .*PR #9 mergeado`));
-  assert.doesNotMatch(texto.match(/^Donas paradas:.*$/m)[0], /\.\./, "sem ponto duplicado depois do motivo");
-  // O mural (todo papel) lista os itens vivos; aqui o que importa é a fila e as paradas.
-  assert.doesNotMatch(listas(texto), /Dona viva/);
-  assert.doesNotMatch(texto, /Fila de outro projeto/);
-  assert.match(texto, /perguntas item entregar/);
-  assert.match(texto, /descartado/);
+  const text = context({ session_id: await orchestrator('session-queue-1'), cwd: folder });
+  const pre = state.prefix(project);
+  assert.match(text, new RegExp(`${pre}-F1 · No owner yet`));
+  assert.match(text, new RegExp(`${pre}-F2 · Owner archived — The owner was archived without recording the delivery`));
+  assert.match(text, new RegExp(`${pre}-F3 · Owner gone — The owner session is not open in the app`));
+  assert.match(text, new RegExp(`${pre}-F5 · PR merged — .*PR #9 merged`));
+  assert.doesNotMatch(text.match(/^Stopped owners:.*$/m)[0], /\.\./, 'no double period after the reason');
+  // The board (any role) lists the live items; what matters here is the queue and the stopped ones.
+  assert.doesNotMatch(lists(text), /Owner alive/);
+  assert.doesNotMatch(text, /Another project's queue/);
+  assert.match(text, /questions item deliver/);
+  assert.match(text, /dismissed/);
 });
 
-test('leitura velha do app: só a fila, e avisa que as paradas não foram conferidas', async () => {
-  estado.criar('itens', projeto, { titulo: 'Sem dona ainda', etapa: 'planejamento' });
-  estado.criar('itens', projeto, { titulo: 'Dona sumiu', etapa: 'execucao', sessao: 'local_sumiu' });
-  gravarApp([], 60 * 60_000);
-  const texto = contexto({ session_id: await orquestradora('sessao-fila-2'), cwd: pasta });
-  assert.match(texto, /Sem dona ainda/);
-  assert.doesNotMatch(listas(texto), /Dona sumiu/);
-  assert.match(texto, /sem o status do app/);
+test("a stale app read: only the queue, and it warns the stopped ones weren't checked", async () => {
+  state.create('items', project, { title: 'No owner yet', stage: 'planning' });
+  state.create('items', project, { title: 'Owner gone', stage: 'execution', session: 'local_gone' });
+  writeApp([], 60 * 60_000);
+  const text = context({ session_id: await orchestrator('session-queue-2'), cwd: folder });
+  assert.match(text, /No owner yet/);
+  assert.doesNotMatch(lists(text), /Owner gone/);
+  assert.match(text, /no recent app status/);
 });
 
-test('sem fila nem parada, nada; sessão sem papel não recebe a lista', async () => {
-  estado.criar('itens', projeto, { titulo: 'Sem dona ainda', etapa: 'planejamento' });
-  assert.doesNotMatch(contexto({ session_id: 'sessao-fila-3', cwd: pasta }), /Sem dona ainda/);
-  estado.criar('itens', projeto, { titulo: 'Fechado', etapa: 'descartado' });
-  const outra = mkdtempSync(join(tmpdir(), 'vazio-'));
-  assert.doesNotMatch(contexto({ session_id: await orquestradora('sessao-fila-4'), cwd: outra }), /Fila do projeto/);
+test("without a queue or a stopped owner, nothing; a session without a role doesn't get the list", async () => {
+  state.create('items', project, { title: 'No owner yet', stage: 'planning' });
+  assert.doesNotMatch(context({ session_id: 'session-queue-3', cwd: folder }), /No owner yet/);
+  state.create('items', project, { title: 'Closed', stage: 'dismissed' });
+  const other = mkdtempSync(join(tmpdir(), 'empty-'));
+  assert.doesNotMatch(context({ session_id: await orchestrator('session-queue-4'), cwd: other }), /Project queue/);
 });

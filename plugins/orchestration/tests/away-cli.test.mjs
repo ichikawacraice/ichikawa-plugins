@@ -3,63 +3,63 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import * as estado from '../lib/estado.mjs';
+import * as state from '../lib/state.mjs';
 import { main } from '../lib/cli.mjs';
 
-let saida;
-const rodar = (...args) => { saida = []; return main([...args, '--projeto', 'p'], (s) => saida.push(s)); };
-const texto = () => saida.join('\n');
+let output;
+const run = (...args) => { output = []; return main([...args, '--project', 'p'], (s) => output.push(s)); };
+const text = () => output.join('\n');
 
 beforeEach(() => {
-  process.env.ICHIKAWA_HOME = mkdtempSync(join(tmpdir(), 'ichikawa-ausente-'));
+  process.env.ICHIKAWA_HOME = mkdtempSync(join(tmpdir(), 'ichikawa-away-'));
 });
 
-test('ausente on liga e o estado diz desde quando, em SP', async () => {
-  await rodar('ausente', 'on');
-  assert.match(texto(), /^ligado desde \d\d:\d\d \(SP\)/);
-  await rodar('ausente');
-  assert.match(texto(), /^ligado desde \d\d:\d\d \(SP\)/);
+test('away on turns it on and the status says since when, in SP', async () => {
+  await run('away', 'on');
+  assert.match(text(), /^on since \d\d:\d\d \(SP\)/);
+  await run('away');
+  assert.match(text(), /^on since \d\d:\d\d \(SP\)/);
 });
 
-test('ausente off sem modo ligado: já estava desligado', async () => {
-  await rodar('ausente', 'off');
-  assert.equal(texto(), 'já estava desligado');
+test('away off with the mode off: was already off', async () => {
+  await run('away', 'off');
+  assert.equal(text(), 'was already off');
 });
 
-test('ausente off guarda o período; resumo --md abre com o título', async () => {
-  await rodar('ausente', 'on');
-  await rodar('ausente', 'off');
-  assert.match(texto(), /^desligado/);
-  await rodar('ausente', 'resumo', '--md');
-  assert.ok(texto().startsWith('## Enquanto você esteve fora'), texto());
+test('away off keeps the period; summary --md opens with the title', async () => {
+  await run('away', 'on');
+  await run('away', 'off');
+  assert.match(text(), /^off/);
+  await run('away', 'summary', '--md');
+  assert.ok(text().startsWith('## While you were away'), text());
 });
 
-test('ausente entregue tira o resumo pendente', async () => {
-  await rodar('ausente', 'on');
-  await rodar('ausente', 'off');
-  await rodar('ausente');
-  assert.match(texto(), /resumo pendente de \d\d:\d\d \(SP\) → \d\d:\d\d \(SP\)/);
-  await rodar('ausente', 'entregue');
-  assert.match(texto(), /^resumo entregue: /);
-  await rodar('ausente');
-  assert.doesNotMatch(texto(), /resumo pendente/);
-  await rodar('ausente', 'entregue');
-  assert.equal(texto(), 'nada pendente');
+test('away delivered clears the pending summary', async () => {
+  await run('away', 'on');
+  await run('away', 'off');
+  await run('away');
+  assert.match(text(), /summary pending for \d\d:\d\d \(SP\) → \d\d:\d\d \(SP\)/);
+  await run('away', 'delivered');
+  assert.match(text(), /^summary delivered: /);
+  await run('away');
+  assert.doesNotMatch(text(), /summary pending/);
+  await run('away', 'delivered');
+  assert.equal(text(), 'nothing pending');
 });
 
-test('ausente resumo sem período lança', async () => {
-  await assert.rejects(rodar('ausente', 'resumo'), /sem período/);
+test('away summary without a period throws', async () => {
+  await assert.rejects(run('away', 'summary'), /no period/);
 });
 
-test('ausente livres lista a dona livre', async () => {
-  estado.criar('itens', 'p', { titulo: 'x', etapa: 'feito', sessao: 'local_abc', historico: [] });
-  writeFileSync(join(process.env.ICHIKAWA_HOME, 'sessoes-do-app.json'), JSON.stringify({ lidoEm: new Date().toISOString(), sessoes: [{ sessionId: 'local_abc' }] }));
-  await rodar('ausente', 'livres');
-  assert.match(texto(), /^local_abc · .*F\d+/);
-  await rodar('ausente', 'livres', '--json');
-  assert.equal(JSON.parse(texto())[0].sessao, 'local_abc');
+test('away free lists the free owner', async () => {
+  state.create('items', 'p', { title: 'x', stage: 'done', session: 'local_abc', history: [] });
+  writeFileSync(join(process.env.ICHIKAWA_HOME, 'app-sessions.json'), JSON.stringify({ readAt: new Date().toISOString(), sessions: [{ sessionId: 'local_abc' }] }));
+  await run('away', 'free');
+  assert.match(text(), /^local_abc · .*F\d+/);
+  await run('away', 'free', '--json');
+  assert.equal(JSON.parse(text())[0].session, 'local_abc');
 });
 
-test('ação desconhecida: ajuda e 1', async () => {
-  assert.equal(await rodar('ausente', 'xyz'), 1);
+test('unknown action: help and 1', async () => {
+  assert.equal(await run('away', 'xyz'), 1);
 });

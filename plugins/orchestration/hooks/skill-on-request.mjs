@@ -1,40 +1,45 @@
 #!/usr/bin/env node
-// UserPromptSubmit: o pedido tem cara de bug ou de coisa nova/vaga → lembra a skill certa (ferramenta Skill).
-// Só lembra, nunca segura o turno. Regex largas de propósito: o custo de um lembrete a mais é uma linha.
+// UserPromptSubmit: the request looks like a bug or something new/vague → reminds the right skill (Skill tool).
+// Only reminds, never holds the turn. Deliberately broad regexes: the cost of one extra reminder is one line.
 import { fileURLToPath } from 'node:url';
-import { lerEntrada, rodar } from './comum.mjs';
+import { readInput, run } from './common.mjs';
 
-// `\b` do JS não trata letra acentuada: o limite é "não-letra" (ou borda), com a flag `u`.
-const palavras = (alternativas) => new RegExp(`(^|[^\\p{L}])(${alternativas})(?![\\p{L}])`, 'iu');
+// JS `\b` doesn't handle accented letters: the boundary is "non-letter" (or edge), with the `u` flag.
+const words = (alternatives) => new RegExp(`(^|[^\\p{L}])(${alternatives})(?![\\p{L}])`, 'iu');
 
-const BUG = palavras([
+// The operator writes in Portuguese or English: each list carries both.
+const BUG = words([
   'bug', 'bugs', 'erro', 'erros', 'quebr\\p{L}*', 'crash\\p{L}*', 'falh\\p{L}*', 'exception',
   'n[ãa]o\\s+(?:est[áa]\\s+)?(?:funciona\\p{L}*|abre|salva|carrega|roda|compila|passa)',
   'parou\\s+de', 'travou', 'regress[ãa]o', 'deu\\s+ruim',
+  'errors?', 'broken', 'breaks?', 'fail\\p{L}*', 'regression',
+  '(?:doesn\'t|does\\s+not|don\'t|won\'t|isn\'t|is\\s+not)\\s+(?:work\\p{L}*|open|save|load|run|compile|pass)', 'not\\s+working', 'stopped\\s+working',
 ].join('|'));
 
-const NOVO = palavras([
+const NEW = words([
   '(?:criar|crie|cria|construir|montar|adicionar|implementar)\\s+(?:um|uma|o|a|uns|umas)?\\s*(?:nov[oa]s?\\s+)?\\p{L}+',
   'nov[oa]s?', 'e\\s+se', 'pensa\\s+comigo', 'pensar\\s+comigo', 'ideia', 'ideias', 'brainstorm\\p{L}*',
   'quero', 'queria', 'vamos\\s+(?:fazer|criar|pensar)', 'como\\s+(?:seria|poderia)',
+  '(?:create|build|add|implement)\\s+(?:a|an|the|some)?\\s*(?:new\\s+)?\\p{L}+',
+  'new', 'what\\s+if', 'think\\s+(?:it\\s+through\\s+)?with\\s+me', 'ideas?', 'I\\s+want', 'I\'d\\s+like', 'let\'s\\s+(?:make|create|think)', 'how\\s+(?:would|could)',
 ].join('|'));
 
-// Resposta do Inari repassada pela barra: é resposta a pergunta já desenhada, não pedido novo.
-const AUTOMATICA = /<cross-session-message|<side-sessions-event|<task-notification|resposta do operador pel[ao] (?:página|Inari)/;
+// An Inari answer relayed by the bar: it answers a question already designed, it isn't a new request.
+const AUTOMATIC = /<cross-session-message|<side-sessions-event|<task-notification|resposta do operador pel[ao] (?:página|Inari)|operator's answer via Inari/;
 
-/** O lembrete para o pedido, ou null (mensagem automática, comando com `/`, ou nada com cara de bug/novo). */
-export function lembrete(prompt) {
-  const texto = String(prompt ?? '').trim();
-  if (!texto || texto.startsWith('/') || AUTOMATICA.test(texto)) return null;
-  const linhas = [];
-  if (BUG.test(texto)) linhas.push('Pedido com cara de bug: chame `orquestracao:depurar` pela ferramenta Skill antes de mexer no código.');
-  if (NOVO.test(texto)) linhas.push('Pedido de coisa nova ou vaga: chame `orquestracao:brainstorming` pela ferramenta Skill antes do plano (pule só se o pedido já decide tudo e diga isso).');
-  return linhas.length ? linhas.join('\n') : null;
+/** The reminder for the request, or null (automatic message, `/` command, or nothing that looks like a bug/new). */
+export function reminder(prompt) {
+  const text = String(prompt ?? '').trim();
+  if (!text || text.startsWith('/') || AUTOMATIC.test(text)) return null;
+  const lines = [];
+  if (BUG.test(text)) lines.push('The request looks like a bug: call `orchestration:debug` with the Skill tool before touching the code.');
+  if (NEW.test(text)) lines.push('A request for something new or vague: call `orchestration:brainstorming` with the Skill tool before the plan (skip only if the request already decides everything, and say so).');
+  return lines.length ? lines.join('\n') : null;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  rodar('skill-no-pedido', () => {
-    const contexto = lembrete(lerEntrada().prompt);
-    if (contexto) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: contexto } }));
+  run('skill-on-request', () => {
+    const context = reminder(readInput().prompt);
+    if (context) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } }));
   });
 }

@@ -1,49 +1,49 @@
 #!/usr/bin/env node
-// PreToolUse (Write|Edit|MultiEdit e Bash): perguntar antes de gravar segredo de verdade em arquivo e antes de `git add .env`.
-// Só padrão de alta confiança (chave AWS, token do GitHub, chave privada, JWT...): fica de fora `senha = ...`, `Bearer ...` e
-// URL com credencial, que em fixture e doc geram ruído. `.env.example` é o lugar certo de exemplo e passa.
-// A pergunta nomeia o padrão, nunca o valor. Ideia do ECC (governance-capture, MIT, affaan-m/ECC 2.2.3), que só registrava o
-// achado; aqui pergunta. As expressões vêm de varredura-entre-sessoes.mjs.
+// PreToolUse (Write|Edit|MultiEdit and Bash): asks before writing a real secret to a file and before `git add .env`.
+// Only high-confidence patterns (AWS key, GitHub token, private key, JWT...): `password = ...`, `Bearer ...` and URLs
+// with credentials stay out, since they make noise in fixtures and docs. `.env.example` is the right place for an example and passes.
+// The question names the pattern, never the value. Idea from ECC (governance-capture, MIT, affaan-m/ECC 2.2.3), which only
+// logged the finding; here it asks. The expressions come from cross-session-scan.mjs.
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { caminhoDe, lerEntrada, responder, rodar, textoGravado } from './comum.mjs';
-import { SEGREDOS, segredosEm, nomesDe } from './varredura-entre-sessoes.mjs';
-import { segmentos } from './sem-no-verify.mjs';
+import { pathOf, readInput, respond, run, writtenText } from './common.mjs';
+import { SECRETS, secretsIn, namesOf } from './cross-session-scan.mjs';
+import { segments } from './no-no-verify.mjs';
 
-const FRACOS = new Set(['chave-valor', 'bearer-token', 'url-com-credencial']);
-const FORTES = new Set(SEGREDOS.map(([nome]) => nome).filter((nome) => !FRACOS.has(nome)));
-const ENV_REAL = /^\.env(?:\.[\w.-]+)?$/;
-const ENV_DE_EXEMPLO = /\.(?:example|sample|template|dist)$/i;
+const WEAK = new Set(['key-value', 'bearer-token', 'url-with-credential']);
+const STRONG = new Set(SECRETS.map(([name]) => name).filter((name) => !WEAK.has(name)));
+const REAL_ENV = /^\.env(?:\.[\w.-]+)?$/;
+const EXAMPLE_ENV = /\.(?:example|sample|template|dist)$/i;
 
-const ehEnvReal = (nome) => ENV_REAL.test(nome) && !ENV_DE_EXEMPLO.test(nome);
+const isRealEnv = (name) => REAL_ENV.test(name) && !EXAMPLE_ENV.test(name);
 
-function gravandoSegredo(entrada) {
-  const p = caminhoDe(entrada);
-  if (!p || (basename(p).startsWith('.env') && ENV_DE_EXEMPLO.test(basename(p)))) return null;
-  const achados = textoGravado(entrada).flatMap((t) => segredosEm(t)).filter(({ padrao }) => FORTES.has(padrao));
-  return achados.length ? `${basename(p)} receberia segredo (${nomesDe(achados)}). Segredo vai em variável de ambiente ou no gerenciador de segredos, não em arquivo do repositório; o exemplo vai em .env.example.` : null;
+function writingSecret(input) {
+  const p = pathOf(input);
+  if (!p || (basename(p).startsWith('.env') && EXAMPLE_ENV.test(basename(p)))) return null;
+  const found = writtenText(input).flatMap((t) => secretsIn(t)).filter(({ pattern }) => STRONG.has(pattern));
+  return found.length ? `${basename(p)} would receive a secret (${namesOf(found)}). A secret goes in an environment variable or the secret manager, not in a repository file; the example goes in .env.example.` : null;
 }
 
-function addDeEnv(comando) {
-  for (const tokens of segmentos(comando)) {
+function envAdd(command) {
+  for (const tokens of segments(command)) {
     const g = tokens.findIndex((t) => t.split('/').pop() === 'git');
     if (g < 0) continue;
     const i = tokens.indexOf('add', g);
     if (i < 0) continue;
-    const env = tokens.slice(i + 1).filter((t) => !t.startsWith('-')).map((t) => basename(t)).find(ehEnvReal);
-    if (env) return `git add de ${env}: arquivo .env guarda segredo e não entra no repositório. Para exemplo, use .env.example.`;
+    const env = tokens.slice(i + 1).filter((t) => !t.startsWith('-')).map((t) => basename(t)).find(isRealEnv);
+    if (env) return `git add of ${env}: a .env file holds secrets and doesn't go in the repository. For an example, use .env.example.`;
   }
   return null;
 }
 
-export function decidir(entrada) {
-  if (entrada.tool_name === 'Bash') return addDeEnv(entrada.tool_input?.command);
-  return gravandoSegredo(entrada);
+export function decide(input) {
+  if (input.tool_name === 'Bash') return envAdd(input.tool_input?.command);
+  return writingSecret(input);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  rodar('segredo-em-arquivo', () => {
-    const motivo = decidir(lerEntrada());
-    if (motivo) responder('ask', motivo);
+  run('secret-in-file', () => {
+    const reason = decide(readInput());
+    if (reason) respond('ask', reason);
   });
 }

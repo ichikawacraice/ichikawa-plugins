@@ -1,49 +1,49 @@
 #!/usr/bin/env node
-// Stop: a dona que gravou a entrega se arquiva. Em 04/12/2026, 4 de ~40 donas ficaram abertas: três chamaram o
-// wrap_up e terminaram o turno sem o archive_session; uma teve o arquivamento recusado (mensagem esperando) e não
-// tentou de novo. Com o modo ausente desligado, o turno que roda `perguntas item entregar` marca a sessão; cada fim
-// de turno da sessão marcada volta a ela uma vez pedindo o archive_session, até três turnos (o arquivamento que dá
-// certo encerra a sessão, e o marcador fica sem uso). Hook com erro deixa passar.
+// Stop: the owner that recorded the delivery archives itself. On 04/12/2026, 4 of ~40 owners stayed open: three called
+// wrap_up and ended the turn without archive_session; one had the archive refused (message waiting) and didn't try
+// again. With away mode off, the turn that runs `questions item deliver` marks the session; each end of turn of the marked
+// session goes back to it once asking for archive_session, up to three turns (an archive that works ends the session,
+// and the marker goes unused). A hook that errors lets things through.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as estado from '../lib/estado.mjs';
-import { lerEntrada, marcadorDe, papelDe, rodar } from './comum.mjs';
-import { turnoAtual } from './pergunta-no-painel.mjs';
+import * as state from '../lib/state.mjs';
+import { readInput, markerOf, roleOf, run } from './common.mjs';
+import { currentTurn } from './question-on-panel.mjs';
 
-const ENTREGAR = /\bperguntas\s+item\s+entregar\b/;
-const MAXIMO_DE_COBRANCAS = 3;
+const DELIVER = /\bquestions\s+item\s+deliver\b/;
+const MAX_REMINDERS = 3;
 
-const lerContagem = (arquivo) => (existsSync(arquivo) ? Number(readFileSync(arquivo, 'utf8')) || 0 : null);
+const readCount = (file) => (existsSync(file) ? Number(readFileSync(file, 'utf8')) || 0 : null);
 
-/** A saída do Stop (`{ decision: 'block', reason }`) quando a dona entregou e segue aberta; null quando não. */
-export function cobrarArquivamento(entrada) {
-  const marcador = marcadorDe(entrada.session_id);
-  if (!marcador || papelDe(entrada.session_id) === 'orquestradora') return null;
-  if (estado.lerAusente()?.ligado) return null;
-  const arquivo = `${marcador}.arquivar`;
-  let cobradas = lerContagem(arquivo);
-  if (cobradas === null) {
-    if (!turnoAtual(entrada.transcript_path).comandos.some((c) => ENTREGAR.test(c))) return null;
-    cobradas = 0;
+/** The Stop output (`{ decision: 'block', reason }`) when the owner delivered and is still open; null when not. */
+export function demandArchive(input) {
+  const marker = markerOf(input.session_id);
+  if (!marker || roleOf(input.session_id) === 'orchestrator') return null;
+  if (state.readAway()?.on) return null;
+  const file = `${marker}.archive`;
+  let reminded = readCount(file);
+  if (reminded === null) {
+    if (!currentTurn(input.transcript_path).commands.some((c) => DELIVER.test(c))) return null;
+    reminded = 0;
   }
-  if (entrada.stop_hook_active || cobradas >= MAXIMO_DE_COBRANCAS) {
-    writeFileSync(arquivo, String(cobradas));
+  if (input.stop_hook_active || reminded >= MAX_REMINDERS) {
+    writeFileSync(file, String(reminded));
     return null;
   }
-  writeFileSync(arquivo, String(cobradas + 1));
+  writeFileSync(file, String(reminded + 1));
   return {
     decision: 'block',
-    reason: 'A entrega está gravada (`perguntas item entregar`) e a sessão segue aberta: com o modo ausente desligado, '
-      + 'a dona se arquiva (skill `orquestracao:dona`, passo 5.6). Se ainda não chamou o `wrap_up`, chame agora; depois '
-      + '`archive_session` com `"self"` (carregue com ToolSearch `select:mcp__ccd_session_mgmt__archive_session`). '
-      + 'Recusado por fundo vivo: encerre o fundo e tente de novo. Recusado por mensagem esperando: termine o turno; '
-      + 'a cobrança volta no fim do próximo. Se o operador pediu para a sessão ficar aberta, diga isso numa linha e termine.',
+    reason: 'The delivery is recorded (`questions item deliver`) and the session is still open: with away mode off, '
+      + 'the owner archives itself (skill `orchestration:owner`, step 5.6). If you haven\'t called `wrap_up` yet, call it now; then '
+      + '`archive_session` with `"self"` (load it with ToolSearch `select:mcp__ccd_session_mgmt__archive_session`). '
+      + 'Refused because of a live background task: end it and try again. Refused because a message is waiting: end the turn; '
+      + 'the reminder comes back at the end of the next one. If the operator asked for the session to stay open, say so in one line and end.',
   };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  rodar('dona-se-arquiva', () => {
-    const saida = cobrarArquivamento(lerEntrada());
-    if (saida) process.stdout.write(JSON.stringify(saida));
+  run('owner-self-archive', () => {
+    const out = demandArchive(readInput());
+    if (out) process.stdout.write(JSON.stringify(out));
   });
 }
