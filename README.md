@@ -402,6 +402,7 @@ done
 
 ## Developing the kit
 
+- Contributing from outside: fork and PR, step by step in [`CONTRIBUTING.md`](CONTRIBUTING.md) (in Portuguese).
 - Branch from `origin/develop`, PR to `develop` by squash.
 - The full gate (there is no CI in this repository):
 
