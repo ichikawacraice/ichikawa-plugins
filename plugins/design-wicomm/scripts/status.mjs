@@ -11,13 +11,14 @@
  *   still have the hash it was installed with? A component edited in the project is drift (it should have gone back to
  *   the registry).
  * - **Score:** the average of the last 10 critiques saved in the reviews folder (line `Nota: N/30` or `N/35`, or
- *   `Score: N/30`), as a % of the ceiling.
+ *   `Score: N/30`), as a % of the target.
  */
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FILES, docPath, hash, baseVersion } from "./project-base.mjs";
 import { projectConfig, projectFile } from "../hooks/config.mjs";
+import { rejectUnknownFlags } from "./lib/cli.mjs";
 
 /** The review scores: the last `Nota: N/M` (or `Score: N/M`) of each file, in name order (the date comes first in the name). */
 export function scores(folder) {
@@ -65,7 +66,7 @@ export function status(root, pluginVersion = baseVersion()) {
     components,
     scores: latest,
     averagePct: average === null ? null : Math.round(average * 1000) / 10,
-    aboveCeiling: average === null ? null : average >= 0.8,
+    aboveTarget: average === null ? null : average >= 0.8,
   };
 }
 
@@ -80,7 +81,7 @@ export function toMarkdown(e) {
     `- **Density:** ${e.density ?? "not declared"}${e.densityByRoute ? ` · by route: ${Object.entries(e.densityByRoute).map(([route, d]) => `\`${route}\` ${["instrumento", "site"].includes(d) ? d : `**${d}** (invalid: instrumento or site)`}`).join(", ")}` : ""}`,
     `- **Base in the project:** ${e.base.map((b) => `${b.file} ${b.situation}`).join(" · ")}`,
     `- **Components noted:** ${e.components.length}${edited.length ? ` — **${edited.length} with drift:** ${edited.map((p) => `${p.name} (${p.situation})`).join(", ")}` : e.components.length ? " — all as installed" : ""}`,
-    `- **Score of the last ${e.scores.length} critiques:** ${e.averagePct === null ? "no critique saved" : `${e.averagePct}% (ceiling 80%) ${e.aboveCeiling ? "— at or above the ceiling" : "— **below the ceiling**"}`}`,
+    `- **Score of the last ${e.scores.length} critiques:** ${e.averagePct === null ? "no critique saved" : `${e.averagePct}% (target 80%) ${e.aboveTarget ? "— at or above the target" : "— **below the target**"}`}`,
   ].join("\n");
 }
 
@@ -94,6 +95,7 @@ const real = (p) => {
 if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   const [root, flag] = process.argv.slice(2);
   try {
+    rejectUnknownFlags(process.argv.slice(2), ["--json"]);
     if (!root || !existsSync(root)) throw new Error("usage: node status.mjs <project root> [--json]");
     const e = status(root);
     process.stdout.write(flag === "--json" ? JSON.stringify(e, null, 2) + "\n" : toMarkdown(e) + "\n");

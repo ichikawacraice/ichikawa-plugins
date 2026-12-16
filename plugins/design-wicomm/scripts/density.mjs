@@ -30,6 +30,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LEGACY_FILE, PROJECT_FILE, projectConfig, readProjectJson } from "../hooks/config.mjs";
+import { rejectUnknownFlags } from "./lib/cli.mjs";
 
 const VALID = ["instrumento", "site"];
 const ANCHOR = /<a\s+id=["'](?:density|densidade)["']\s*>\s*<\/a>/i;
@@ -257,6 +258,7 @@ const real = (p) => {
 if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   try {
     const args = process.argv.slice(2);
+    rejectUnknownFlags(args, ["--json", "--from"]);
     const positional = [];
     let from;
     let asJson = false;

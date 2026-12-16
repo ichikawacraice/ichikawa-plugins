@@ -18,15 +18,15 @@ Loja FastStore, VTEX ou Wake está fora do escopo (Q627): diga isso e pare. O sc
 ## 1. Números de deriva e contraste (scripts)
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/measure-drift.mjs" <raiz> --pasta <front> [--idioma <arquivo do idioma de cor>]
-node "${CLAUDE_PLUGIN_ROOT}/scripts/measure-contrast.mjs" <a folha com os tokens de tema, ex. src/index.css> [--tema design/tema]
+node "${CLAUDE_PLUGIN_ROOT}/scripts/measure-drift.mjs" <raiz> --folder <front> [--idiom <arquivo do idioma de cor>]
+node "${CLAUDE_PLUGIN_ROOT}/scripts/measure-contrast.mjs" <a folha com os tokens de tema, ex. src/index.css> [--theme design/theme]
 ```
 
 O `medir-deriva` dá, em markdown, separando a **pasta ui** (as peças) das **telas** em cada categoria:
 - o **stack** (React, framework, a versão do Tailwind pelo pacote — o sistema é só v4, então v3 vira a primeira fatia do plano —, shadcn e o estilo) e a densidade do `design/design-system.json`, se houver;
 - o que entrou na medida: as telas, o CSS **alcançável por import** (o que ninguém importa sai, numa lista à parte) e os `.ts/.js` que montam classe (o idioma de cor costuma morar num `.ts`);
 - **valor solto por categoria** (cor literal CONV-04, valor arbitrário e arbitrário composto PRIN-06, duração e curva soltas MOV-01, ícone de fora CTRL-09) com os piores arquivos e o valor que mais se repete em cada um (50 usos de uma mesma largura pedem um token, não 50 correções);
-- a **paleta Tailwind usada direto** (`text-zinc-700`, COR-05), por família e por arquivo — fora do idioma de cor; o idioma vem do `design/design-system.json` (`guardas.regras.o-carimbo-tem-forma.idioma`) ou de `--idioma`; sem nenhum, tudo conta e o arquivo que concentra a paleta aparece no topo da lista;
+- a **paleta Tailwind usada direto** (`text-zinc-700`, COR-05), por família e por arquivo — fora do idioma de cor; o idioma vem do `design/design-system.json` (`guardas.regras.o-carimbo-tem-forma.idioma`) ou de `--idiom`; sem nenhum, tudo conta e o arquivo que concentra a paleta aparece no topo da lista;
 - a **cor com alfa que não gera CSS** no Tailwind v3 (cor de tema `var(--x)` sem `<alpha-value>`, opacidade fora da escala): é defeito visível hoje e dimensiona a migração;
 - **ícones** (biblioteca, distintos e o tamanho de cada uso contra 14/16/18, CTRL-09), **tamanhos de fonte**, **raios em px** (resolvidos pelo config e pelo `--radius`, com o raio por lado), **altura de controle** (CTRL-01: 26/30/36/44) separada de ícone e de barra, e o uso de cada **variante de tamanho** das peças;
 - **animação sem escape** por ocorrência (MOV-02: o escape na mesma string, `transition-colors` isento);
@@ -37,7 +37,7 @@ Cole a saída inteira; `--json` serve para comparar duas auditorias. O `medir-co
 
 ## 2. O que o script não mede (o auditor mede lendo)
 
-- **Contraste fora dos tokens:** o script mede os tokens; o que pesa fora deles (carimbo feito à mão com a cor a 15%, texto de paleta sobre branco) se mede com as funções de `${CLAUDE_PLUGIN_ROOT}/scripts/lib/contrast.mjs` (`lerCor`, `sobre`, `razao`). Texto sobre vidro, imagem ou mancha só no navegador: diga que não mediu.
+- **Contraste fora dos tokens:** o script mede os tokens; o que pesa fora deles (carimbo feito à mão com a cor a 15%, texto de paleta sobre branco) se mede com as funções de `${CLAUDE_PLUGIN_ROOT}/scripts/lib/contrast.mjs` (`readColor`, `over`, `ratio`). Texto sobre vidro, imagem ou mancha só no navegador: diga que não mediu.
 - **Casco** (CASCO-01): tem barra lateral? cabeçalho? trilha nas telas de detalhe (CASCO-03)? um menu só (CASCO-02)? onde fica a ação primária?
 - **Anatomia:** cada rota classificada num arquétipo da ANATOMIA (ARQ-01), numa tabela *rota · arquétipo · observação*. Rota que não cabe em nenhum leva "nenhum (mais próximo: <arquétipo>)" e a observação diz o que falta ao mais próximo: o plano precisa de um arquétipo para desenhar a fatia, e o "nenhum" sozinho não dá.
 - **Densidade:** do `design/design-system.json` (`densidade`, e `densidadePorRota` no app misto) ou da seção `densidade` do `DESIGN.md` do projeto: `node "${CLAUDE_PLUGIN_ROOT}/scripts/density.mjs" <raiz> --json` resolve as duas. Sem ela, decida **por rota**, marcando *assumida, a confirmar*: rota atrás de sessão, de quem opera o dia todo → `instrumento` (DENS-01); rota aberta por link público, para o cliente ou quem vem de vez em quando → `site` (DENS-02). A densidade de cada tela decide se a nota é sobre 30 ou 35.

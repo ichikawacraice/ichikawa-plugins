@@ -13,7 +13,7 @@ O tema é dado: a marca, a fonte, o nome e o prefixo do registro. Aplicar é dei
 mkdir -p design/tema && cp "${CLAUDE_PLUGIN_ROOT}/theme/theme.json" "${CLAUDE_PLUGIN_ROOT}/theme/theme.tokens.json" design/tema/
 ```
 
-É a cópia que o `medir-contraste` do plugin lê (`--tema design/tema`): a marca e a razão aceita sobre ela (MARCA-01). Se o projeto já tem `design/tema/` com outro `id`, pare e leve à pessoa: um projeto tem um tema só.
+É a cópia que o `medir-contraste` do plugin lê (`--theme design/tema`): a marca e a razão aceita sobre ela (MARCA-01). Se o projeto já tem `design/tema/` com outro `id`, pare e leve à pessoa: um projeto tem um tema só.
 
 ## 2. Conferir o que o projeto usa (só lendo; o que falta vira passo para a pessoa)
 

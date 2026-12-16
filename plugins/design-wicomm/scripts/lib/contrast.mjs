@@ -1,6 +1,6 @@
 // WCAG 2.1 contrast arithmetic and the reading of the colors a CSS token can have. `luminance`, `ratio` and `over`
-// are a COPY of `packages/tokens/lib/contraste.mjs` (the plugin installs on its own); the agreement test in the design
-// system repository compares the two. The rest belongs to this plugin: reading `#hex`, `rgb()`, `hsl()`, the loose
+// are a translated copy (same logic, English names) of `packages/tokens/lib/contraste.mjs` (the plugin installs on
+// its own); keep the logic in sync by hand, not the text. The rest belongs to this plugin: reading `#hex`, `rgb()`, `hsl()`, the loose
 // shadcn channels (`222 84% 5%`) and `oklch()`.
 
 /** Relative luminance (WCAG 2.1) of a 6-digit hex. */

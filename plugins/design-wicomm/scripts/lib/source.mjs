@@ -1,7 +1,7 @@
 // Reading source code without a compiler, for the plugin's measuring scripts.
-// COPY of `packages/guardas/lib/fonte.mjs` and of pieces of two guards (`o-movimento-tem-escape`,
-// `os-tokens-pagam-o-piso`): the plugin installs on its own, without the repository packages. The agreement test
-// lives in the design system repository, where the packages live, and compares the two copies.
+// Translated copy (same logic, English names) of `packages/guardas/lib/fonte.mjs` and of pieces of two guards (`o-movimento-tem-escape`,
+// `os-tokens-pagam-o-piso`): the plugin installs on its own, without the repository packages. Keep the logic in sync by hand,
+// not the text.
 
 /**
  * The string literals of the source (`"…"`, `'…'`, `` `…` ``), with the line where they start. Whole-line comments and

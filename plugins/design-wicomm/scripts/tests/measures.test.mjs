@@ -105,7 +105,7 @@ describe('the skill, the agent and the commands say the same thing (fixes 7, 19,
     for (const s of ['skills/ui-critique/SKILL.md', 'skills/ui-architecture-review/SKILL.md', 'skills/standardization-plan/SKILL.md']) assert.match(read(s), /densidadePorRota/, s);
   });
   it('(19b) whoever judges the screen asks density.mjs for the density and knows the DESIGN.md section (F670)', () => {
-    const runs = /node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/density\.mjs" <raiz> <rota da tela> --de <arquivo da tela>/;
+    const runs = /node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/density\.mjs" <raiz> <rota da tela> --from <arquivo da tela>/;
     const section = /seção `densidade` do `DESIGN\.md`/;
     // The ruler bites: the text from before F670 does not pass it.
     assert.doesNotMatch('Leia `densidade` e `densidadePorRota` do design/design-system.json', runs);

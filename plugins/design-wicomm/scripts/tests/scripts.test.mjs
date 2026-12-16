@@ -2,7 +2,7 @@
 // Run: npm test at the repository root. Everything in a temporary folder.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -121,6 +121,60 @@ describe('project-base', () => {
     assert.equal(existsSync(join(root, 'design', 'ANATOMY.md')), false, 'update keeps the old name and does not duplicate');
     assert.match(readFileSync(join(root, 'design', 'ANATOMIA.md'), 'utf-8'), /project note/);
   });
+  it('a pending update written under the old names (ANATOMIA.md) is closed with --resolved and the base is read under the current name', () => {
+    const root = folder('legacy-pending');
+    const base = folder('legacy-pending-base');
+    cpSync(PLUGIN_BASE, base, { recursive: true });
+    stamp(root, {}, base);
+    for (const dir of ['design', 'design/.base']) {
+      cpSync(join(root, dir, 'ANATOMY.md'), join(root, dir, 'ANATOMIA.md'));
+      rmSync(join(root, dir, 'ANATOMY.md'));
+    }
+    const config = readJson(root, 'design/design-system.json');
+    write(root, 'design/design-system.json', JSON.stringify({ ...config, atualizacaoPendente: { para: baseVersion(base), arquivos: ['ANATOMIA.md'] } }));
+    const r = update(root, base, undefined, { resolved: true });
+    assert.deepEqual(r.clean, ['ANATOMY.md']);
+    assert.equal(readJson(root, 'design/design-system.json').atualizacaoPendente, undefined);
+    assert.equal(existsSync(join(root, 'design', 'ANATOMY.md')), false, 'the ancestor stays under the old name');
+    // and a real merge under the old names: the new base changes the first rule
+    const t = readFileSync(join(base, 'ANATOMY.md'), 'utf-8');
+    writeFileSync(join(base, 'ANATOMY.md'), t.replace(PRIN01, `${prin01(t)} (new base wording)`));
+    assert.deepEqual(update(root, base).conflicts, []);
+    assert.match(readFileSync(join(root, 'design', 'ANATOMIA.md'), 'utf-8'), /new base wording/);
+  });
+  it('the CLIs fail loudly on a flag they do not know', () => {
+    const root = folder('flags');
+    for (const [script, args] of [['density.mjs', [root, '--de', 'x.tsx']], ['project-base.mjs', ['stamp', root, '--densidade', 'site']], ['status.mjs', [root, '--bogus']], ['measure-drift.mjs', [root, '--pasta', 'x']], ['measure-contrast.mjs', ['x.css', '--tema', 'y']]]) {
+      const r = spawnSync(process.execPath, [join(HERE, '..', script), ...args], { encoding: 'utf-8' });
+      assert.equal(r.status, 2, script);
+      assert.match(r.stderr, /unknown flag/, script);
+    }
+  });
+  it('every script invocation written in the skills, agents and commands uses a verb and flags the script accepts', () => {
+    const accepted = {
+      'project-base.mjs': { verbs: ['stamp', 'update'], flags: ['--density', '--folder', '--resolved'] },
+      'density.mjs': { flags: ['--json', '--from'] },
+      'status.mjs': { flags: ['--json'] },
+      'measure-drift.mjs': { flags: ['--folder', '--idiom', '--json'] },
+      'measure-contrast.mjs': { flags: ['--theme', '--json'] },
+    };
+    const root = join(HERE, '..', '..');
+    const markdown = [];
+    const walk = (dir) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = join(dir, e.name); if (e.isDirectory() && e.name !== 'evals') walk(p); else if (e.name.endsWith('.md')) markdown.push(p); } };
+    for (const d of ['agents', 'commands', 'skills', 'base']) walk(join(root, d));
+    let seen = 0;
+    for (const file of markdown) {
+      for (const m of readFileSync(file, 'utf-8').matchAll(/scripts\/([\w-]+\.mjs)"([^`\n]*)/g)) {
+        const spec = accepted[m[1]];
+        if (!spec) continue;
+        seen += 1;
+        const rest = m[2].replace(/\$\([^)]*\)/g, '').replace(/\)+$/, '');
+        for (const flag of rest.match(/--[\w-]+/g) ?? []) assert.ok(spec.flags.includes(flag), `${file}: ${m[1]} does not accept ${flag}`);
+        if (spec.verbs) assert.ok(spec.verbs.includes(rest.trim().split(/\s+/)[0]), `${file}: ${m[1]} is called with a verb it does not know: ${rest.trim()}`);
+      }
+    }
+    assert.ok(seen >= 8, `expected to find the invocations, found ${seen}`);
+  });
   it('update merges the new base with what the project added and raises the version', () => {
     const root = folder('update');
     const base = folder('new-base');
@@ -236,7 +290,7 @@ describe('status', () => {
     assert.deepEqual(Object.fromEntries(e.components.map((p) => [p.name, p.situation])), { button: 'as installed', field: 'edited in project', menu: 'file missing' });
     assert.deepEqual(e.scores.map((n) => `${n.score}/${n.outOf}`), ['24/30', '28/35'], 'the last score of each review');
     assert.equal(e.averagePct, 80);
-    assert.equal(e.aboveCeiling, true);
+    assert.equal(e.aboveTarget, true);
     const md = statusMd(e);
     assert.match(md, /outdated/);
     assert.match(md, /2 with drift/);

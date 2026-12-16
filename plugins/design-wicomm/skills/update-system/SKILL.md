@@ -22,12 +22,12 @@ Mostra a versão do projeto × a do plugin, a base editada no projeto e as peça
 Antes, a árvore de trabalho limpa (`git status`): o merge escreve em `design/`.
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/project-base.mjs" atualizar <raiz>
+node "${CLAUDE_PLUGIN_ROOT}/scripts/project-base.mjs" update <raiz>
 ```
 
 Para cada documento, mescla a cópia do projeto, o ancestral (`design/.base/`, a base que o projeto recebeu) e a base nova do plugin.
 - **Sem conflito:** grava, troca o ancestral e sobe a `versao` no `design/design-system.json`.
-- **Com conflito** (sai 1): o arquivo fica com os marcadores `<<<<<<< projeto` / `>>>>>>> base nova` e a versão **não** sobe. Mostre cada conflito à pessoa com a recomendação (em regra, a base nova vence; o acréscimo do projeto que contradiz a base vira *Decisão ao operador*), resolva os marcadores e rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/project-base.mjs" atualizar <raiz> --resolvido` — ele confere que não sobrou marcador, aceita o arquivo como mesclado (inclusive o lado do projeto) e sobe a versão.
+- **Com conflito** (sai 1): o arquivo fica com os marcadores `<<<<<<< projeto` / `>>>>>>> base nova` e a versão **não** sobe. Mostre cada conflito à pessoa com a recomendação (em regra, a base nova vence; o acréscimo do projeto que contradiz a base vira *Decisão ao operador*), resolva os marcadores e rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/project-base.mjs" update <raiz> --resolved` — ele confere que não sobrou marcador, aceita o arquivo como mesclado (inclusive o lado do projeto) e sobe a versão.
 
 ## 3. A nota de migração
 

@@ -30,6 +30,7 @@ import { readColor } from "./lib/contrast.mjs";
 import { animationsWithoutEscape, declarations, openingTags, sourceLiterals, splitVariant, literalTokens } from "./lib/source.mjs";
 import { readTailwindConfig } from "./lib/tailwind-config.mjs";
 import { brandVariables, measureTheme, themeFolder } from "./lib/theme.mjs";
+import { rejectUnknownFlags } from "./lib/cli.mjs";
 
 const SCREEN = /\.(tsx|jsx|vue|svelte|css|scss|html)$/;
 const LOGIC = /\.(ts|js|mjs|cjs)$/;
@@ -551,6 +552,12 @@ const real = (p) => {
 };
 if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2);
+  try {
+    rejectUnknownFlags(args, ["--folder", "--idiom", "--json"]);
+  } catch (e) {
+    console.error(`[measure-drift] ${e.message}`);
+    process.exit(2);
+  }
   const withValue = new Set(["--folder", "--idiom"]);
   const root = args.find((a, i) => !a.startsWith("--") && !withValue.has(args[i - 1]));
   if (!root || !existsSync(root)) {

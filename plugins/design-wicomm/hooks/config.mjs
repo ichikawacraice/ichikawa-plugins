@@ -108,15 +108,15 @@ export function projectConfig(root) {
 /**
  * The globs of what is a screen in this project: `visual` from the file; without it, derived from the front folder
  * (`pasta`, else the `pasta_do_front` option): screens by extension, without tests. `null` when the project does not say
- * where the front is. `env`: `{ home, env }`, replaceable in tests.
+ * where the front is. `environment`: `{ home, env }`, replaceable in tests.
  */
 export function projectScreens(root, environment = {}) {
-  const amb = { home: environment.home ?? homedir(), env: environment.env ?? process.env };
+  const ctx = { home: environment.home ?? homedir(), env: environment.env ?? process.env };
   const project = projectConfig(root);
   const visual = stringList(project.visual);
   if (visual.length > 0) return { visual, project };
   const fromProject = typeof project.pasta === "string" ? project.pasta : "";
-  const fromOption = typeof option("pasta_do_front", amb) === "string" ? option("pasta_do_front", amb) : "";
+  const fromOption = typeof option("pasta_do_front", ctx) === "string" ? option("pasta_do_front", ctx) : "";
   if (!fromProject && !fromOption) return null;
   const folder = (fromProject || fromOption).replace(/^(?:\.\/)+(?=.)/, "").replace(/\/+$/, "") || ".";
   const derived = folder === "."

@@ -27,6 +27,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeF
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { projectFile } from "../hooks/config.mjs";
+import { rejectUnknownFlags } from "./lib/cli.mjs";
 
 export const PLUGIN_BASE = join(dirname(fileURLToPath(import.meta.url)), "..", "base");
 export const FILES = ["DESIGN.md", "ANATOMY.md", "CONVENTIONS.md"];
@@ -118,9 +119,11 @@ export function update(root, base = PLUGIN_BASE, mergeFile = gitMergeFile, { res
   if (resolved) {
     if (!pending || !Array.isArray(pending.arquivos)) throw new Error("there is no pending update: --resolved only closes the conflict of a previous update");
     if (pending.para !== to) throw new Error(`the pending update was for ${pending.para}, and the plugin base is now ${to}: run update again (without --resolved) over the already resolved files`);
-    const withMarker = pending.arquivos.filter((f) => hasMarker(docPath(join(root, "design"), f)));
+    // A pending update written before the English names lists ANATOMIA.md/CONVENCOES.md: read the plugin base under the current name.
+    const files = pending.arquivos.map((f) => Object.keys(LEGACY_NAMES).find((k) => LEGACY_NAMES[k] === f) ?? f);
+    const withMarker = files.filter((f) => hasMarker(docPath(join(root, "design"), f)));
     if (withMarker.length) throw new Error(`there are still conflict markers in ${withMarker.join(", ")}`);
-    for (const f of pending.arquivos) {
+    for (const f of files) {
       writeFileSync(docPath(join(root, "design", ".base"), f), readFileSync(join(base, f), "utf-8"));
       result.clean.push(f);
     }
@@ -177,6 +180,7 @@ if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.
   const [command, root, ...rest] = process.argv.slice(2);
   const flag = (name) => (rest.indexOf(name) >= 0 ? rest[rest.indexOf(name) + 1] : undefined);
   try {
+    rejectUnknownFlags(rest, ["--density", "--folder", "--resolved"]);
     if (!root || !existsSync(root)) throw new Error("usage: node project-base.mjs stamp|update <root> [--density instrumento|site] [--folder <front>] [--resolved]");
     if (command === "stamp") {
       const folder = flag("--folder")?.replace(/^(?:\.\/)+(?=.)/, "").replace(/\/+$/, "");
@@ -186,7 +190,7 @@ if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.
       const r = update(root, PLUGIN_BASE, gitMergeFile, { resolved: rest.includes("--resolved") });
       console.log(`base ${r.from ?? "?"} → ${r.to} — unchanged: ${r.same.join(", ") || "none"}; merged: ${r.clean.join(", ") || "none"}`);
       if (r.conflicts.length) {
-        console.log(`CONFLICTS (version did not rise): ${r.conflicts.map((c) => `${c.file} (${c.conflicts})`).join(", ")} — resolve the <<<<<<< markers and run \`update --resolved\``);
+        console.log(`CONFLICTS (version not bumped): ${r.conflicts.map((c) => `${c.file} (${c.conflicts})`).join(", ")} — resolve the <<<<<<< markers and run \`update --resolved\``);
         process.exitCode = 1;
       }
     } else throw new Error(`unknown command: ${command ?? "(none)"} — use stamp or update`);

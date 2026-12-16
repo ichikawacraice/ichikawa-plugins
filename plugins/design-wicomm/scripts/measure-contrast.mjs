@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { opaque, ratio, readColor } from "./lib/contrast.mjs";
 import { declarations, themeVars } from "./lib/source.mjs";
 import { measureTheme, projectTheme } from "./lib/theme.mjs";
+import { rejectUnknownFlags } from "./lib/cli.mjs";
 
 /** The default theme: the brand color and the accepted ratio of the ink over it. */
 export const THEME = measureTheme();
@@ -117,6 +118,12 @@ const real = (p) => {
 };
 if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2);
+  try {
+    rejectUnknownFlags(args, ["--theme", "--json"]);
+  } catch (e) {
+    console.error(`[measure-contrast] ${e.message}`);
+    process.exit(2);
+  }
   const i = args.indexOf("--theme");
   const themeFolderArg = i >= 0 ? args[i + 1] : undefined;
   const sheets = args.filter((a, j) => !a.startsWith("--") && !(i >= 0 && j === i + 1));

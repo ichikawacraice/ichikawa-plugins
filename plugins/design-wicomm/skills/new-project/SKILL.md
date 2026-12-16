@@ -9,7 +9,7 @@ O projeto nasce com a base copiada e estampada, com o processo ligado e com a pr
 
 ## 1. Detectar o tipo (pare se não for app React)
 
-Leia o `package.json` da raiz (e o do front, num monorepo). Rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/measure-drift.mjs" <raiz> --pasta <front> --json` e olhe o `stack`.
+Leia o `package.json` da raiz (e o do front, num monorepo). Rode `node "${CLAUDE_PLUGIN_ROOT}/scripts/measure-drift.mjs" <raiz> --folder <front> --json` e olhe o `stack`.
 - **App React (Next ou Vite)** → segue.
 - **Loja** (`stack.loja: true`: FastStore, VTEX, Wake) → pare e diga que está fora do escopo: loja leva a marca do cliente e outro kit de componentes (Q627).
 - **Projeto que já tem telas** (mais que um punhado de arquivos de tela, ou `components/ui` cheio) → não é projeto novo: proponha o `auditar-projeto`.
@@ -29,7 +29,7 @@ A frequência define a **densidade** (DESIGN): quem opera o dia todo → `instru
 ## 3. Estampar a base e escrever a configuração
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/scripts/project-base.mjs" estampar <raiz> --densidade <instrumento|site> --pasta <front>
+node "${CLAUDE_PLUGIN_ROOT}/scripts/project-base.mjs" stamp <raiz> --density <instrumento|site> --folder <front>
 ```
 
 Isso copia DESIGN, ANATOMIA e CONVENCOES para `design/` (e a cópia intocada para `design/.base/`, o ancestral das atualizações) e escreve o `design/design-system.json` com `versao`, `densidade`, `pasta` e os hashes. Se ele disser que **manteve** um documento que já existia, pare e pergunte à pessoa (recomendação: mover o antigo para `design/legado/` e estampar de novo). Complete o `design/design-system.json` com:
