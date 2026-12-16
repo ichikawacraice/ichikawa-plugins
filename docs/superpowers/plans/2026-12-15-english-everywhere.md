@@ -129,3 +129,10 @@ grep -rnE '<old plugin name>:|<each old skill name>' . --exclude-dir=.git --excl
 - [ ] **Step 3:** Translate README (drop the note "skills and messages are written in Brazilian Portuguese", UI labels now English), `CLAUDE.md`, marketplace descriptions, contracts (v2), ADRs; delete `docs/planos`; fix every link to renamed docs.
 - [ ] **Step 4:** Leftover grep over the whole repo → only allowlist; full gate green.
 - [ ] **Step 5:** PR, merge, release.
+
+### Task 10: Operator's local skills (`~/.agents/skills`, outside the repo)
+
+Operator approved (Q8). No PR: these live on the operator's machine. Back up first (`~/.claude/backups/local-skills-<date>`).
+
+- [ ] **Step 1:** For each of `testes-enxutos`, `testes-de-tela`, `migrations-seguras`, `auditoria-de-clique`, `desempenho`, `seo-tecnico`, `fluxo-de-entrega`, `google-cloud`: if the repo has the same skill (glossary name), replace the local copy with the English one from the repo, keeping any local-only additions (diff first); otherwise translate in place.
+- [ ] **Step 2:** Rename the folders per glossary (`fluxo-de-entrega` → `delivery-flow`) and fix the symlinks in `~/.claude/skills`; update the skill names cited in `~/.claude/CLAUDE.md` ("Our own skills" line).
