@@ -205,10 +205,10 @@ Most warn or ask first. These block: the wait loop with no deadline, the message
 
 - official: `superpowers`, `supabase`, `skill-creator`, `claude-md-management` (`claude-plugins-official`);
 - skill subsets of community repos: `mattpocock-skills`, `vercel-skills`, `shadcn`, `tailwind-design-system`;
-- `modern-web-guidance`, `impeccable`, `ponytail`;
-- Trail of Bits (CC BY-SA 4.0, so referenced, not copied): `differential-review`, `fp-check`, `sharp-edges`, `static-analysis`, `supply-chain-risk-auditor`, `insecure-defaults`.
+- from the authors' own marketplaces, so the plugin id is the one anyone else installs (a project that already enables `impeccable@impeccable` gets no second copy): `modern-web-guidance` (`googlechrome`), `impeccable` (`impeccable`), `ponytail` (`ponytail`);
+- Trail of Bits (`trailofbits` marketplace; CC BY-SA 4.0, so referenced, not copied): `differential-review`, `fp-check`, `sharp-edges`, `static-analysis`, `supply-chain-risk-auditor`, `insecure-defaults`.
 
-**Install (Claude Code).** See [Install and update](#install-and-update). Turn on marketplace auto-update (`/plugin` > Marketplaces > `ichikawa-plugins` > Enable auto-update, and the same for `claude-plugins-official`) so the packs follow upstream.
+**Install (Claude Code).** See [Install and update](#install-and-update). Turn on marketplace auto-update (`/plugin` > Marketplaces > `ichikawa-plugins` > Enable auto-update, and the same for the five upstream marketplaces) so the packs follow upstream.
 
 **Install (Codex).** Codex has no plugin dependencies or skill subsets, so a script does the same job from a clone of this repo:
 
@@ -325,6 +325,10 @@ Runs on the developer's machine, in any repository (GitHub, Bitbucket, Wake's gi
 
 ```bash
 claude plugin marketplace add anthropics/claude-plugins-official   # where the toolkit's official dependencies live
+claude plugin marketplace add GoogleChrome/modern-web-guidance
+claude plugin marketplace add pbakaus/impeccable
+claude plugin marketplace add DietrichGebert/ponytail
+claude plugin marketplace add trailofbits/skills
 claude plugin marketplace add ichikawacraice/ichikawa-plugins
 claude plugin install toolkit@ichikawa-plugins
 claude plugin install orchestration@ichikawa-plugins    # depends on toolkit

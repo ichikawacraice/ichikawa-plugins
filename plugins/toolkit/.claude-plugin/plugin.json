@@ -18,14 +18,14 @@
     "vercel-skills",
     "shadcn",
     "tailwind-design-system",
-    "modern-web-guidance",
-    "impeccable",
-    "ponytail",
-    "differential-review",
-    "fp-check",
-    "sharp-edges",
-    "static-analysis",
-    "supply-chain-risk-auditor",
-    "insecure-defaults"
+    "modern-web-guidance@googlechrome",
+    "impeccable@impeccable",
+    "ponytail@ponytail",
+    "differential-review@trailofbits",
+    "fp-check@trailofbits",
+    "sharp-edges@trailofbits",
+    "static-analysis@trailofbits",
+    "supply-chain-risk-auditor@trailofbits",
+    "insecure-defaults@trailofbits"
   ]
 }

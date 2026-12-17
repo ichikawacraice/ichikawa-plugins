@@ -92,7 +92,7 @@ Referenced, not copied; installed from the upstream repo. Licenses checked with 
 | modern-web-guidance | GoogleChrome/modern-web-guidance | Apache-2.0 |
 | impeccable | pbakaus/impeccable | Apache-2.0 |
 | ponytail | DietrichGebert/ponytail | MIT |
-| Trail of Bits: `differential-review`, `fp-check`, `sharp-edges`, `static-analysis`, `supply-chain-risk-auditor`, `insecure-defaults` | trailofbits/skills | CC-BY-SA-4.0 (referenced, not copied; installed from the upstream repo) |
+| Trail of Bits: `differential-review`, `fp-check`, `sharp-edges`, `static-analysis`, `supply-chain-risk-auditor`, `insecure-defaults` | trailofbits/skills | CC-BY-SA-4.0 (referenced, not copied; installed from the `trailofbits` marketplace) |
 | supabase, skill-creator, claude-md-management | anthropics/claude-plugins-official | Apache-2.0 (marketplace) |
 
 The 8 skills in `plugins/toolkit/skills/` are the operator's own.
