@@ -16,6 +16,7 @@
 //   VITEST_COMMAND  the vitest command (default: "npx vitest"; in a pnpm monorepo, "pnpm vitest")
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** What changes the test runner itself: touched, the graph selection doesn't hold and everything runs. */
@@ -71,6 +72,16 @@ export function plan({ changed, deleted }, { changesVitest = CHANGES_VITEST } = 
   return { mode: 'related', reason: `${files.length} code file(s) in the diff`, files, warnings };
 }
 
+/**
+ * `[command, args]` as `spawnSync` runs it without a shell. On Windows `npx` is an `npx.cmd`, which Node doesn't run without a shell
+ * (ENOENT/EINVAL): the npm `npx-cli.js` that sits next to node goes, with node itself. The rest stays as it came.
+ */
+export function withoutShell(command, args, { platform = process.platform, node = process.execPath, exists = existsSync } = {}) {
+  if (platform !== 'win32' || command !== 'npx') return [command, args];
+  const npx = join(dirname(node), 'node_modules', 'npm', 'bin', 'npx-cli.js');
+  return exists(npx) ? [node, [npx, ...args]] : [command, args];
+}
+
 function parseArgs(argv) {
   const r = { base: null, listOnly: false };
   for (let i = 0; i < argv.length; i++) {
@@ -97,7 +108,9 @@ function main() {
   const args = p.mode === 'all'
     ? [...before, 'run']
     : [...before, 'related', '--run', '--passWithNoTests', ...p.files.filter((c) => existsSync(c))];
-  return spawnSync(command, args, { stdio: 'inherit' }).status ?? 1;
+  const r = spawnSync(...withoutShell(command, args), { stdio: 'inherit' });
+  if (r.error) process.stderr.write(`affected-tests: couldn't run \`${command}\` (${r.error.message}) — check VITEST_COMMAND\n`);
+  return r.status ?? 1;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

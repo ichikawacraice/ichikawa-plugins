@@ -27,8 +27,8 @@
 // Usage: node scripts/affected-tests-from-log.mjs [--base <ref>] [--list-only]
 //   VITEST_COMMAND  the vitest command (default: "npx vitest"; in a pnpm monorepo, "pnpm vitest")
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readsPath, readEntries, listsFolder, parentOf, logFolder } from './read-log.mjs';
 
@@ -338,6 +338,16 @@ async function costFromTimings(root, folder = '.timings', runs = 10) {
   }
 }
 
+/**
+ * `[command, args]` as `spawnSync` runs it without a shell. On Windows `npx` is an `npx.cmd`, which Node doesn't run without a shell
+ * (ENOENT/EINVAL): the npm `npx-cli.js` that sits next to node goes, with node itself. The rest stays as it came.
+ */
+export function withoutShell(command, args, { platform = process.platform, node = process.execPath, exists = existsSync } = {}) {
+  if (platform !== 'win32' || command !== 'npx') return [command, args];
+  const npx = join(dirname(node), 'node_modules', 'npm', 'bin', 'npx-cli.js');
+  return exists(npx) ? [node, [npx, ...args]] : [command, args];
+}
+
 const say = (text) => process.stderr.write(`[affected] ${text}\n`);
 const minutes = (ms) => `${Math.floor(ms / 60_000)}m${String(Math.round((ms % 60_000) / 1000)).padStart(2, '0')}s`;
 const WHYS = {
@@ -366,7 +376,7 @@ function run(files, listOnly, report) {
   const [command, ...before] = (process.env.VITEST_COMMAND || 'npx vitest').split(' ');
   // In the selection, `--passWithNoTests`: a chosen file that vitest's `exclude` drops doesn't turn into a false red.
   const args = files === null ? [...before, 'run'] : [...before, 'run', '--passWithNoTests', ...files];
-  const r = spawnSync(command, args, { stdio: 'inherit' });
+  const r = spawnSync(...withoutShell(command, args), { stdio: 'inherit' });
   if (r.error) say(`couldn't run \`${command}\` (${r.error.message}) — check VITEST_COMMAND`);
   return r.status ?? 1;
 }

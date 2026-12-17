@@ -6,10 +6,10 @@ import { join, resolve } from 'node:path';
 import {
   RETENTION_MS, LOG_SETUP, ENV_VARS, classifySubprocess, shellCommands, writeEntry, readsPath, readEntry,
   isCI, readEntries, listsFolder, workerModules, buildEntry, readLog, relativeToRoot,
-} from '../skills/lean-tests/templates/read-log.mjs';
+} from '../skills/lean-tests/scripts/read-log.mjs';
 import {
   EXPENSIVE_FROM_MS, CHANGES_VITEST, diffBase, matchesGlob, testUniverse, deadGlobs, joinUntracked, parseDiff, reasonForTest, childReads, select,
-} from '../skills/lean-tests/templates/affected-tests-from-log.mjs';
+} from '../skills/lean-tests/scripts/affected-tests-from-log.mjs';
 
 const R = '/repo';
 const now = Date.parse('2026-11-18T12:00:00Z');
