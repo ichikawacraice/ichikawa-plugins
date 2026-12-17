@@ -1,6 +1,6 @@
 # ichikawa-plugins
 
-The plugin kit (orchestration, toolkit, prompt-bar, design-wicomm, security). `develop` is the trunk; `main` is what machines install.
+The plugin kit (orchestration, toolkit, skill-packs, prompt-bar, design-wicomm, security). `develop` is the trunk; `main` is what machines install.
 
 ## Release after every PR
 

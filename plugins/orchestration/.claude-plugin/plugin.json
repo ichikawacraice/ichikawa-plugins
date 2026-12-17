@@ -13,6 +13,8 @@
     "hooks"
   ],
   "dependencies": [
-    "toolkit"
+    "toolkit",
+    "superpowers@claude-plugins-official",
+    "mattpocock-skills"
   ]
 }

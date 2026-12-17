@@ -8,7 +8,7 @@ Works best with **[Inari](https://github.com/ichikawacraice/inari)**: a macOS ap
 
 You ask once. The **orchestrator** splits the request into items and opens an **owner session** for each one. Each owner plans, executes in waves with up to 4 executors at the same time, checks against the real test output, opens the PR and merges it. A reviewer only steps in where there is risk. Whatever needs you becomes a complete question in **Inari**: the case, what happens if you don't decide, and the recommendation. You answer with one click. At the end, the release takes `develop` to `main`.
 
-It also ships the **toolkit** (our process skills plus the official and community packs they rely on, one install, also for Codex) and a bar above the prompt with the cache clock and the kit's buttons.
+It also ships the **toolkit** (our process skills; `skill-packs` installs it with the official and community packs they rely on, one install, also for Codex) and a bar above the prompt with the cache clock and the kit's buttons.
 
 ---
 
@@ -65,7 +65,7 @@ The plugins don't import code from one another. They only meet through files in 
 | Plugin | In one sentence | Where to enable |
 |---|---|---|
 | [`orchestration`](#orchestration) | Orchestrator, owners, questions and deliveries recorded for Inari, and the hooks that make each step call its skill (the skills come from `toolkit`) | account (every project) |
-| [`toolkit`](#toolkit) | Our 8 process skills (tests, migrations, performance, SEO, delivery flow, Google Cloud) plus superpowers, Matt Pocock's, Vercel's, shadcn, Trail of Bits and others as dependencies; also installs on Codex | account |
+| [`toolkit`](#toolkit) | Our 8 process skills (tests, migrations, performance, SEO, delivery flow, Google Cloud) ; `skill-packs` installs it with superpowers, Matt Pocock's, Vercel's, shadcn, Trail of Bits and others; also installs on Codex | account |
 | [`prompt-bar`](#prompt-bar) | The bar above the prompt: 1 h cache, theme, away mode and the other plugins' buttons | account |
 | [`design-wicomm`](#design-wicomm) | Design system for **Wicomm-internal** React apps: base, theme, designer, critic and audit | only in the internal project |
 | [`security`](#security) | `/security:review`, `/security:scan` and `/security:scan-store`: security review of your PR's diff, the whole repository or the published store, without CI | account |
@@ -201,7 +201,7 @@ Most warn or ask first. These block: the wait loop with no deadline, the message
 <a id="toolkit"></a>
 ## `toolkit`: process skills and the packs they rely on
 
-**What it does.** One install for the skills the kit calls. Ours (`plugins/toolkit/skills/`): `lean-tests`, `ui-tests`, `safe-migrations`, `click-audit`, `performance`, `technical-seo`, `delivery-flow`, `google-cloud`. Everything else is a **dependency**, installed from its upstream repo and never copied here:
+**What it does.** One install for the skills the kit calls. Ours (`plugins/toolkit/skills/`): `lean-tests`, `ui-tests`, `safe-migrations`, `click-audit`, `performance`, `technical-seo`, `delivery-flow`, `google-cloud`. Everything else comes with **`skill-packs`**, a plugin with no skills whose dependencies are `toolkit` and the packs below, installed from their upstream repos and never copied here. `toolkit` itself has no dependencies, so a project that turns a pack off keeps our skills (Claude Code refuses to load a plugin whose dependency is off):
 
 - official: `superpowers`, `supabase`, `skill-creator`, `claude-md-management` (`claude-plugins-official`);
 - skill subsets of community repos: `mattpocock-skills`, `vercel-skills`, `shadcn`, `tailwind-design-system`;
@@ -330,7 +330,7 @@ claude plugin marketplace add pbakaus/impeccable
 claude plugin marketplace add DietrichGebert/ponytail
 claude plugin marketplace add trailofbits/skills
 claude plugin marketplace add ichikawacraice/ichikawa-plugins
-claude plugin install toolkit@ichikawa-plugins
+claude plugin install skill-packs@ichikawa-plugins   # toolkit + every skill pack
 claude plugin install orchestration@ichikawa-plugins    # depends on toolkit
 claude plugin install prompt-bar@ichikawa-plugins
 claude plugin install security@ichikawa-plugins    # the first run offers to install gitleaks, trufflehog, semgrep, osv-scanner
@@ -364,7 +364,7 @@ Every plugin now has English names: skills, agents, commands, hooks, files, the 
 | `orquestracao` → `orchestration` | `claude plugin uninstall orquestracao@ichikawa-plugins`, then `claude plugin install orchestration@ichikawa-plugins`. Skills are `orchestration:<english-name>` (`orchestration:owner`, `orchestration:away`…; the process skills moved to `toolkit` and `superpowers`), the CLI is `questions` (`questions list`, `questions new`, `questions answer`…) and plans go to `docs/plans/` in your projects. |
 | `seguranca` → `security` | Uninstall `seguranca@ichikawa-plugins`, install `security@ichikawa-plugins`. Commands are `/security:review`, `/security:scan`, `/security:scan-store`; reports go to `.security/`. Run `/security:enable-in-repo` again to replace an old pre-push hook. |
 | `barra` → `prompt-bar` | Uninstall `barra@ichikawa-plugins`, install `prompt-bar@ichikawa-plugins`. A plugin manifest is now `bar.json` (`barra.json` is ignored). |
-| `stack` | Removed. Uninstall it (`claude plugin uninstall stack@ichikawa-plugins`) and install `toolkit@ichikawa-plugins`: the Next, React, Tailwind, Postgres and security references now come from `vercel-skills`, `shadcn`, `tailwind-design-system`, `modern-web-guidance`, `supabase` and Trail of Bits; `performance`, `technical-seo` and `google-cloud` are `toolkit` skills. |
+| `stack` | Removed. Uninstall it (`claude plugin uninstall stack@ichikawa-plugins`) and install `skill-packs@ichikawa-plugins`: the Next, React, Tailwind, Postgres and security references now come from `vercel-skills`, `shadcn`, `tailwind-design-system`, `modern-web-guidance`, `supabase` and Trail of Bits; `performance`, `technical-seo` and `google-cloud` are `toolkit` skills. |
 | `design-wicomm` | Same plugin name; update it. Skills, agents and commands are renamed (`/design-wicomm:novo` → `/design-wicomm:new`, `auditar` → `audit`…). A project's `ANATOMIA.md`/`CONVENCOES.md` are still read as a fallback for `ANATOMY.md`/`CONVENTIONS.md`. |
 
 **Old state is not migrated.** The state files in `~/.claude/ichikawa` changed to version 2 with English names and keys ([`docs/contracts.md`](docs/contracts.md)). Questions, items, prefixes, the orchestrator record, away mode, theme and effects saved under the old names are no longer read: answer or finish what is open before upgrading, and set the prefix again with `questions prefix` if you had a custom one. Question numbers start again at `Q1`, so also empty Inari's box (`entrada/` and `saida/`) when upgrading, or an old answer could be read as the answer to a new question.

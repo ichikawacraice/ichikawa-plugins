@@ -33,6 +33,11 @@
       "description": "Our process skills (lean-tests, ui-tests, safe-migrations, click-audit, performance, technical-seo, delivery-flow, google-cloud) plus the official and community skill packs they depend on."
     },
     {
+      "name": "skill-packs",
+      "source": "./plugins/skill-packs",
+      "description": "toolkit plus every skill pack it relies on, in one install"
+    },
+    {
       "name": "mattpocock-skills",
       "source": {
         "source": "git-subdir",
