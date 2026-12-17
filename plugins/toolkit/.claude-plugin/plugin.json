@@ -1,0 +1,31 @@
+{
+  "name": "toolkit",
+  "description": "Our process skills plus the official and community skill packs they depend on.",
+  "author": {
+    "name": "Ichikawa"
+  },
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "toolkit"
+  ],
+  "dependencies": [
+    "superpowers@claude-plugins-official",
+    "supabase@claude-plugins-official",
+    "skill-creator@claude-plugins-official",
+    "claude-md-management@claude-plugins-official",
+    "mattpocock-skills",
+    "vercel-skills",
+    "shadcn",
+    "tailwind-design-system",
+    "modern-web-guidance",
+    "impeccable",
+    "ponytail",
+    "differential-review",
+    "fp-check",
+    "sharp-edges",
+    "static-analysis",
+    "supply-chain-risk-auditor",
+    "insecure-defaults"
+  ]
+}

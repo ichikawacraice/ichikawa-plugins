@@ -1,0 +1,67 @@
+# The house rules that can be checked without a model (Semgrep or Opengrep, same format).
+# The public route without a session (CASA-1) comes from the surface map (scripts/surface.mjs).
+# The `CASA-n` codes and the rule ids are kept from the original version: reports cite them,
+# and existing `nosemgrep:` suppressions must keep working. The Portuguese words in the
+# regexes match identifiers in Brazilian codebases.
+rules:
+  - id: casa-corpo-sensivel
+    message: "CASA-2: personal data, plan or price read from the request body; it must come from the session or the profile on the server"
+    severity: ERROR
+    languages: [typescript, javascript]
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-inside: |
+                  $B = await json(...)
+                  ...
+              - pattern: $B.$P
+          - pattern: $REQ.body.$P
+          - pattern: $CTX.request.body.$P
+      - metavariable-regex:
+          metavariable: $P
+          regex: (?i)^(cpf|document|documento|email|phone|mobile|telefone|celular|plan|planId|plano|price|preco|valor|discount|desconto|userId|customerId|clientId|accountId)$
+
+  - id: casa-erro-cru
+    message: "CASA-5: another system's error returned raw to the browser"
+    severity: WARNING
+    languages: [typescript, javascript]
+    pattern-either:
+      - pattern: $CTX.body = <... $E.response.data ...>
+      - pattern: $CTX.body = <... $E.response?.data ...>
+      - pattern: $RES.json(<... $E.response.data ...>)
+      - pattern: $RES.send(<... $E.response.data ...>)
+
+  - id: casa-credencial-literal
+    message: "CASA-4: credential written in the code; it must come from settings or a secret, and a missing one returns 500"
+    severity: ERROR
+    languages: [typescript, javascript]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              { ..., $K: "$V", ... }
+          - pattern: const $K = "$V"
+          - pattern: let $K = "$V"
+      - focus-metavariable: $K
+      - metavariable-regex:
+          metavariable: $K
+          regex: (?i)^((.*_)?(client_?secret|password|senha|secret|api_?key|app_?token|app_?key|access_?token)|token)$
+      - metavariable-regex:
+          metavariable: $V
+          regex: ^.{6,}$
+
+  - id: casa-appkey-front
+    message: "CASA-6: appKey/appToken or a VTEX credential header in the front end"
+    severity: ERROR
+    languages: [regex]
+    paths:
+      include: ["*.tsx", "*.jsx", "react/", "src/", "*.html", "*.liquid", "*.sbn", "*.scriban"]
+      exclude: ["node/", "api/", "server/", "*.test.*"]
+    pattern-regex: (?i)x-vtex-api-app(key|token)|\bapp_?(key|token)\b
+
+  - id: casa-html-nao-literal
+    message: "HTML built from a non-literal value (XSS risk); sanitize it or render it as text"
+    severity: WARNING
+    languages: [typescript, javascript]
+    patterns:
+      - pattern: "{__html: $X}"
+      - pattern-not: '{__html: "..."}'

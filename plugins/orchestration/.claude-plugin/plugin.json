@@ -1,0 +1,18 @@
+{
+  "name": "orchestration",
+  "description": "An orchestrator that opens one owner session per item, questions to the operator that show up in Inari, recorded deliveries and hooks that make each step call its skill — the process skills come from the toolkit (superpowers, Matt Pocock's and ours). No merge queue.",
+  "author": {
+    "name": "Ichikawa"
+  },
+  "license": "MIT",
+  "keywords": [
+    "orchestration",
+    "sessions",
+    "owner",
+    "inari",
+    "hooks"
+  ],
+  "dependencies": [
+    "toolkit"
+  ]
+}

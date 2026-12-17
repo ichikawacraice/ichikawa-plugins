@@ -3,31 +3,164 @@
   "owner": {
     "name": "ichikawacraice"
   },
+  "metadata": {
+    "description": "Claude Code plugins: an orchestrator with owner sessions and a question queue for the operator, a bar above the prompt, a security review without CI, and Wicomm's internal design system."
+  },
   "plugins": [
     {
-      "name": "orquestracao",
-      "source": "./plugins/orquestracao",
-      "description": "A orquestradora abre uma sessão dona por item, as perguntas ao operador vão para o app Inari, e o processo (planejar, TDD, depurar, revisar, release develop→main) vem junto — sem fila de merge."
+      "name": "orchestration",
+      "source": "./plugins/orchestration",
+      "description": "The orchestrator opens one owner session per item, questions to the operator go to the Inari app (or the `questions` CLI), and the process comes along: plan, TDD, debug, review, release develop\u2192main \u2014 no merge queue."
     },
     {
-      "name": "stack",
-      "source": "./plugins/stack",
-      "description": "Padrões e revisores da stack da empresa (React/TS, Next, Node, Supabase/Postgres, GCP): skills de consulta, agentes revisores e Context7 para docs atuais."
-    },
-    {
-      "name": "barra",
-      "source": "./plugins/barra",
-      "description": "A barra acima do prompt: o tempo do cache, o modo ausente e os botões dos outros plugins ligados (barra.json)."
+      "name": "prompt-bar",
+      "source": "./plugins/prompt-bar",
+      "description": "The bar above the prompt: the cache clock, theme and app sky, away mode, and the buttons and watchers the other enabled plugins declare (bar.json)."
     },
     {
       "name": "design-wicomm",
       "source": "./plugins/design-wicomm",
-      "description": "Design system dos apps React internos da Wicomm, com o tema da marca. Só para projetos internos."
+      "description": "Design system for Wicomm's internal React apps, with the brand theme. For internal projects only."
     },
     {
-      "name": "seguranca",
-      "source": "./plugins/seguranca",
-      "description": "Revisão de segurança que o dev roda no próprio PR, no Mac e sem CI: segredos, triagem sem modelo, revisor Sonnet com as regras da casa e segunda leitura Opus."
+      "name": "security",
+      "source": "./plugins/security",
+      "description": "Security review on the developer's machine, without CI: /security:review for your PR's diff, /security:scan for the repository and /security:scan-store for the published store \u2014 secrets, house rules, attack surface, dependencies, Sonnet triage and an Opus second read."
+    },
+    {
+      "name": "toolkit",
+      "source": "./plugins/toolkit",
+      "description": "Our process skills (lean-tests, ui-tests, safe-migrations, click-audit, performance, technical-seo, delivery-flow, google-cloud) plus the official and community skill packs they depend on."
+    },
+    {
+      "name": "mattpocock-skills",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/mattpocock/skills.git",
+        "path": "skills"
+      },
+      "strict": false,
+      "skills": [
+        "./engineering/codebase-design",
+        "./engineering/domain-modeling",
+        "./engineering/improve-codebase-architecture",
+        "./engineering/prototype",
+        "./engineering/research",
+        "./productivity/grill-me",
+        "./productivity/grilling",
+        "./productivity/handoff"
+      ]
+    },
+    {
+      "name": "vercel-skills",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/vercel-labs/agent-skills.git",
+        "path": "skills"
+      },
+      "strict": false,
+      "skills": [
+        "./composition-patterns",
+        "./react-best-practices",
+        "./web-design-guidelines"
+      ]
+    },
+    {
+      "name": "shadcn",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/shadcn-ui/ui.git",
+        "path": "skills"
+      },
+      "strict": false,
+      "skills": [
+        "./shadcn"
+      ]
+    },
+    {
+      "name": "tailwind-design-system",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/wshobson/agents.git",
+        "path": "plugins/frontend-mobile-development/skills"
+      },
+      "strict": false,
+      "skills": [
+        "./tailwind-design-system"
+      ]
+    },
+    {
+      "name": "modern-web-guidance",
+      "source": {
+        "source": "github",
+        "repo": "GoogleChrome/modern-web-guidance"
+      }
+    },
+    {
+      "name": "impeccable",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/pbakaus/impeccable.git",
+        "path": "plugin"
+      }
+    },
+    {
+      "name": "ponytail",
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    {
+      "name": "differential-review",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/trailofbits/skills.git",
+        "path": "plugins/differential-review"
+      }
+    },
+    {
+      "name": "fp-check",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/trailofbits/skills.git",
+        "path": "plugins/fp-check"
+      }
+    },
+    {
+      "name": "sharp-edges",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/trailofbits/skills.git",
+        "path": "plugins/sharp-edges"
+      }
+    },
+    {
+      "name": "static-analysis",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/trailofbits/skills.git",
+        "path": "plugins/static-analysis"
+      }
+    },
+    {
+      "name": "supply-chain-risk-auditor",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/trailofbits/skills.git",
+        "path": "plugins/supply-chain-risk-auditor"
+      }
+    },
+    {
+      "name": "insecure-defaults",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/trailofbits/skills.git",
+        "path": "plugins/insecure-defaults"
+      }
     }
+  ],
+  "allowCrossMarketplaceDependenciesOn": [
+    "claude-plugins-official"
   ]
 }

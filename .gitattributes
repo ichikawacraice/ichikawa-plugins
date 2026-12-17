@@ -1,9 +1,9 @@
-# Todo texto sai com LF em qualquer máquina, mesmo com core.autocrlf=true (o padrão do Git no Windows).
-# Os scripts leem frontmatter com `^---\n`, o bin/perguntas é bash e os testes comparam texto byte a byte;
-# a cópia que o Claude Code instala (o clone do marketplace) também segue este arquivo.
+# Every text file comes out with LF on any machine, even with core.autocrlf=true (Git for Windows' default).
+# The scripts read frontmatter with `^---\n`, bin/questions is bash and the tests compare text byte by byte;
+# the copy Claude Code installs (the marketplace clone) follows this file too.
 * text=auto eol=lf
 
-# O .cmd é do cmd.exe do Windows, que espera CRLF.
+# The .cmd is for Windows' cmd.exe, which expects CRLF.
 *.cmd text eol=crlf
 
 *.jpg binary

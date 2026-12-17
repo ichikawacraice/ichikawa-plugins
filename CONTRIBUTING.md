@@ -25,10 +25,11 @@ Você precisa de uma conta no GitHub, do [`gh`](https://cli.github.com) logado (
 4. Rode os testes (não há CI, então cole o resultado no PR):
 
    ```bash
-   node --test plugins/orquestracao/tests/*.test.mjs
+   node --test plugins/orchestration/tests/*.test.mjs
+   node --test plugins/toolkit/tests/*.test.mjs
    node --test plugins/design-wicomm/hooks/tests/*.test.mjs plugins/design-wicomm/scripts/tests/*.test.mjs
-   node --test plugins/seguranca/scripts/tests/*.test.mjs
-   claude plugin test plugins/barra
+   node --test plugins/security/scripts/tests/*.test.mjs
+   claude plugin test plugins/prompt-bar
    ```
 
 5. Faça o commit e envie para o seu fork:
