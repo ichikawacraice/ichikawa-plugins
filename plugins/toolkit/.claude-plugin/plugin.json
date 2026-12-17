@@ -1,6 +1,6 @@
 {
   "name": "toolkit",
-  "description": "Our process skills plus the official and community skill packs they depend on.",
+  "description": "Our process skills: tests, migrations, click audit, performance, technical SEO, delivery flow, Google Cloud. The packs they rely on come with skill-packs.",
   "author": {
     "name": "Ichikawa"
   },
@@ -8,24 +8,5 @@
   "keywords": [
     "skills",
     "toolkit"
-  ],
-  "dependencies": [
-    "superpowers@claude-plugins-official",
-    "supabase@claude-plugins-official",
-    "skill-creator@claude-plugins-official",
-    "claude-md-management@claude-plugins-official",
-    "mattpocock-skills",
-    "vercel-skills",
-    "shadcn",
-    "tailwind-design-system",
-    "modern-web-guidance@googlechrome",
-    "impeccable@impeccable",
-    "ponytail@ponytail",
-    "differential-review@trailofbits",
-    "fp-check@trailofbits",
-    "sharp-edges@trailofbits",
-    "static-analysis@trailofbits",
-    "supply-chain-risk-auditor@trailofbits",
-    "insecure-defaults@trailofbits"
   ]
 }

@@ -1,0 +1,32 @@
+{
+  "name": "skill-packs",
+  "description": "One install for the whole kit: toolkit plus the official and community skill packs (superpowers, impeccable, Matt Pocock, Vercel, shadcn, Tailwind, modern-web-guidance, ponytail, Trail of Bits). Ships no skill of its own.",
+  "author": {
+    "name": "Ichikawa"
+  },
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "bundle"
+  ],
+  "dependencies": [
+    "toolkit",
+    "superpowers@claude-plugins-official",
+    "supabase@claude-plugins-official",
+    "skill-creator@claude-plugins-official",
+    "claude-md-management@claude-plugins-official",
+    "mattpocock-skills",
+    "vercel-skills",
+    "shadcn",
+    "tailwind-design-system",
+    "modern-web-guidance@googlechrome",
+    "impeccable@impeccable",
+    "ponytail@ponytail",
+    "differential-review@trailofbits",
+    "fp-check@trailofbits",
+    "sharp-edges@trailofbits",
+    "static-analysis@trailofbits",
+    "supply-chain-risk-auditor@trailofbits",
+    "insecure-defaults@trailofbits"
+  ]
+}
