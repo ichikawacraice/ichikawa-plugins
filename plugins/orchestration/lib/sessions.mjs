@@ -24,11 +24,14 @@ const PIPELINE_POSITION = { planning: 0, execution: 1, review: 2, pr: 3 };
 const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const idNumber = (id) => Number(/(\d+)$/.exec(String(id ?? ''))?.[1] ?? Number.MAX_SAFE_INTEGER);
 
-/** A folder's project: a worktree at `<repo>/.claude/worktrees/<name>` counts as `<repo>`; otherwise, the last name. */
+/**
+ * A folder's project: a worktree at `<repo>/.claude/worktrees/<name>` counts as `<repo>`; otherwise, the last name.
+ * A Windows folder (`C:\…\repo`) works the same.
+ */
 export function projectOfFolder(cwd) {
   const t = text(cwd);
   if (!t) return null;
-  return t.replace(/\/+$/, '').replace(/\/\.claude\/worktrees\/[^/]+$/, '').split('/').pop() || null;
+  return t.replace(/\\/g, '/').replace(/\/+$/, '').replace(/\/\.claude\/worktrees\/[^/]+$/, '').split('/').pop() || null;
 }
 
 /** One session from the file, without trusting it: anything without a `sessionId` is left out. */

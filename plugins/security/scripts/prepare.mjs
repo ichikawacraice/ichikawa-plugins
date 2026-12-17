@@ -38,7 +38,7 @@ export function has(cmd) {
   return spawnSync(cmd, ['--version'], { stdio: 'ignore' }).error?.code !== 'ENOENT'
 }
 
-export const NO_GITLEAKS = 'skipped: gitleaks not installed (brew install gitleaks; on Windows, winget install gitleaks); the review goes on with the reviewer only'
+export const NO_GITLEAKS = 'skipped: gitleaks not installed (brew install gitleaks; on Windows, winget install --id Gitleaks.Gitleaks -e); the review goes on with the reviewer only'
 
 // Each diff line with its file, kind (' ', '+', '-') and line in the file (new for ' ' and '+', old for '-').
 export function readDiff(text) {

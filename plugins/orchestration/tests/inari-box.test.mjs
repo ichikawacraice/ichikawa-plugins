@@ -40,7 +40,8 @@ test('with ICHIKAWA_HOME and without INARI_CAIXA the box is off', () => {
 test("writes the card in Inari's format", () => {
   const path = writeCard(PROJECT, QUESTION);
   assert.equal(path, join(box, 'entrada', 'ICH-Q7.json'));
-  assert.equal(statSync(path).mode & 0o777, 0o600);
+  // Windows has no POSIX permissions: chmod only toggles read-only, and the mode read is 0o666.
+  if (process.platform !== 'win32') assert.equal(statSync(path).mode & 0o777, 0o600);
   assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), {
     versao: 1, id: 'ICH-Q7', origem: 'kit-orquestracao', titulo: 'T', corpo: 'C', seNaoDecidir: 'S', recomendacao: 'R',
     projeto: PROJECT, resposta: { tipo: 'texto', padrao: 'Yes, follow the recommendation.' },

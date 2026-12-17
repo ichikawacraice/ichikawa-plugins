@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 import { buildFixture } from './fixture.mjs'
 import { hasCommand } from '../tools.mjs'
+import { summarizeRules } from '../rules.mjs'
 
 const RULES = fileURLToPath(new URL('../../rules/house.yaml', import.meta.url))
 const engine = ['opengrep', 'semgrep'].find(hasCommand)
@@ -21,7 +22,8 @@ test('house rules catch the body, the raw error and the credential, and spare th
   writeFileSync(join(root, 'node/constants/auth.ts'), `export const LOJA_APP_KEY = '${'k'.repeat(12)}'\nexport const LOJA_APP_TOKEN =\n  '${'t'.repeat(40)}'\nexport const TOKEN_TTL = '3600s'\n`)
   const r = spawnSync(engine, ['scan', '--config', RULES, '--json', '--metrics=off', '--quiet', '.'], { cwd: root, encoding: 'utf8' })
   assert.ok([0, 1].includes(r.status), r.stderr)
-  const findings = JSON.parse(r.stdout).results.map((a) => `${a.check_id.split('.').pop()} ${a.path}`)
+  // Through summarizeRules, as the plugin uses it: on Windows the engine returns the path with \, and the scan compares it with /.
+  const findings = summarizeRules(JSON.parse(r.stdout)).map((a) => `${a.rule} ${a.file}`)
   const has = (id, file) => assert.ok(findings.includes(`${id} ${file}`), `${id} in ${file}: ${findings.join(', ')}`)
   has('casa-corpo-sensivel', 'node/middlewares/clubeAutorizar.ts')
   has('casa-erro-cru', 'node/middlewares/clubeAutorizar.ts')

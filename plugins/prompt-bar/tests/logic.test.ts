@@ -2,6 +2,9 @@ import { expect, test } from 'claude-code/testing'
 
 import {
   detachedArgv,
+  deleteArgv,
+  moveArgv,
+  openUrlArgv,
   watcherWarning,
   installHere,
   saoPauloIso,
@@ -130,10 +133,26 @@ test('readCounter and labelWithBadge: a lone integer becomes a badge; zero, fail
   expect(labelWithBadge('Questions', null)).toBe('Questions')
 })
 
-test('detachedArgv: the command goes as "$@", not interpreted by the shell', () => {
+test('detachedArgv: through node (Windows has no sh), the command goes as arguments, with no shell', () => {
   const argv = detachedArgv(['node', '/r/a b.mjs', '; rm -rf /'])
-  expect(argv.slice(0, 4)).toEqual(['/bin/sh', '-c', 'nohup "$@" </dev/null >/dev/null 2>&1 &', 'prompt-bar'])
-  expect(argv.slice(4)).toEqual(['node', '/r/a b.mjs', '; rm -rf /'])
+  expect(argv.slice(0, 2)).toEqual(['node', '-e'])
+  expect(argv[2]).toContain('detached: true')
+  expect(argv[2]).not.toContain('shell')
+  expect(argv.slice(3)).toEqual(['node', '/r/a b.mjs', '; rm -rf /'])
+})
+
+test('openUrlArgv: open on macOS, explorer.exe on Windows', () => {
+  expect(openUrlArgv('http://127.0.0.1:4747', false)).toEqual(['open', 'http://127.0.0.1:4747'])
+  expect(openUrlArgv('http://127.0.0.1:4747', true)).toEqual(['explorer.exe', 'http://127.0.0.1:4747'])
+})
+
+test('moveArgv and deleteArgv: through node, with no mv/rm/mkdir (Windows has none), paths as arguments', () => {
+  const move = moveArgv('C:\\a b\\x.tmp', '/c/d; rm -rf /')
+  expect(move.slice(0, 2)).toEqual(['node', '-e'])
+  expect(move.slice(3)).toEqual(['move', 'C:\\a b\\x.tmp', '/c/d; rm -rf /'])
+  expect(deleteArgv('/p/q.json').slice(3)).toEqual(['delete', '/p/q.json'])
+  expect(move[2]).toBe(deleteArgv('x')[2])
+  for (const argv of [move, deleteArgv('x')]) expect(argv.some(a => /^(mv|rm|mkdir)$/.test(a))).toBe(false)
 })
 
 test('cache: mm:ss clock, frame at 20 and 10 min, none while the turn runs', () => {

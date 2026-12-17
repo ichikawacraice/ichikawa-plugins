@@ -33,7 +33,19 @@ On the first run, the command checks the tools below and asks once whether to in
 brew install gitleaks trufflehog semgrep osv-scanner
 ```
 
-On Windows: `winget install gitleaks` and `winget install trufflesecurity.trufflehog`. The scripts and hooks are Node, which Claude Code already ships, and work on macOS, Linux and Windows.
+On Windows, see [On Windows](#on-windows). The scripts and hooks are Node, which Claude Code already ships, and work on macOS, Linux and Windows.
+
+### On Windows
+
+```powershell
+winget install --id Gitleaks.Gitleaks -e
+winget install --id Google.OSVScanner -e
+pip install semgrep    # or: uv tool install semgrep
+```
+
+TruffleHog and Semgrep are not on winget. For TruffleHog, download `trufflehog_<version>_windows_amd64.tar.gz` from the [releases](https://github.com/trufflesecurity/trufflehog/releases) and put `trufflehog.exe` in a PATH folder.
+
+The hook calls the `claude` on the PATH (the installer's, `~/.local/bin/claude.exe`), which has its own login, separate from the desktop app. The warning `claude -p exited with 1` is usually that login expiring: run `claude` in a terminal and sign in again.
 
 | Tool | What for | Without it |
 |---|---|---|
@@ -139,7 +151,7 @@ Medium also asks for confirmation when it goes past 10 batches (about 250 files)
 
 You don't need to remember to run it.
 
-**In Claude Code, it comes enabled.** When Claude is about to run `gh pr create` or `git push`, the plugin runs `/security:review light` first, with the default base. The command **goes on either way**: the hook only shows the result and, if there is a high finding or a secret, tells you and Claude. It runs once per commit: a second push of the same commit doesn't repeat it. The first push of a new commit waits for the review, 20 seconds to 2 minutes.
+**In Claude Code, it comes enabled.** When Claude is about to run `gh pr create` or `git push` (through the Bash tool, or PowerShell on Windows), the plugin runs `/security:review light` first, with the default base. The command **goes on either way**: the hook only shows the result and, if there is a high finding or a secret, tells you and Claude. It runs once per commit: a second push of the same commit doesn't repeat it. The first push of a new commit waits for the review, 20 seconds to 2 minutes.
 
 **On `git push` from the terminal, optional per repository:**
 
@@ -154,7 +166,7 @@ You don't need to remember to run it.
 - After updating the plugin, run `/security:enable-in-repo` again to update the hook's copy.
 - A pre-push installed under the old name (`seguranca`) counts as this plugin's: `enable-in-repo` replaces it and `disable-in-repo` removes it, along with the old copy in `.git/seguranca/` (see [Upgrading from `seguranca`](#upgrading-from-seguranca)).
 
-If the review doesn't run (no base, `claude` not in the PATH), the hook warns and keeps nothing: it tries again on the next push. What it keeps lives in `.git/security/`, outside the repository.
+If the review doesn't run (no base, `claude` not in the PATH, an expired `claude` login), the hook warns and keeps nothing: it tries again on the next push. What it keeps lives in `.git/security/`, outside the repository.
 
 ## Read the result
 
@@ -214,7 +226,7 @@ Removing it from the code isn't enough: anyone with access to the repository rea
 
 ## Maintaining the plugin
 
-- Tests of the model-free part (preparation, tools, house rules, surface map, the scan's target and batches, hooks with a fake `claude`, pre-push on a local remote, and `scan-store` against a fake store on a local server that records the methods it receives): `node --test plugins/security/scripts/tests/*.test.mjs`. The rules test is skipped without Semgrep.
+- Tests of the model-free part (preparation, tools, house rules, surface map, the scan's target and batches, hooks with a fake `claude`, pre-push on a local remote, and `scan-store` against a fake store on a local server that records the methods it receives): `node --test plugins/security/scripts/tests/*.test.mjs`. The rules test is skipped without Semgrep; without gitleaks, the tests that depend on it are skipped or stop checking the secret. On Windows, the "only git and node" PATH uses the two folders in place of the symlink, which needs administrator.
 - The model-free house rules are in [`rules/house.yaml`](rules/house.yaml); the public route without a session comes from the map (`scripts/surface.mjs`).
 - gitleaks runs with the plugin's config ([`rules/gitleaks.toml`](rules/gitleaks.toml): the default rules plus credential in a constant) and with `--ignore-gitleaks-allow`. The `.gitleaks.toml` and `gitleaks:allow` comments of the repository under review don't hide a secret from the review.
 - In the hooks, the unattended `claude -p` can only run the plugin's `prepare.mjs`, not any `node`. The pre-push and the `scan` mark live in git's common dir: they hold for every worktree.

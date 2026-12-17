@@ -4,9 +4,9 @@
 // The comparison is by the path relative to the repository root, the same across different worktrees.
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { notify, pathOf, readInput, run } from './common.mjs';
+import { notify, pathOf, readInput, run, withSlash } from './common.mjs';
 import * as state from '../lib/state.mjs';
 import { touchesArea } from '../lib/area.mjs';
 
@@ -14,7 +14,10 @@ const GIT_TIMEOUT_MS = 5_000;
 
 const real = (p) => { try { return realpathSync(p); } catch { return null; } };
 
-/** The file's path relative to its repository root, or `null` outside a repository. */
+/**
+ * The file's path relative to its repository root, with `/` (the area is saved that way), or `null` outside a
+ * repository. On Windows `relative` returns `\` and, across different drives, the absolute path.
+ */
 export function relativeToRepo(absolutePath, cwd) {
   try {
     const folder = real(dirname(absolutePath)) ?? real(cwd);
@@ -23,7 +26,7 @@ export function relativeToRepo(absolutePath, cwd) {
       encoding: 'utf8', timeout: GIT_TIMEOUT_MS, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
     const rel = relative(real(top), join(folder, basename(absolutePath)));
-    return rel && !rel.startsWith('..') ? rel : null;
+    return rel && !rel.startsWith('..') && !isAbsolute(rel) ? withSlash(rel) : null;
   } catch { return null; }
 }
 

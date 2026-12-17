@@ -10,7 +10,8 @@ import { readInput, run } from './common.mjs';
 const TRANSCRIPT_TAIL = 512 * 1024;
 // Only at the start of a line (after a list marker, quote or heading): `**D34` or `**IZA-Q9`.
 const BLOCK = /^[ \t>#*+-]*\*\*(?:D(\d+)|([A-Z0-9]{3})-(Q\d+))\b/gm;
-const RECORDS_QUESTION = /\bquestions\s+new\b/;
+// `questions.cmd`: the explicit CLI name in PowerShell and cmd on Windows.
+const RECORDS_QUESTION = /\bquestions(?:\.cmd)?\s+new\b/;
 
 // A `Dn` block only counts when it asks for a decision: a recommendation in its excerpt (up to the next block) or `?` on the
 // title line, and the title line doesn't say it was already decided. Without this, the recap (`**D19, accepted by the operator:**`,

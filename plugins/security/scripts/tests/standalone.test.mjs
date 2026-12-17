@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync, symlinkSync } from 'node:fs'
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { buildFixture } from './fixture.mjs'
+import { pathWithOnlyGitAndNode } from './environment.mjs'
 
 const SCRIPT = fileURLToPath(new URL('../standalone.mjs', import.meta.url))
 const PREPARE = fileURLToPath(new URL('../prepare.mjs', import.meta.url))
@@ -161,10 +162,8 @@ test('the pre-push installed under the old name `seguranca` is still ours: enabl
 test('prepare without gitleaks goes on with triage and says it skipped', () => {
   const dir = mkdtempSync(join(tmpdir(), 'security-path-'))
   const root = buildFixture(join(dir, 'repo'))
-  const bin = join(dir, 'bin')
-  mkdirSync(bin)
-  for (const cmd of ['git', 'node']) symlinkSync(execFileSync('which', [cmd], { encoding: 'utf8' }).trim(), join(bin, cmd))
-  const r = spawnSync(join(bin, 'node'), [PREPARE, 'HEAD~1'], { cwd: root, encoding: 'utf8', env: { ...process.env, PATH: bin } })
+  const { path, node } = pathWithOnlyGitAndNode()
+  const r = spawnSync(node, [PREPARE, 'HEAD~1'], { cwd: root, encoding: 'utf8', env: { ...process.env, PATH: path } })
   assert.equal(r.status, 0, r.stderr)
   const json = JSON.parse(r.stdout)
   assert.equal(json.stop, false)
@@ -187,7 +186,7 @@ test("a pre-push enabled in a worktree holds in the main clone, with the plugin'
 
   // without the copy (deleted by hand), the hook exits 0 and the push goes on
   execFileSync('git', ['worktree', 'remove', '--force', wt], { cwd: root })
-  spawnSync('rm', ['-f', join(root, '.git/security/pre-push.mjs')])
+  rmSync(join(root, '.git/security/pre-push.mjs'), { force: true })
   const noCopy = spawnSync('git', ['push', '-q', 'origin', 'HEAD:refs/heads/d'], { cwd: root, env, encoding: 'utf8' })
   assert.equal(noCopy.status, 0, noCopy.stderr)
 })

@@ -1,5 +1,5 @@
 // The question page's requests: the page (a local server, without the app's tools) writes `requests/<uuid>.json`;
-// the target session's mod takes the request at once (atomic mv to `taken/`) and delivers it as a prompt, with no
+// the target session's mod takes the request at once (atomic rename to `taken/`) and delivers it as a prompt, with no
 // sender; the fallback's and any other live session's only after a delay (`waitBeforeTaking`), and then through
 // `send_message` with the notice that the sender doesn't know what it is about. Runs and deletes; a failure goes to
 // `failed/` with the reason. Files only, at most every 5 s.
@@ -7,7 +7,17 @@
 import type { EngineInterface } from 'claude-code'
 
 import type { Request } from '../types'
-import { NOT_JSON, REQUEST_FILE_NAME, REQUEST_WRITING_MS, SENDER_NOTICE, readRequest, sessionGone, waitBeforeTaking } from './logic'
+import {
+  NOT_JSON,
+  REQUEST_FILE_NAME,
+  REQUEST_WRITING_MS,
+  SENDER_NOTICE,
+  deleteArgv,
+  moveArgv,
+  readRequest,
+  sessionGone,
+  waitBeforeTaking,
+} from './logic'
 
 const FS_TIMEOUT_MS = 5_000
 const SEND_TIMEOUT_MS = 60_000
@@ -22,16 +32,15 @@ export const requestFolders = (base: string): Folders => ({
   failed: `${base}/requests/failed`,
 })
 
-/** The atomic mv (rename): of two sessions, only one succeeds; the other sees the file vanish. */
+/** The atomic rename: of two sessions, only one succeeds; the other sees the file vanish. */
 async function take($: EngineInterface, f: Folders, name: string): Promise<boolean> {
-  await $.process.run(['mkdir', '-p', f.taken], { timeoutMs: FS_TIMEOUT_MS })
-  const r = await $.process.run(['mv', `${f.requests}/${name}`, `${f.taken}/${name}`], { timeoutMs: FS_TIMEOUT_MS })
+  const r = await $.process.run(moveArgv(`${f.requests}/${name}`, `${f.taken}/${name}`), { timeoutMs: FS_TIMEOUT_MS })
 
   return r.exitCode === 0
 }
 
 async function remove($: EngineInterface, path: string): Promise<void> {
-  await $.process.run(['rm', '-f', path], { timeoutMs: FS_TIMEOUT_MS })
+  await $.process.run(deleteArgv(path), { timeoutMs: FS_TIMEOUT_MS })
 }
 
 /** Writes the request to `failed/` with the reason and removes the original (from `requests/` or from `taken/`). */

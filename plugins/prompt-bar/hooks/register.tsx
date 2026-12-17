@@ -14,6 +14,8 @@ import {
   WATCHER_TIMEOUT_MS,
   REQUESTS_INTERVAL_MS,
   detachedArgv,
+  openUrlArgv,
+  moveArgv,
   readAway,
   readBarJson,
   DEFAULT_EFFECTS,
@@ -121,17 +123,30 @@ async function readMotion($: EngineInterface): Promise<boolean> {
   return wantsLessMotion(variable, output)
 }
 
+const withoutTrailingSlash = (folder: string): string => folder.replace(/[\\/]+$/, '')
+
+/**
+ * The home folder: `HOME` (macOS, Linux, Git Bash) or `USERPROFILE` (Windows, where the app's process has no `HOME`).
+ * With neither, it refuses: the path would become `undefined/.claude/…` relative to the project folder.
+ */
+async function homeFolder($: EngineInterface): Promise<string> {
+  const home = (await $.env.get('HOME')) || (await $.env.get('USERPROFILE'))
+  if (!home) throw new Error("neither HOME nor USERPROFILE is set: don't know where ~/.claude is")
+
+  return withoutTrailingSlash(home)
+}
+
 async function ichikawaFolder($: EngineInterface): Promise<string> {
   const own = await $.env.get('ICHIKAWA_HOME')
-  if (own) return own.replace(/\/+$/, '')
+  if (own) return withoutTrailingSlash(own)
 
-  return `${await $.env.get('HOME')}/.claude/ichikawa`
+  return `${await homeFolder($)}/.claude/ichikawa`
 }
 
 async function claudeFolder($: EngineInterface): Promise<string> {
   const config = await $.env.get('CLAUDE_CONFIG_DIR')
 
-  return config ? config.replace(/\/+$/, '') : `${await $.env.get('HOME')}/.claude`
+  return config ? withoutTrailingSlash(config) : `${await homeFolder($)}/.claude`
 }
 
 async function readIfExists($: EngineInterface, path: string): Promise<string | null> {
@@ -445,7 +460,9 @@ async function openInApp($: EngineInterface, b: Button, url: string): Promise<vo
   try {
     r = (await $.tool.call({ tool: APP_BROWSER_TOOL, url } as never)) as typeof r
   } catch {
-    await $.process.run(['open', url], { timeoutMs: COUNTER_TIMEOUT_MS })
+    // The engine doesn't say the system; Windows puts `OS=Windows_NT` in every process's environment.
+    const windows = (await $.env.get('OS')) === 'Windows_NT'
+    await $.process.run(openUrlArgv(url, windows), { timeoutMs: COUNTER_TIMEOUT_MS })
     return
   }
   if (r.deny !== undefined) $.ui.toast(`"${b.label}": the app didn't open the browser (${r.deny || 'denied'}).`)
@@ -507,8 +524,8 @@ export async function writeSessions($: EngineInterface): Promise<void> {
     )
     const temp = `${target}.${own[0]?.sessionId ?? 'prompt-bar'}.tmp`
     await $.fs.write(temp, fileText(mergeSessions(own, [...listed, ...found.flat()]), await $.clock.now(), own[0]?.sessionId ?? null))
-    const r = await $.process.run(['mv', temp, target], { timeoutMs: COUNTER_TIMEOUT_MS })
-    if (r.exitCode !== 0) throw new Error(r.stderr.trim() || `mv exited with ${r.exitCode}`)
+    const r = await $.process.run(moveArgv(temp, target), { timeoutMs: COUNTER_TIMEOUT_MS })
+    if (r.exitCode !== 0) throw new Error(r.stderr.trim() || `the rename exited with ${r.exitCode}`)
     sessionsError = ''
   } catch (err) {
     // The same error every minute reaches the log only once.

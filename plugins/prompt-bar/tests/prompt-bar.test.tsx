@@ -36,6 +36,11 @@ const INSTALLED_JSON = JSON.stringify({
   },
 })
 
+/** The run that lets the command go through node (`detachedArgv`): [node, -e, script, ...command]. */
+const detached = (a: string[]) => a[0] === 'node' && a[1] === '-e' && String(a[2]).includes('detached: true')
+/** The run that moves `from` to `to` through node (`moveArgv`). */
+const moved = (a: string[]) => a[0] === 'node' && a[1] === '-e' && a[3] === 'move'
+
 function engine(on: On, opt: Options = {}) {
   const files = new Map<string, string>(Object.entries({
     [INSTALLED]: INSTALLED_JSON,
@@ -59,20 +64,22 @@ function engine(on: On, opt: Options = {}) {
     return { value: undefined }
   })
   on('settings.read', (_, e) => ({ value: (e.source ? settings[e.source] : {}) ?? {} }) as never)
+  // On Windows the engine hands over the path in the system's form (`C:\\tmp\\test-home\\…`): the fake fs keeps it with `/`.
+  const n = (p: string) => p.replace(/^[A-Za-z]:(?=[\\/])/, '').replace(/\\/g, '/')
   const children = (dir: string) => [...files.keys()].filter(k => k.startsWith(`${dir}/`) && !k.slice(dir.length + 1).includes('/'))
-  on('fs.exists', (_, e) => ({ value: files.has(e.path) || [...files.keys()].some(k => k.startsWith(`${e.path}/`)) }))
-  on('fs.list', (_, e) => ({ value: children(e.path ?? '').map(k => ({ name: k.slice((e.path ?? '').length + 1), kind: 'file' as const, size: 1, mtimeMs: 0, isLink: false })) }))
+  on('fs.exists', (_, e) => ({ value: files.has(n(e.path)) || [...files.keys()].some(k => k.startsWith(`${n(e.path)}/`)) }))
+  on('fs.list', (_, e) => ({ value: children(n(e.path ?? '')).map(k => ({ name: k.slice(n(e.path ?? '').length + 1), kind: 'file' as const, size: 1, mtimeMs: 0, isLink: false })) }))
   on('fs.read', (_, e) => {
-    const t = files.get(e.path)
+    const t = files.get(n(e.path))
     if (t === undefined) throw new Error(`ENOENT ${e.path}`)
     return { value: t }
   })
   on('fs.stat', (_, e) => {
-    if (!files.has(e.path)) throw new Error(`ENOENT ${e.path}`)
-    return { value: { kind: 'file' as const, size: files.get(e.path)?.length ?? 0, mtimeMs: 0, isLink: false } } as never
+    if (!files.has(n(e.path))) throw new Error(`ENOENT ${e.path}`)
+    return { value: { kind: 'file' as const, size: files.get(n(e.path))?.length ?? 0, mtimeMs: 0, isLink: false } } as never
   })
   on('fs.write', (_, e) => {
-    files.set(e.path, e.text)
+    files.set(n(e.path), e.text)
     return { value: undefined }
   })
   const runs: string[][] = []
@@ -82,19 +89,20 @@ function engine(on: On, opt: Options = {}) {
     const argv = [...e.argv]
     runs.push(argv)
     timeouts.push((e as { init?: { timeoutMs?: number } }).init?.timeoutMs)
-    if (argv[0] === 'mkdir') return ok({ exitCode: 0 })
-    if (argv[0] === 'mv') {
-      const t = files.get(argv[1] as string)
-      if (opt.mvFails || t === undefined) return ok({ exitCode: 1, stderr: 'No such file' })
-      files.delete(argv[1] as string)
-      files.set(argv[2] as string, t)
+    // Move and delete go through node (`moveArgv`, `deleteArgv`): [node, -e, script, op, ...paths].
+    if (argv[0] === 'node' && argv[1] === '-e' && (argv[3] === 'move' || argv[3] === 'delete')) {
+      const [op, from, to] = argv.slice(3).map(a => n(a as string)) as [string, string, string | undefined]
+      if (op === 'delete') {
+        files.delete(from)
+        return ok({ exitCode: 0 })
+      }
+      const t = files.get(from)
+      if (opt.mvFails || t === undefined || to === undefined) return ok({ exitCode: 1, stderr: 'ENOENT' })
+      files.delete(from)
+      files.set(to, t)
       return ok({ exitCode: 0 })
     }
-    if (argv[0] === 'rm') {
-      for (const a of argv.slice(2)) files.delete(a)
-      return ok({ exitCode: 0 })
-    }
-    if (argv[0] === '/bin/sh') return ok({ exitCode: 0 })
+    if (detached(argv)) return ok({ exitCode: 0 })
     const r = opt.counter?.(argv) ?? { exitCode: 0, stdout: '3\n' }
     if (r === 'hang') throw new Error('timeout')
     return ok(r)
@@ -233,8 +241,8 @@ test('buttons: the click runs the command detached, with the root replaced', asy
   const m = await start($, on)
   const ui = await mount($, 'desktop')
   await ui.press({ key: 'orchestration@ichikawa/questions' })
-  const sh = m.runs.find(a => a[0] === '/bin/sh')
-  expect(sh?.slice(4)).toEqual(['node', `${ORC}/bin/questions.mjs`, 'page', '--open'])
+  const sh = m.runs.find(detached)
+  expect(sh?.slice(3)).toEqual(['node', `${ORC}/bin/questions.mjs`, 'page', '--open'])
   expect(m.toasts).toEqual([])
   await ui.unmount()
 })
@@ -248,7 +256,7 @@ test("buttons: with url, waits for the command to start the page and opens it in
   const ui = await mount($, 'desktop')
   await ui.press({ key: 'orchestration@ichikawa/questions' })
   expect(m.runs).toContainEqual(['node', `${ORC}/lib/cli.mjs`, 'serve'])
-  expect(m.runs.find(a => a[0] === '/bin/sh')).toBeUndefined()
+  expect(m.runs.find(detached)).toBeUndefined()
   const browser = m.calls.find(c => c.tool === 'mcp__Claude_Browser__preview_start')
   expect(browser?.url).toBe('http://127.0.0.1:4800')
   expect(m.runs.find(a => a[0] === 'open')).toBeUndefined()
@@ -268,6 +276,22 @@ test("buttons: with url and without the app's browser (terminal), opens in the s
   await ui.press({ key: 'orchestration@ichikawa/questions' })
   expect(m.runs).toContainEqual(['open', 'http://127.0.0.1:4800'])
   expect(m.toasts).toEqual([])
+  await ui.unmount()
+})
+
+test('buttons: on Windows, without the app\'s browser, opens through explorer.exe (there is no open)', async ($, on) => {
+  const m = await start($, on, {
+    files: { [`${ORC}/bar.json`]: BAR_JSON_WITH_URL },
+    env: { OS: 'Windows_NT' },
+    tool: tool => {
+      if (tool === 'mcp__Claude_Browser__preview_start') throw new Error('no tool named mcp__Claude_Browser__preview_start')
+      return { text: 'ok' }
+    },
+  })
+  const ui = await mount($, 'terminal')
+  await ui.press({ key: 'orchestration@ichikawa/questions' })
+  expect(m.runs).toContainEqual(['explorer.exe', 'http://127.0.0.1:4800'])
+  expect(m.runs.find(a => a[0] === 'open')).toBeUndefined()
   await ui.unmount()
 })
 
@@ -357,6 +381,25 @@ test('away: ICHIKAWA_HOME changes the folder', async ($, on) => {
   expect(m.files.has('/tmp/other/away.json')).toBe(true)
 })
 
+test('away: without HOME (Windows), the folder comes from USERPROFILE', async ($, on) => {
+  const m = await start($, on, { env: { HOME: '', USERPROFILE: 'C:\\Users\\x' } })
+  const ui = await mount($, 'desktop')
+  await ui.press({ key: 'away' })
+  await ui.unmount()
+  const written = [...m.files.keys()]
+  expect(written.some(k => k.endsWith('/Users/x/.claude/ichikawa/away.json'))).toBe(true)
+  expect(written.some(k => k.includes('undefined'))).toBe(false)
+})
+
+test('away: without HOME or USERPROFILE, does not write to undefined/ and warns in the log', async ($, on) => {
+  const m = await start($, on, { env: { HOME: '', USERPROFILE: '' } })
+  const ui = await mount($, 'desktop')
+  await ui.press({ key: 'away' })
+  await ui.unmount()
+  expect([...m.files.keys()].some(k => k.includes('undefined'))).toBe(false)
+  expect(m.logs.some(l => l.includes('neither HOME nor USERPROFILE'))).toBe(true)
+})
+
 // ---- the page's requests ----
 
 const request = (extra: Record<string, unknown> = {}) =>
@@ -368,7 +411,7 @@ test('requests: replying to another session sends send_message and deletes the r
   const sent = m.calls.find(c => c.tool === 'mcp__ccd_session_mgmt__send_message')
   expect(sent?.session_id).toBe('local_other')
   expect(sent?.message).toBe(`${SENDER_NOTICE}\n\nGo ahead and delete.`)
-  expect(m.runs.some(a => a[0] === 'mv' && a[2] === `${ICH}/requests/taken/r1.json`), 'taken by mv').toBe(true)
+  expect(m.runs.some(a => moved(a) && a[5] === `${ICH}/requests/taken/r1.json`), 'taken by rename').toBe(true)
   expect([...m.files.keys()].filter(k => k.includes('/requests/'))).toEqual([])
 })
 
@@ -418,7 +461,7 @@ test("requests: the fallback's orchestrator steps in before any other and receiv
   expect(m.prompts).toEqual(["The owner won't receive it: Go ahead and delete."])
 })
 
-test('requests: another session took it first (mv fails): nothing is sent', async ($, on) => {
+test('requests: another session took it first (the rename fails): nothing is sent', async ($, on) => {
   const m = await start($, on, { files: { [`${ICH}/requests/r1.json`]: request() }, mvFails: true })
   await m.clock.advance(5_000)
   expect(m.calls.filter(c => !APP_READ.test(String(c.tool))).length).toBe(0)
@@ -466,7 +509,7 @@ test("requests: without the folder it reads nothing beyond checking it doesn't e
   const m = await start($, on)
   const before = m.runs.length
   await m.clock.advance(5_000)
-  expect(m.runs.filter(a => a[0] === 'mv' || a[0] === 'mkdir').length).toBe(0)
+  expect(m.runs.filter(moved).length).toBe(0)
   expect(m.runs.length).toBe(before)
 })
 
@@ -503,7 +546,7 @@ test('sessions: on open and every 60 s writes app-sessions.json with its own ses
   expect(written.sessions.map((s: { sessionId: string }) => s.sessionId)).toEqual([ME, 'local_f7'])
   expect(written.sessions[1]).toMatchObject({ isRunning: true, prNumber: 9, prState: 'OPEN', link: 'claude://x/local_f7' })
   expect(written.sessions[1].group).toBeUndefined()
-  expect(m.runs.some(a => a[0] === 'mv' && String(a[1]).endsWith('.tmp') && a[2] === SESSIONS_PATH)).toBe(true)
+  expect(m.runs.some(a => moved(a) && String(a[4]).endsWith('.tmp') && a[5] === SESSIONS_PATH)).toBe(true)
   expect([...m.files.keys()].some(k => k.endsWith('.tmp'))).toBe(false)
   await m.clock.advance(61_000)
   expect(listReads(m)).toBe(2)

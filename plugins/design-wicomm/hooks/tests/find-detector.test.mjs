@@ -33,7 +33,7 @@ function scenario() {
   const register = (...entries) => writeFileSync(join(home, '.claude', 'plugins', 'installed_plugins.json'),
     JSON.stringify({ version: 2, plugins: { 'impeccable@impeccable': entries } }));
   const run = (cwd = front) => {
-    const r = spawnSync('node', [SCRIPT], { cwd, env: { ...process.env, HOME: home }, encoding: 'utf8', timeout: 10_000, killSignal: 'SIGKILL' });
+    const r = spawnSync('node', [SCRIPT], { cwd, env: { ...process.env, HOME: home, USERPROFILE: home }, encoding: 'utf8', timeout: 10_000, killSignal: 'SIGKILL' });
     assert.notEqual(r.status, null, `the script did not finish: ${r.stderr}`);
     return r;
   };

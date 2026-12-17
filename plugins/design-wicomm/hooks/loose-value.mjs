@@ -104,7 +104,7 @@ export function decide(event, ctx) {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
       additionalContext:
-        `Loose value in the screen being written (${path.split("/").pop()}): ${shown}${rest}. ` +
+        `Loose value in the screen being written (${path.split(sep).join("/").split("/").pop()}): ${shown}${rest}. ` +
         "The base asks for a token: color, space, type, radius, shadow and duration come from the DESIGN scale, the voice color comes from the color idiom (COR-05), and icons only from `lucide-react`. " +
         "Swap in the token; if the scale does not have the value, it goes into the token with a reason (or into the local exception `valorSolto.ignorar` of design/design-system.json). " +
         "This is a warning: the CI guard is what rejects.",

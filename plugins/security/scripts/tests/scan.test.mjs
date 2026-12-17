@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { buildFixture, FAKE_SECRET } from './fixture.mjs'
+import { HAS_GITLEAKS } from './environment.mjs'
 import { resolveSince } from '../scan.mjs'
 
 const SCRIPT = fileURLToPath(new URL('../scan.mjs', import.meta.url))
@@ -42,7 +43,7 @@ test('whole repository: secret without its value, map, rules and batches; deep a
   const { out, json } = scan(root, 'medium')
   assert.equal(json.scope, 'whole repository')
   assert.ok(!out.includes(FAKE_SECRET))
-  assert.ok(json.secrets.some((s) => s.file === 'node/clients/clube.ts' && s.line === 8 && s.type === 'credencial-em-constante'))
+  if (HAS_GITLEAKS) assert.ok(json.secrets.some((s) => s.file === 'node/clients/clube.ts' && s.line === 8 && s.type === 'credencial-em-constante'))
   assert.ok(json.secrets.every((s) => !('Secret' in s) && !('Match' in s)))
   const club = json.surface.entries.find((e) => e.route === '/_v/api/clube/authorize')
   assert.equal(club.checksSession, false)

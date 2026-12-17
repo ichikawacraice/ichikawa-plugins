@@ -12,6 +12,7 @@ const S = (...names) => new Set(names);
 
 const plan = (content, extra = {}) => ({ tool_name: 'Write', cwd: tmp, tool_input: { file_path: join(tmp, 'docs/plans/2026-12-01-new.md'), content }, ...extra });
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
+const powershell = (command) => ({ tool_name: 'PowerShell', tool_input: { command } });
 const agent = (subagent_type, tool_name = 'Agent') => ({ tool_name, tool_input: { subagent_type, prompt: 'x' } });
 
 test('calledSkills finds Skill tool_use and command-name, and ignores loose text', () => {
@@ -84,6 +85,24 @@ test('a fix commit with debug or receive-review passes; a non-fix commit passes'
   assert.equal(decide(bash('git commit -m "fixture: x"'), S()), null);
   assert.equal(decide(bash('git status'), S()), null);
   assert.equal(decide(bash('git commit -m "$(cat <<\'EOF\'\nfeat: x\n\nfix: y\nEOF\n)"'), S()), null);
+});
+
+test('in PowerShell a fix commit is also refused, with -m or a here-string; the here-string in bash changes nothing', () => {
+  for (const c of [
+    'git commit -m "fix: x"',
+    'git.exe commit -m \'fix(bar): x\'',
+    "git commit -m @'\nfix: x\n\nBody\n'@",
+    'git commit -m @"\r\n  fix: x\r\n"@',
+  ]) assert.match(decide(powershell(c), S()), /orchestration:debug/, c);
+  assert.equal(decide(powershell("git commit -m @'\nfeat: x\n\nfix: y\n'@"), S()), null);
+  assert.equal(decide(powershell("git commit -m @'\nfix: x\n'@"), S('debug')), null);
+  assert.equal(decide(bash("git commit -m @'\nfix: x\n'@"), S()), null, 'in bash the @ is part of the message');
+});
+
+test('a new plan with the Windows path (\\) is also seen', () => {
+  const p = join(tmp, 'docs', 'plans', '2026-12-01-win.md').replaceAll('/', '\\');
+  const input = { tool_name: 'Write', cwd: tmp, tool_input: { file_path: p, content: '# x' } };
+  assert.match(decide(input, S()) ?? '', /orchestration:plan/);
 });
 
 test('input with agent_id passes', () => {

@@ -11,7 +11,7 @@ Review the security of this branch's diff. Follow the steps in order. **Don't ru
 
 Arguments: `$ARGUMENTS`. The first one, if it is `light`, `medium` or `deep`, is the level (without it, `medium`); the rest is the base. `--no-install` (the hook passes it) skips step 0.
 
-0. **Tools.** Without `--no-install`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/tools.mjs"`. If any is missing, ask the developer **once**, in a single question with only the missing ones (what each one is for), whether to install them — recommend installing all of them. Run the `install` command of each one accepted. A failed install doesn't stop the review: note it under Coverage.
+0. **Tools.** Without `--no-install`: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/tools.mjs"`. If any is missing, ask the developer **once**, in a single question with only the missing ones (what each one is for), whether to install them — recommend installing all of them. Run the `install` command of each one accepted; when it is an instruction and not a command (TruffleHog on Windows), show it to the developer instead of running it. A failed install doesn't stop the review: note it under Coverage.
 
 1. **Preparation, without a model.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/prepare.mjs" <level> <base>` (without a base, leave it out).
    - Exit 2: show the error (a base that doesn't exist, outside a git repository) and stop.

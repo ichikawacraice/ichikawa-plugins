@@ -39,6 +39,10 @@ test('a turn that recorded the delivery and ends without archiving goes back to 
   assert.match(out.reason, /"self"/);
 });
 
+test('on Windows, the delivery through questions.cmd also counts', () => {
+  assert.equal(demandArchive(input(turn([DELIVER.replace('questions', 'questions.cmd')])))?.decision, 'block');
+});
+
 test('archive refused: the next turn of the same session asks again, without delivering again', () => {
   demandArchive(input(turn([DELIVER])));
   assert.equal(demandArchive(input(turn(['ls']), { stop_hook_active: true })), null, 'the forced return does not ask again');

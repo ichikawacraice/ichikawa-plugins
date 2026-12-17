@@ -19,11 +19,11 @@ export function areaFromPlan(text) {
   return normalizeArea(found);
 }
 
-/** Strips leading `./` and spaces; removes empty entries and duplicates. A folder already ends in `/` on input. */
+/** Strips leading `./` and spaces, turns Windows `\` into `/`; removes empty entries and duplicates. A folder already ends in `/`. */
 export function normalizeArea(entries) {
   const seen = new Set();
   for (const raw of entries) {
-    const path = String(raw).trim().replace(/^(\.\/)+/, '');
+    const path = String(raw).trim().replace(/\\/g, '/').replace(/^(\.\/)+/, '');
     if (path) seen.add(path);
   }
   return [...seen];

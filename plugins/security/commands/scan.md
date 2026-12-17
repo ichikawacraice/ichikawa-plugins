@@ -11,7 +11,7 @@ Scan this repository's security. Follow the steps in order. **Don't run anything
 
 Arguments: `$ARGUMENTS` (without a level, `medium`; without a scope, the whole repository).
 
-0. **Tools.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/tools.mjs"`. If any is missing, ask the developer **once**, in a single question with only the missing ones (what each one is for), whether to install them — recommend installing all of them. Run the `install` command of each one accepted. A failed install doesn't stop the scan: note it under Coverage.
+0. **Tools.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/tools.mjs"`. If any is missing, ask the developer **once**, in a single question with only the missing ones (what each one is for), whether to install them — recommend installing all of them. Run the `install` command of each one accepted; when it is an instruction and not a command (TruffleHog on Windows), show it to the developer instead of running it. A failed install doesn't stop the scan: note it under Coverage.
 
 1. **Preparation, without a model.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scan.mjs" $ARGUMENTS`. It can take a few minutes on a large repository (git history, dependencies).
    - Exit 2: show the error and stop.

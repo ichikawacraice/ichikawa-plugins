@@ -14,7 +14,7 @@ Scan the security of the store published at `$ARGUMENTS`. Follow the steps in or
 
 0. **URL.** With no URL in `$ARGUMENTS`, ask which store and stop. Confirm with the developer, in one sentence, that the store is theirs or Wicomm's, or that the client authorized the scan; without that, stop.
 
-1. **Tools.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/tools.mjs"`. If gitleaks or TruffleHog is missing, ask **once** whether to install them (recommend both) and run the `install` of the accepted ones. Without them the scan goes on with the front-end house rules only: note it in the report.
+1. **Tools.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/tools.mjs"`. If gitleaks or TruffleHog is missing, ask **once** whether to install them (recommend both) and run the `install` of the accepted ones (when it is an instruction and not a command, show it to the developer). Without them the scan goes on with the front-end house rules only: note it in the report.
 
 2. **Scan, without a model.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scan-store.mjs" <url>`. It takes from seconds to a few minutes: one request at a time, with a pause, capped at 80 files, 40 MB and 25 APIs.
    - Exit 2: show the error and stop.

@@ -34,6 +34,7 @@ test('areaFromPlan still reads the Portuguese labels of older plans', () => {
 
 test('normalizeArea strips ./ and spaces and keeps a folder with /', () => {
   assert.deepEqual(normalizeArea([' ./a.ts ', 'src/b/', '']), ['a.ts', 'src/b/']);
+  assert.deepEqual(normalizeArea(['src\\vtex-io\\', '.\\a.ts', 'src/vtex-io/']), ['src/vtex-io/', 'a.ts'], 'the Windows \\ becomes /');
 });
 
 test('touchesArea matches file and folder', () => {

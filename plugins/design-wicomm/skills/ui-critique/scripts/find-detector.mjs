@@ -18,9 +18,13 @@ function projectRoot(start) {
   }
 }
 
+// On win32 the path is case-insensitive: the cwd comes with `C:`, installed_plugins.json may bring `c:`.
+const normalize = (c) => (process.platform === 'win32' ? resolve(c).toLowerCase() : resolve(c));
+
 function contains(folder, target) {
-  const p = resolve(folder);
-  return target === p || target.startsWith(p.endsWith(sep) ? p : p + sep);
+  const p = normalize(folder);
+  const t = normalize(target);
+  return t === p || t.startsWith(p.endsWith(sep) ? p : p + sep);
 }
 
 function installed() {

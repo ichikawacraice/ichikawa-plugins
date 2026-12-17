@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { buildFixture, FAKE_SECRET } from './fixture.mjs'
+import { NO_GITLEAKS, HAS_GITLEAKS } from './environment.mjs'
 import { readDiff, triage } from '../prepare.mjs'
 
 const SCRIPT = fileURLToPath(new URL('../prepare.mjs', import.meta.url))
@@ -25,7 +26,7 @@ test('the new public route passes triage, and the secret comes out with type and
   const categories = json.triage.map((t) => t.category)
   for (const c of ['route', 'personal data', 'configuration']) assert.ok(categories.includes(c), c)
 
-  assert.deepEqual(
+  if (HAS_GITLEAKS) assert.deepEqual(
     json.secrets.map(({ tool, file, line }) => ({ tool, file, line })),
     [
       { tool: 'gitleaks', file: 'node/clients/clube.ts', line: 8 },
@@ -37,7 +38,8 @@ test('the new public route passes triage, and the secret comes out with type and
   const diff = readFileSync(join(root, json.diff), 'utf8')
   assert.ok(diff.includes('clubeAutorizar'))
   assert.ok(!out.includes(FAKE_SECRET))
-  assert.ok(!diff.includes(FAKE_SECRET))
+  // Without gitleaks there is nothing to take out: the value stays in the local .diff (outside git), and the reviewer is forbidden to copy it.
+  if (HAS_GITLEAKS) assert.ok(!diff.includes(FAKE_SECRET))
   assert.match(json.report, /^\.security\/\d{4}-\d{2}-\d{2}-[0-9a-f]{7,}-review-medium\.md$/)
 
   const exclude = execFileSync('git', ['rev-parse', '--git-path', 'info/exclude'], { cwd: root, encoding: 'utf8' }).trim()
@@ -53,7 +55,7 @@ test('a diff with nothing sensitive stops before spending a model', () => {
   assert.equal(json.reason, 'nothing security-related in this diff')
 })
 
-test('--check takes out of the report the secret the reviewer copied', () => {
+test('--check takes out of the report the secret the reviewer copied', { skip: NO_GITLEAKS }, () => {
   const root = buildFixture(mkdtempSync(join(tmpdir(), 'security-')))
   const report = join(root, 'report.md')
   writeFileSync(report, `# Findings\n\n- clientSecret: "${FAKE_SECRET}" at node/clients/clube.ts:8\n`)
@@ -111,8 +113,8 @@ test("the repository's allowlist and gitleaks:allow don't hide a secret, and a n
   const diff = readFileSync(join(root, json.diff), 'utf8')
   assert.ok(diff.includes('chave ção.ts'), 'the new file gets into the diff')
   for (const s of [secret, FAKE_SECRET]) {
-    assert.ok(!diff.includes(s), 'secret in the diff')
+    if (HAS_GITLEAKS) assert.ok(!diff.includes(s), 'secret in the diff')
     assert.ok(!out.includes(s), 'secret in the output')
   }
-  assert.ok(json.secrets.some((s) => s.file === 'node/constants/chave ção.ts'), JSON.stringify(json.secrets))
+  if (HAS_GITLEAKS) assert.ok(json.secrets.some((s) => s.file === 'node/constants/chave ção.ts'), JSON.stringify(json.secrets))
 })

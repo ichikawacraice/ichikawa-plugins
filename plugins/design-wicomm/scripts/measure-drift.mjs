@@ -22,7 +22,7 @@
  * no code of the project.
  */
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { projectConfig } from "../hooks/config.mjs";
 import { DIRECT_PALETTE, FOREIGN_ICON, PATTERNS } from "../hooks/loose-value.mjs";
@@ -39,6 +39,9 @@ const SKIPPED = new Set(["node_modules", "dist", "build", ".next", ".git", "cove
 const TEST = /\.(test|spec|stories)\.|__tests__/;
 const DECLARES_TOKEN = /^\s*--[\w-]+\s*:/;
 const HERE = dirname(fileURLToPath(import.meta.url));
+
+/** Relative path always with `/`, the same on Windows and macOS: the regexes and the output count on the slash. */
+const relativeWithSlash = (from, to) => relative(from, to).split(sep).join("/");
 
 /** A `.ts`/`.js` that builds classes: imports `cn`/`cva`/`clsx` or has `bg-`/`text-`/`border-` in a string. */
 export const buildsClasses = (text) =>
@@ -369,7 +372,7 @@ export function stack(frontRoot) {
     tailwindConfig: twConfig,
     warnings,
     shadcn: shadcn ? { style: shadcn.style ?? null, registries: Object.keys(shadcn.registries ?? {}) } : null,
-    uiFolder: uiFolder ? relative(frontRoot, uiFolder) : null,
+    uiFolder: uiFolder ? relativeWithSlash(frontRoot, uiFolder) : null,
     components,
   };
 }
@@ -456,7 +459,7 @@ function wicommConfig(root) {
 export function measureProject(root, folder = ".", { idiom } = {}) {
   const front = join(root, folder);
   const st = stack(front);
-  const all = screenFiles(join(front, existsSync(join(front, "src")) ? "src" : "")).map((c) => ({ path: relative(root, c), text: readFileSync(c, "utf-8") }));
+  const all = screenFiles(join(front, existsSync(join(front, "src")) ? "src" : "")).map((c) => ({ path: relativeWithSlash(root, c), text: readFileSync(c, "utf-8") }));
   const logic = all.filter((a) => LOGIC.test(a.path));
   const screens = all.filter((a) => !LOGIC.test(a.path));
   const withClasses = logic.filter((a) => buildsClasses(a.text));
@@ -474,7 +477,7 @@ export function measureProject(root, folder = ".", { idiom } = {}) {
   const wicomm = wicommConfig(root);
   // Relative to the root, where design/design-system.json lives: as the guard and the write-time warning read it.
   const finalIdiom = (idiom ?? wicomm?.idiom ?? null)?.replace(/^\.\//, "") ?? null;
-  const uiFolder = st.uiFolder ? join(folder, st.uiFolder).replace(/^\.\//, "") : null;
+  const uiFolder = st.uiFolder ? join(folder, st.uiFolder).split(sep).join("/").replace(/^\.\//, "") : null;
   const m = measure(measured, { uiFolder, idiom: finalIdiom, tailwind: st.tailwindVersion ?? (config ? 3 : null), withoutAlpha: config?.withoutAlpha ?? [], radii });
   // The uses of each component of the ui folder, counted outside it: by the main component (`command` → `<Command`), or
   // by the sum of the parts when the file does not export the main name.

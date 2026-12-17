@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url'
 const RULES = fileURLToPath(new URL('../rules/house.yaml', import.meta.url))
 
 // Only id, file, line and message: the engine's JSON carries the line of code, which may hold a secret.
+// The path always comes out with /: on Windows the engine returns it with \, and the scan compares it with git's file list.
 export function summarizeRules(json) {
-  return (json.results ?? []).map((a) => ({ rule: a.check_id.split('.').pop(), file: a.path, line: a.start.line, message: a.extra?.message ?? '' }))
+  return (json.results ?? []).map((a) => ({ rule: a.check_id.split('.').pop(), file: a.path.replaceAll('\\', '/'), line: a.start.line, message: a.extra?.message ?? '' }))
 }
 
 export function runRules(engine, targets) {

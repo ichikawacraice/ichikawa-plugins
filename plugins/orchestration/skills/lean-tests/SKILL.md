@@ -93,7 +93,7 @@ Then `"test:affected": "node scripts/affected-tests-from-log.mjs"` in `package.j
 Adjust at the top of the selector what belongs to the project:
 - `isTestFile` and `EXCLUDE`, matching vitest's `include` and `exclude`. A Playwright spec outside `EXCLUDE` gets in as `no-log` on every PR;
 - `ALIASES` and `BARRELS`, for the cuts;
-- `VITEST_COMMAND`, the command (in a pnpm monorepo, `"pnpm vitest"`).
+- `VITEST_COMMAND`, the command (in a pnpm monorepo, `"pnpm vitest"`). On Windows the default `npx` runs through the npm next to node; `pnpm` is a `.cmd`, which the selector doesn't run without a shell: there use `"node node_modules/vitest/vitest.mjs"`.
 
 The trunk is `origin/develop`, `origin/main` or `origin/master`. With none of them, the selector stops and asks for `--base`, instead of comparing with `HEAD` and saying "nothing changed".
 

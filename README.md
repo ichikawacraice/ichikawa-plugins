@@ -22,6 +22,7 @@ It also ships the stack standards (React, TypeScript, Next, Postgres, Google Clo
 - [`design-wicomm`: Wicomm's internal design system](#design-wicomm)
 - [`security`: security review and repository scan](#security)
 - [Install and update](#install-and-update)
+- [Using it on Windows](#using-it-on-windows)
 - [Upgrading from the Portuguese names](#upgrading-from-the-portuguese-names)
 - [Recommended third-party plugins](#recommended-third-party-plugins)
 - [Developing the kit](#developing-the-kit)
@@ -127,7 +128,7 @@ The orchestrator is for **splitting big work across several sessions**, not for 
 
 ### The `questions` CLI
 
-It is on the PATH of sessions with the plugin enabled. Ids carry the project's short code (`IZA-F7`, `IZA-Q12`); the CLI accepts them with or without it.
+It is on the PATH of every session with the plugin enabled: in bash (macOS, Linux, Git Bash) through `bin/questions` and, on Windows, also in PowerShell and cmd through `bin/questions.cmd`. Ids carry the project's short code (`IZA-F7`, `IZA-Q12`); the CLI accepts them with or without it.
 
 ```bash
 questions new --title T --case C --if-undecided S --recommendation R --item IZA-F7   # new question; prints IZA-Q12
@@ -401,6 +402,20 @@ Every plugin now has English names: skills, agents, commands, hooks, files, the 
 
 ---
 
+## Using it on Windows
+
+The kit is written and tested on macOS, and the same code runs on Windows 10/11. Nothing changes on macOS: each Windows fix is either the same code for both systems (`node` instead of `mv`/`sh`, paths normalized to `/`) or a branch taken only on Windows.
+
+- **Node.js and Git for Windows on PATH** (`node --version`, `git --version`). The hooks, the `questions` CLI and the `prompt-bar` helpers run through `node`; no `sh`, `mv` or `rm` is needed.
+- **Line endings.** `.gitattributes` keeps every text file in LF even with `core.autocrlf=true` (Git for Windows' default): the `design-wicomm` scripts read frontmatter with `\n` and `bin/questions` is bash. A clone made before this file existed is still CRLF; with no pending changes, `git rm --cached -r -q . && git reset --hard` checks it out again in LF. The copy Claude Code installs from the marketplace follows the file on its own.
+- **`questions` in PowerShell and cmd** comes from `bin/questions.cmd`; Git Bash uses `bin/questions`, as on macOS.
+- **The PowerShell tool.** On Windows, Claude Code's main shell tool is `PowerShell`. The `orchestration` hooks that read commands (`no-no-verify`, `secret-in-file`, `skill-before-step`) and the `security` review on `git push` listen to it too. `loop-without-deadline` still reads only Bash loops.
+- **`security` tools:** `winget install --id Gitleaks.Gitleaks -e`, `winget install --id Google.OSVScanner -e`, `pip install semgrep` (or `uv tool install semgrep`). TruffleHog is not on winget: download the Windows release and put `trufflehog.exe` on PATH. The review the hook runs uses the `claude` CLI on PATH, which has its own login, separate from the desktop app's.
+- **`prompt-bar`:** the app's process has no `HOME` on Windows, so the state folder comes from `USERPROFILE` (`C:\Users\<you>\.claude\ichikawa`). A button with `url` opens the system browser through `explorer.exe` when the app's browser pane isn't there. "Reduce motion" is read only on macOS; on Windows use `PROMPT_BAR_NO_ANIMATION=1`.
+- **Running the gate:** use Git Bash. Windows PowerShell 5.1 turns a native program's stderr into errors and can report a failure that didn't happen.
+
+---
+
 ## Recommended third-party plugins
 
 They are not copied here; install them from their original marketplace.
@@ -435,6 +450,7 @@ claude plugin test plugins/prompt-bar
 ```
 
 - Validate a plugin: `claude plugin validate plugins/<name>`.
+- On Windows, run the gate from Git Bash (see [Using it on Windows](#using-it-on-windows)).
 - Release: with the gate green, `git push origin <develop sha>:refs/heads/main` (skill `orchestration:release`).
 - Changing a contract between plugins ([`docs/contracts.md`](docs/contracts.md)) means changing every side in the same PR.
 

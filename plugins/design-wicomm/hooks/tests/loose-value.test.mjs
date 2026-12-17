@@ -92,7 +92,7 @@ describe('the script end to end, in a project with design/wicomm.json', () => {
   execFileSync('git', ['-C', proj, 'init', '-q']);
   mkdirSync(join(proj, 'design'), { recursive: true });
   writeFileSync(join(proj, 'design', 'wicomm.json'), JSON.stringify({ pasta: 'web' }));
-  const run = (event) => spawnSync('node', [SCRIPT], { input: typeof event === 'string' ? event : JSON.stringify({ cwd: proj, ...event }), encoding: 'utf-8', timeout: 15_000, killSignal: 'SIGKILL', env: { ...process.env, HOME: home } });
+  const run = (event) => spawnSync('node', [SCRIPT], { input: typeof event === 'string' ? event : JSON.stringify({ cwd: proj, ...event }), encoding: 'utf-8', timeout: 15_000, killSignal: 'SIGKILL', env: { ...process.env, HOME: home, USERPROFILE: home } });
 
   it('warns on a Write of a screen with a literal color', () => {
     const r = run({ hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: join(proj, 'web', 'src', 'A.tsx'), content: '<b className="text-[#000]" />' } });

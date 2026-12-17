@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// PreToolUse (Bash): skipping git hooks asks first. `--no-verify`, commit's `-n` and `-c core.hooksPath=` turn off
-// the check the project set up; the agent tends to use them to get the commit through instead of fixing what failed.
+// PreToolUse (Bash and PowerShell): skipping git hooks asks first. `--no-verify`, commit's `-n` and `-c core.hooksPath=`
+// turn off the check the project set up; the agent tends to use them to get the commit through instead of fixing what failed.
 // Idea absorbed from ECC (block-no-verify, MIT, affaan-m/ECC 2.2.3); here it asks instead of blocking.
 import { fileURLToPath } from 'node:url';
-import { readInput, respond, run } from './common.mjs';
+import { isGit, isShell, readInput, respond, run } from './common.mjs';
 
 const MAX_DEPTH = 2;
 // `git commit` options that take a value: what comes glued after them in a bundle (`-am`) is the value, not more options.
@@ -11,8 +11,12 @@ const COMMIT_WITH_VALUE = new Set(['m', 'F', 'C', 'c', 'S', 'u', 't']);
 // git's global options that take the value in the next token.
 const GLOBALS_WITH_VALUE = new Set(['-C', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env']);
 
-/** Splits the command into token segments, honoring single and double quotes. */
-export function segments(command) {
+/**
+ * Splits the command into token segments, honoring single and double quotes. In PowerShell the escape is the backtick
+ * and the backslash is a plain letter (`C:\repo\.env`); in bash, the backslash escapes.
+ */
+export function segments(command, { powershell = false } = {}) {
+  const escape = powershell ? '`' : '\\';
   const out = [];
   let seg = [];
   let current = '';
@@ -25,10 +29,10 @@ export function segments(command) {
     const c = s[i];
     if (quote) {
       if (c === quote) quote = null;
-      else if (c === '\\' && quote === '"' && i + 1 < s.length) current += s[++i];
+      else if (c === escape && quote === '"' && i + 1 < s.length) current += s[++i];
       else current += c;
     } else if (c === "'" || c === '"') { quote = c; open = true; }
-    else if (c === '\\' && i + 1 < s.length) { current += s[++i]; open = true; }
+    else if (c === escape && i + 1 < s.length) { current += s[++i]; open = true; }
     else if (/\s/.test(c) && c !== '\n') closeToken();
     else if (c === '\n' || c === ';' || c === '|' || c === '&') {
       closeSegment();
@@ -68,10 +72,10 @@ function checkGit(tokens, gitIndex) {
   return null;
 }
 
-export function find(command, depth = 0) {
-  for (const tokens of segments(command)) {
+export function find(command, depth = 0, options = {}) {
+  for (const tokens of segments(command, options)) {
     for (let i = 0; i < tokens.length; i++) {
-      if (tokens[i].split('/').pop() === 'git') {
+      if (isGit(tokens[i])) {
         const found = checkGit(tokens, i);
         if (found) return found;
       }
@@ -79,7 +83,7 @@ export function find(command, depth = 0) {
     if (depth < MAX_DEPTH) {
       for (const t of tokens) {
         if (/\bgit\b/.test(t) && /\s/.test(t)) {
-          const found = find(t, depth + 1);
+          const found = find(t, depth + 1, options);
           if (found) return found;
         }
       }
@@ -89,8 +93,8 @@ export function find(command, depth = 0) {
 }
 
 export function decide(input) {
-  if (input.tool_name !== 'Bash') return null;
-  const found = find(input.tool_input?.command);
+  if (!isShell(input.tool_name)) return null;
+  const found = find(input.tool_input?.command, 0, { powershell: input.tool_name === 'PowerShell' });
   return found ? `${found}. The hooks exist to catch the error before CI: fix what failed. Approve only if skipping is the request.` : null;
 }
 

@@ -307,18 +307,43 @@ export function readCounter(output: { exitCode: number; stdout: string }): numbe
 export const labelWithBadge = (label: string, badge: number | null | undefined): string =>
   typeof badge === 'number' && badge !== 0 ? `${label} · ${badge}` : label
 
+// Runs `process.argv[1..]` loose (own group, without inheriting the output, no window on Windows) and exits at once. A
+// command that doesn't exist fails before node exits, and the bar sees the non-zero exit.
+const DETACHED_SCRIPT = [
+  "const child = require('node:child_process').spawn(process.argv[1], process.argv.slice(2), { detached: true, stdio: 'ignore', windowsHide: true })",
+  "child.on('error', (err) => { process.stderr.write(String(err && err.message || err)); process.exitCode = 1 })",
+  "child.on('spawn', () => child.unref())",
+].join('\n')
+
 /**
- * The argv that runs the command detached: `sh` only receives the argv as "$@" (no argument is interpreted by the shell),
- * puts the process in the background with its output discarded and exits at once. So the bar doesn't wait, and a mod
- * reload doesn't kill the process (`$.process.spawn` would).
+ * The argv that runs the command detached: node receives the argv as arguments (none is interpreted by a shell), lets the
+ * process go with its output discarded and exits. So the bar doesn't wait, and a mod reload doesn't kill the process
+ * (`$.process.spawn` would). Through node, and not `/bin/sh -c 'nohup …'`, because Windows has no `sh`.
  */
-export const detachedArgv = (command: readonly string[]): string[] => [
-  '/bin/sh',
-  '-c',
-  'nohup "$@" </dev/null >/dev/null 2>&1 &',
-  'prompt-bar',
-  ...command,
-]
+export const detachedArgv = (command: readonly string[]): string[] => ['node', '-e', DETACHED_SCRIPT, ...command]
+
+/** The system browser, for when the app has no browser pane: `open` on macOS, `explorer.exe` on Windows. */
+export const openUrlArgv = (url: string, windows: boolean): string[] => (windows ? ['explorer.exe', url] : ['open', url])
+
+// ---- move and delete a file ----
+// The engine's `$.fs` reads, writes (creating the folders) and lists, but doesn't rename or delete; and `mv`, `rm` and `mkdir`
+// don't exist on Windows. Node exists on both systems (the kit's commands run on it): the paths go as arguments, no shell.
+
+const FILES_SCRIPT = [
+  "const fs = require('node:fs'), path = require('node:path')",
+  'const [op, from, to] = process.argv.slice(1)',
+  'try {',
+  "  if (op === 'move') { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.renameSync(from, to) }",
+  "  else if (op === 'delete') fs.rmSync(from, { force: true })",
+  "  else throw new Error('unknown operation: ' + op)",
+  '} catch (err) { process.stderr.write(String(err && err.message || err)); process.exitCode = 1 }',
+].join('\n')
+
+/** Renames `from` to `to` (atomic: of two sessions, only one succeeds), creating `to`'s folder if missing. */
+export const moveArgv = (from: string, to: string): string[] => ['node', '-e', FILES_SCRIPT, 'move', from, to]
+
+/** Deletes the file; a missing one is not an error. */
+export const deleteArgv = (path: string): string[] => ['node', '-e', FILES_SCRIPT, 'delete', path]
 
 // ---- the page's requests (requests/<uuid>.json) ----
 

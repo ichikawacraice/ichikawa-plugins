@@ -101,11 +101,30 @@ export function pathOf(input) {
   return resolve(input.cwd || process.cwd(), p);
 }
 
+/** The path with `/` (Windows uses `\`), so the path rules hold on both systems. */
+export const withSlash = (p) => String(p ?? '').replace(/\\/g, '/');
+
+/** The command is git, called by name or by path (`/usr/bin/git`, `git.exe`, `C:\…\git.exe`). */
+export function isGit(token) {
+  const name = withSlash(token).split('/').pop();
+  return name === 'git' || /^git\.exe$/i.test(name);
+}
+
+/**
+ * The tool runs a shell command: `Bash` and, on Windows, `PowerShell` (Claude Code's main shell there). On macOS the
+ * `PowerShell` tool doesn't exist: only `Bash` gets here.
+ */
+export const isShell = (tool) => tool === 'Bash' || tool === 'PowerShell';
+
+// On Windows the drive letter and the folders are case-insensitive: `C:\Users` and `c:\users` are the same folder.
+const toCompare = (p) => (process.platform === 'win32' ? withSlash(p).toLowerCase() : withSlash(p));
+
 /** Folders that aren't product code: ~/.claude, scratch and temp folders. */
 export function outsideProduct(p) {
-  return p.startsWith(join(homedir(), '.claude') + '/')
-    || p.startsWith(resolve(tmpdir()) + '/')
-    || /^\/(private\/)?(tmp|var\/folders)\//.test(p);
+  const q = toCompare(p);
+  return q.startsWith(toCompare(join(homedir(), '.claude')) + '/')
+    || q.startsWith(toCompare(resolve(tmpdir())) + '/')
+    || /^\/(private\/)?(tmp|var\/folders)\//.test(q);
 }
 
 export function run(name, fn) {

@@ -16,6 +16,8 @@ beforeEach(() => { process.env.ICHIKAWA_HOME = mkdtempSync(join(tmpdir(), 'ichik
 test('projectOfFolder: a worktree counts as the repository', () => {
   assert.equal(projectOfFolder('/p/ichikawa-plugins/.claude/worktrees/x-1'), 'ichikawa-plugins');
   assert.equal(projectOfFolder('/p/Izanagi/'), 'Izanagi');
+  assert.equal(projectOfFolder('C:\\Users\\x\\ichikawa-plugins'), 'ichikawa-plugins', 'Windows cwd, with \\');
+  assert.equal(projectOfFolder('C:\\Users\\x\\ichikawa-plugins\\.claude\\worktrees\\x-1\\'), 'ichikawa-plugins');
   assert.equal(projectOfFolder(''), null);
 });
 

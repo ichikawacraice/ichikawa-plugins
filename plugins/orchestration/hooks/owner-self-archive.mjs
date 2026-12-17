@@ -10,7 +10,8 @@ import * as state from '../lib/state.mjs';
 import { readInput, markerOf, roleOf, run } from './common.mjs';
 import { currentTurn } from './question-on-panel.mjs';
 
-const DELIVER = /\bquestions\s+item\s+deliver\b/;
+// `questions.cmd`: the explicit CLI name in PowerShell and cmd on Windows.
+const DELIVER = /\bquestions(?:\.cmd)?\s+item\s+deliver\b/;
 const MAX_REMINDERS = 3;
 
 const readCount = (file) => (existsSync(file) ? Number(readFileSync(file, 'utf8')) || 0 : null);

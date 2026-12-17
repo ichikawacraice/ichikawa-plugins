@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// PreToolUse (Write|Edit|MultiEdit and Bash): asks before writing a real secret to a file and before `git add .env`.
+// PreToolUse (Write|Edit|MultiEdit, Bash and PowerShell): asks before writing a real secret to a file and before
+// `git add .env`.
 // Only high-confidence patterns (AWS key, GitHub token, private key, JWT...): `password = ...`, `Bearer ...` and URLs
 // with credentials stay out, since they make noise in fixtures and docs. `.env.example` is the right place for an example and passes.
 // The question names the pattern, never the value. Idea from ECC (governance-capture, MIT, affaan-m/ECC 2.2.3), which only
 // logged the finding; here it asks. The expressions come from cross-session-scan.mjs.
-import { basename } from 'node:path';
+import { basename, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pathOf, readInput, respond, run, writtenText } from './common.mjs';
+import { isGit, isShell, pathOf, readInput, respond, run, writtenText } from './common.mjs';
 import { SECRETS, secretsIn, namesOf } from './cross-session-scan.mjs';
 import { segments } from './no-no-verify.mjs';
 
@@ -24,20 +25,22 @@ function writingSecret(input) {
   return found.length ? `${basename(p)} would receive a secret (${namesOf(found)}). A secret goes in an environment variable or the secret manager, not in a repository file; the example goes in .env.example.` : null;
 }
 
-function envAdd(command) {
-  for (const tokens of segments(command)) {
-    const g = tokens.findIndex((t) => t.split('/').pop() === 'git');
+function envAdd(command, options) {
+  // The PowerShell path is a Windows one (`C:\repo\.env`): the name comes out by its rules, on any system.
+  const nameOf = options.powershell ? win32.basename : basename;
+  for (const tokens of segments(command, options)) {
+    const g = tokens.findIndex(isGit);
     if (g < 0) continue;
     const i = tokens.indexOf('add', g);
     if (i < 0) continue;
-    const env = tokens.slice(i + 1).filter((t) => !t.startsWith('-')).map((t) => basename(t)).find(isRealEnv);
+    const env = tokens.slice(i + 1).filter((t) => !t.startsWith('-')).map((t) => nameOf(t)).find(isRealEnv);
     if (env) return `git add of ${env}: a .env file holds secrets and doesn't go in the repository. For an example, use .env.example.`;
   }
   return null;
 }
 
 export function decide(input) {
-  if (input.tool_name === 'Bash') return envAdd(input.tool_input?.command);
+  if (isShell(input.tool_name)) return envAdd(input.tool_input?.command, { powershell: input.tool_name === 'PowerShell' });
   return writingSecret(input);
 }
 

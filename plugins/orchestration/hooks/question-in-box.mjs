@@ -8,7 +8,8 @@ import { readInput, respond, run } from './common.mjs';
 import { recorded, currentTurn } from './question-on-panel.mjs';
 
 const CITED_ID = /\b([A-Z0-9]{3})-(Q\d+)\b/g;
-const RECORDS_QUESTION = /\bquestions\s+new\b/;
+// `questions.cmd`: the explicit CLI name in PowerShell and cmd on Windows.
+const RECORDS_QUESTION = /\bquestions(?:\.cmd)?\s+new\b/;
 
 export function decide(input) {
   const i = input.tool_input ?? {};

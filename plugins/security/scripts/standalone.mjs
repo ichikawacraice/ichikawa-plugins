@@ -51,19 +51,29 @@ function hasGitleaks() {
   return spawnSync('gitleaks', ['version'], { stdio: 'ignore' }).error?.code !== 'ENOENT'
 }
 
-// shortcut: on Windows `claude` is a .cmd and needs a shell, and a plugin folder with a space breaks the argument. Not tested on Windows.
+// The ways to write prepare.mjs's path. On Windows ${CLAUDE_PLUGIN_ROOT} comes with \ and the command appends
+// /scripts/prepare.mjs, so the rule accepts \, / and the mix of both.
+// On macOS and Linux the three are the same text, and the Set leaves one.
+function preparePaths(plugin) {
+  const withSystemSlash = join(plugin, 'scripts', 'prepare.mjs')
+  return [...new Set([withSystemSlash, `${plugin}/scripts/prepare.mjs`, withSystemSlash.replaceAll('\\', '/')])]
+}
+
+// Without a shell: on Windows the shell opens a .mjs through the file association (hangs until the timeout) and joins
+// the arguments without escaping, which breaks Bash(node "…":*). The claude from the Windows installer is an .exe and
+// runs directly; a SECURITY_CLAUDE ending in .mjs or .js runs through node.
 function runClaude(root, base) {
   const bin = process.env.SECURITY_CLAUDE || 'claude'
   const plugin = pluginRoot(root)
   if (!plugin) return { error: "couldn't find the plugin folder; run /security:enable-in-repo again" }
   // Only the plugin's script runs without asking: the session reads third-party code, and `node -e` would be allowed by Bash(node:*).
-  const prepare = join(plugin, 'scripts', 'prepare.mjs')
-  const args = ['-p', '--allowedTools', `Bash(node "${prepare}":*)`, `Bash(node ${prepare}:*)`, 'Write', 'Read', 'Agent', 'Grep', 'Glob']
-  const r = spawnSync(bin, args, {
+  const allowed = preparePaths(plugin).flatMap((p) => [`Bash(node "${p}":*)`, `Bash(node ${p}:*)`])
+  const args = ['-p', '--allowedTools', ...allowed, 'Write', 'Read', 'Agent', 'Grep', 'Glob']
+  const isScript = /\.[cm]?js$/i.test(bin)
+  const r = spawnSync(isScript ? process.execPath : bin, isScript ? [bin, ...args] : args, {
     cwd: root,
     input: `/security:review light --no-install ${base || ''}`.trim(),
     encoding: 'utf8',
-    shell: process.platform === 'win32',
     timeout: 10 * 60 * 1000,
     maxBuffer: 64 * 1024 * 1024,
   })
@@ -95,7 +105,7 @@ export function reviewStandalone(cwd, base) {
   const warnings = []
   const warned = join(folder, 'warned-gitleaks')
   if (!hasGitleaks() && !existsSync(warned)) {
-    warnings.push('gitleaks not installed: the review goes on with the reviewer only. Install it with `brew install gitleaks` (Windows: `winget install gitleaks`).')
+    warnings.push('gitleaks not installed: the review goes on with the reviewer only. Install it with `brew install gitleaks` (Windows: `winget install --id Gitleaks.Gitleaks -e`).')
     writeFileSync(warned, '')
   }
 

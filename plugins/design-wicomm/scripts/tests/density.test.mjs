@@ -240,7 +240,8 @@ describe('projectDensity: each source alone', () => {
     write(real, 'packages/front/DESIGN.md', SECTION);
     write(real, 'packages/admin/DESIGN.md', SECTION.replace('instrumento', 'site'));
     const link = join(folder('link-pai'), 'projeto');
-    symlinkSync(real, link);
+    // 'junction': on Windows, a folder link without admin or Developer Mode (a plain symlink gives EPERM); elsewhere, ignored.
+    symlinkSync(real, link, 'junction');
     const p = projectDensity(link, { from: join(real, 'packages/front/a.tsx') });
     assert.equal(p.density, 'instrumento');
     assert.equal(p.source.density, 'packages/front/DESIGN.md#density');

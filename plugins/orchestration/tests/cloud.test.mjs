@@ -1,7 +1,7 @@
 // A cloud owner's delivery travels in the PR body and the Mac's watcher imports it (ICH-F70).
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, linkSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as state from '../lib/state.mjs';
@@ -11,17 +11,41 @@ import { deliveryBlock, bodyWithBlock, importFromCloud, readBlocks } from '../li
 const PROJECT = 'ichikawa-plugins';
 const FIVE_MIN = 5 * 60 * 1000;
 const ORIGINAL_PATH = process.env.PATH;
+const ORIGINAL_NODE_OPTIONS = process.env.NODE_OPTIONS;
+const ON_WINDOWS = process.platform === 'win32';
 let output;
 let ghState;
 const run = (...args) => { output = []; return main(args, (s) => output.push(s)); };
+
+let ghExeFolder;
+
+/**
+ * On Windows `execFileSync('gh')` without a shell only runs `gh.exe` (a script with a shebang and a `.cmd` don't): the
+ * fake gh there is node itself named `gh.exe` (a link, or a copy), which runs the script through NODE_OPTIONS' `--require`
+ * before looking at the arguments. The `pr` arrives as the main script's path: it goes back to being the first argument.
+ */
+function fakeGhOnWindows(folder, body) {
+  if (!ghExeFolder) {
+    ghExeFolder = mkdtempSync(join(tmpdir(), 'gh-exe-'));
+    try { linkSync(process.execPath, join(ghExeFolder, 'gh.exe')); } catch { copyFileSync(process.execPath, join(ghExeFolder, 'gh.exe')); }
+  }
+  const script = join(folder, 'gh.cjs');
+  writeFileSync(script, `if (require('node:path').basename(process.execPath).toLowerCase() === 'gh.exe') {
+process.argv.splice(1, 1, 'gh', require('node:path').basename(process.argv[1]));
+${body}
+process.exit(0);
+}
+`);
+  process.env.NODE_OPTIONS = `--require "${script.replace(/\\/g, '/')}"`;
+  process.env.PATH = `${ghExeFolder};${ORIGINAL_PATH}`;
+}
 
 /** A fake `gh` on the PATH: `pr view/edit/list` over the PRs in a JSON, recording each call. */
 function installFakeGh(prs, { fail = false } = {}) {
   const folder = mkdtempSync(join(tmpdir(), 'fake-gh-'));
   ghState = join(folder, 'state.json');
   writeFileSync(ghState, JSON.stringify({ prs, calls: [] }));
-  writeFileSync(join(folder, 'gh'), `#!/usr/bin/env node
-const fs = require('node:fs');
+  const body = `const fs = require('node:fs');
 const file = ${JSON.stringify(ghState)};
 const s = JSON.parse(fs.readFileSync(file, 'utf8'));
 const a = process.argv.slice(2);
@@ -32,7 +56,10 @@ const opt = (n) => a[a.indexOf(n) + 1];
 if (a[0] === 'pr' && a[1] === 'view') { process.stdout.write(JSON.stringify({ body: s.prs[a[2]].body })); }
 else if (a[0] === 'pr' && a[1] === 'edit') { s.prs[a[2]].body = opt('--body'); fs.writeFileSync(file, JSON.stringify(s)); }
 else if (a[0] === 'pr' && a[1] === 'list') { process.stdout.write(JSON.stringify(Object.entries(s.prs).map(([n, p]) => ({ number: Number(n), body: p.body })))); }
-else process.exit(2);
+else process.exit(2);`;
+  if (ON_WINDOWS) return fakeGhOnWindows(folder, body);
+  writeFileSync(join(folder, 'gh'), `#!/usr/bin/env node
+${body}
 `);
   chmodSync(join(folder, 'gh'), 0o755);
   process.env.PATH = `${folder}:${ORIGINAL_PATH}`;
@@ -47,7 +74,12 @@ beforeEach(() => {
   delete process.env.CLAUDE_CODE_HOST_SESSION_ID;
   delete process.env.CLAUDE_CODE_REMOTE;
 });
-afterEach(() => { process.env.PATH = ORIGINAL_PATH; delete process.env.CLAUDE_CODE_REMOTE; });
+afterEach(() => {
+  process.env.PATH = ORIGINAL_PATH;
+  if (ORIGINAL_NODE_OPTIONS === undefined) delete process.env.NODE_OPTIONS;
+  else process.env.NODE_OPTIONS = ORIGINAL_NODE_OPTIONS;
+  delete process.env.CLAUDE_CODE_REMOTE;
+});
 
 test('the block round-trips even with --> in the result, and delivering again replaces the same item\'s block', () => {
   const block = deliveryBlock({ item: 'F9', prefix: 'ICH', pr: 5, delivery: DELIVERY });

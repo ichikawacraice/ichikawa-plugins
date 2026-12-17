@@ -9,7 +9,7 @@
 //
 // Usage: node scripts/slowest.mjs [--folder .timings] [--runs 10] [--top 15]
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const median = (xs) => {
@@ -18,12 +18,15 @@ export const median = (xs) => {
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 };
 
-/** `{ file: ms }` from a vitest JSON report (jest format: `testResults[].name/startTime/endTime`). */
+/**
+ * `{ file: ms }` from a vitest JSON report (jest format: `testResults[].name/startTime/endTime`). The file goes relative
+ * to the root and with `/`, as git gives it (on Windows `relative` returns `\`).
+ */
 export function reportTimes(report, root = process.cwd()) {
   const r = {};
   for (const t of report?.testResults ?? []) {
     if (typeof t?.name !== 'string' || !Number.isFinite(t.startTime) || !Number.isFinite(t.endTime)) continue;
-    r[relative(root, t.name)] = Math.max(0, t.endTime - t.startTime);
+    r[relative(root, t.name).split(sep).join('/')] = Math.max(0, t.endTime - t.startTime);
   }
   return r;
 }

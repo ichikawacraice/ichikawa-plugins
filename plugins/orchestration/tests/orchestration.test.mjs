@@ -1,8 +1,8 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import fs, { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, mkdirSync, chmodSync, unlinkSync } from 'node:fs';
+import fs, { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, mkdirSync, chmodSync, unlinkSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { syncBuiltinESMExports } from 'node:module';
 import childProcess from 'node:child_process';
 import * as state from '../lib/state.mjs';
@@ -14,7 +14,7 @@ import { decide as secretLeaves } from '../hooks/secret-leaves.mjs';
 import { context, APP_LIMIT } from '../hooks/session-start.mjs';
 import { askForClear } from '../hooks/orchestrator-clear.mjs';
 import { clearReminder } from '../hooks/orchestrator-clear-on-message.mjs';
-import { contextTokens } from '../hooks/common.mjs';
+import { contextTokens, isGit, isShell, outsideProduct, withSlash } from '../hooks/common.mjs';
 import { decisionBlocks, demandRecord } from '../hooks/question-on-panel.mjs';
 import { decide as questionInBox } from '../hooks/question-in-box.mjs';
 import { decide as noNoVerify } from '../hooks/no-no-verify.mjs';
@@ -174,6 +174,45 @@ test('with a role, the start says to call the skill with the Skill tool, without
 });
 
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
+const powershell = (command) => ({ tool_name: 'PowerShell', tool_input: { command } });
+
+test('withSlash turns the Windows \\ into /; isGit recognizes git, git.exe and the path of both; isShell is Bash or PowerShell', () => {
+  assert.equal(withSlash('C:\\Users\\x\\repo\\src\\a.ts'), 'C:/Users/x/repo/src/a.ts');
+  assert.equal(withSlash('/repo/src/a.ts'), '/repo/src/a.ts', 'a macOS path stays the same');
+  assert.equal(withSlash(undefined), '');
+  for (const t of ['git', '/usr/bin/git', 'git.exe', 'GIT.EXE', 'C:\\Program Files\\Git\\cmd\\git.exe', '/c/Program Files/Git/cmd/git.exe']) assert.ok(isGit(t), t);
+  for (const t of ['gitk', 'git-lfs', 'legit', 'git.cmd', 'mygit.exe', '']) assert.ok(!isGit(t), t);
+  assert.ok(isShell('Bash') && isShell('PowerShell'));
+  assert.ok(!isShell('Edit') && !isShell('Read') && !isShell(undefined));
+});
+
+test('outsideProduct: ~/.claude and the temp folder hold with \\ and, on Windows, regardless of case', () => {
+  assert.ok(outsideProduct(join(homedir(), '.claude', 'x.md')));
+  assert.ok(outsideProduct(join(tmpdir(), 'scratch', 'a.ts')));
+  assert.ok(outsideProduct(withSlash(join(homedir(), '.claude', 'x.md'))), 'the same path with /');
+  assert.ok(!outsideProduct(resolve('/repo/src/a.ts')));
+  // With the home inside the temp folder (CI), everything in it is already out: the sibling folder is only checked outside it.
+  if (!outsideProduct(join(homedir(), 'x'))) {
+    assert.ok(!outsideProduct(`${join(homedir(), '.claude')}-other${join('/', 'x.md')}`), 'a sibling folder with the same start does not count');
+  }
+  if (process.platform === 'win32') assert.ok(outsideProduct(join(homedir(), '.claude', 'x.md').toUpperCase()));
+});
+
+test('in PowerShell, skipping the git hooks and git add of .env also ask; the \\ is a letter and the backtick escapes', () => {
+  for (const c of [
+    'git commit -m "x" --no-verify',
+    'git.exe commit -n -m x',
+    '& "C:\\Program Files\\Git\\cmd\\git.exe" commit --no-verify -m x',
+    'npm test; if ($?) { git push --no-verify origin develop }',
+  ]) assert.match(noNoVerify(powershell(c)), /skips the git hooks|turns off the git hooks/, c);
+  for (const c of ['git commit -m "fixes `"--no-verify`" in the text"', 'git status', 'Write-Output --no-verify']) {
+    assert.equal(noNoVerify(powershell(c)), null, c);
+  }
+  assert.match(secretInFile(powershell('git add C:\\repo\\.env')), /\.env/);
+  assert.match(secretInFile(powershell('git add src\\a.ts apps\\web\\.env.local')), /\.env\.local/);
+  assert.equal(secretInFile(powershell('git add C:\\repo\\.env.example')), null);
+  assert.equal(secretInFile(powershell('Get-Content .env')), null);
+});
 
 test('skipping the git hooks asks; normal commit and push pass', () => {
   for (const c of [
@@ -184,6 +223,8 @@ test('skipping the git hooks asks; normal commit and push pass', () => {
     'git -c core.hooksPath=/dev/null commit -m x',
     'npm test && git commit --no-verify -m x',
     'bash -c "git commit --no-verify -m x"',
+    'git.exe commit --no-verify -m x',
+    '"/c/Program Files/Git/cmd/git.exe" commit -n -m x',
   ]) assert.match(noNoVerify(bash(c)), /skips the git hooks|turns off the git hooks/, c);
   for (const c of [
     'git commit -m "fix --no-verify in the text"',
@@ -212,6 +253,7 @@ test('a secret in a file asks by the pattern name, without the value, and lets .
 
 test('git add of .env asks; .env.example and other files pass', () => {
   assert.match(secretInFile(bash('git add .env')), /\.env/);
+  assert.match(secretInFile(bash('git.exe add .env')), /\.env/);
   assert.match(secretInFile(bash('git add src/a.ts apps/web/.env.local')), /\.env\.local/);
   assert.match(secretInFile(bash('git -C app add -f .env && git status')), /\.env/);
   assert.equal(secretInFile(bash('git add .env.example')), null);
@@ -229,7 +271,11 @@ test('a new console.log in product code warns; test, script, config, bin and cli
   assert.equal(consoleLogWarning(edit('/repo/src/a.ts', '// console.log(1)\nconsole.error(2)')), null);
 });
 
+// The fake binary is an sh script in node_modules/.bin: the macOS and Linux path. On Windows the plan holds the same
+// (asked with the Mac platform), but Node doesn't run the sh without a shell; the next test covers the Windows path.
 test('format runs the local binary only on the edited file, and only with a configuration and without the switch', () => {
+  const mac = 'darwin';
+  const runsSh = process.platform !== 'win32';
   const project = mkdtempSync(join(tmpdir(), 'fmt-'));
   mkdirSync(join(project, 'node_modules', '.bin'), { recursive: true });
   mkdirSync(join(project, 'src'));
@@ -240,17 +286,44 @@ test('format runs the local binary only on the edited file, and only with a conf
   writeFileSync(join(project, 'src', 'a.ts'), 'x');
   const input = { tool_input: { file_path: join(project, 'src', 'a.ts') } };
 
-  assert.equal(formatPlan(input, {}), null, 'without a configuration, does nothing');
+  assert.equal(formatPlan(input, {}, mac), null, 'without a configuration, does nothing');
   writeFileSync(join(project, '.prettierrc'), '{}');
-  assert.equal(formatPlan(input, { ICHIKAWA_FORMAT: '0' }), null);
-  assert.equal(format(input, {}), true);
-  assert.equal(readFileSync(log, 'utf8').trim(), '--write src/a.ts');
-  assert.equal(formatPlan({ tool_input: { file_path: join(project, 'src', 'new.ts') } }, {}), null, 'missing file');
+  assert.equal(formatPlan(input, { ICHIKAWA_FORMAT: '0' }, mac), null);
+  assert.deepEqual(formatPlan(input, {}, mac), { bin, args: ['--write', join('src', 'a.ts')], cwd: project });
+  if (runsSh) {
+    assert.equal(format(input, {}), true);
+    assert.equal(readFileSync(log, 'utf8').trim(), '--write src/a.ts');
+  }
+  assert.equal(formatPlan({ tool_input: { file_path: join(project, 'src', 'new.ts') } }, {}, mac), null, 'missing file');
   writeFileSync(join(project, 'src', 'a.png'), 'x');
-  assert.equal(formatPlan({ tool_input: { file_path: join(project, 'src', 'a.png') } }, {}), null, "an extension the formatter doesn't cover");
+  assert.equal(formatPlan({ tool_input: { file_path: join(project, 'src', 'a.png') } }, {}, mac), null, "an extension the formatter doesn't cover");
 
   unlinkSync(bin);
-  assert.equal(formatPlan(input, {}), null, "without a local binary it doesn't download anything");
+  assert.equal(formatPlan(input, {}, mac), null, "without a local binary it doesn't download anything");
+});
+
+test("format on Windows runs the package's bin script with node, without a shell, and the edited file goes as an argument", () => {
+  const project = mkdtempSync(join(tmpdir(), 'fmt-win-'));
+  const pkg = join(project, 'node_modules', 'prettier');
+  mkdirSync(join(pkg, 'bin'), { recursive: true });
+  mkdirSync(join(project, 'src'));
+  const log = join(project, 'calls.txt');
+  writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: 'prettier', bin: { prettier: './bin/prettier.cjs' } }));
+  writeFileSync(join(pkg, 'bin', 'prettier.cjs'), `require('node:fs').appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(' ') + '\\n');`);
+  writeFileSync(join(project, '.prettierrc'), '{}');
+  // A name with a space and &: it goes as an argument to node, never through a shell.
+  const target = join(project, 'src', 'a & b.ts');
+  writeFileSync(target, 'x');
+  const input = { tool_input: { file_path: target } };
+
+  const p = formatPlan(input, {}, 'win32');
+  assert.equal(p.bin, process.execPath);
+  assert.deepEqual(p.args, [join(pkg, 'bin', 'prettier.cjs'), '--write', join('src', 'a & b.ts')]);
+  assert.equal(format(input, {}, 'win32'), true);
+  assert.equal(readFileSync(log, 'utf8').trim(), `--write ${join('src', 'a & b.ts')}`);
+  assert.equal(formatPlan({ tool_input: { file_path: join(pkg, 'bin', 'prettier.cjs') } }, {}, 'win32'), null, 'nothing inside node_modules');
+  rmSync(pkg, { recursive: true });
+  assert.equal(formatPlan(input, {}, 'win32'), null, "without the local package it doesn't download anything");
 });
 
 test('hand-off-role moves the orchestrator to the new id after /clear, only in the same folder', async () => {
@@ -457,7 +530,7 @@ test("count reads each record once and doesn't call git: the 30 s watcher in eac
   }
   assert.deepEqual(programs, [], "count adds up every project: it doesn't need git to know the project");
   assert.deepEqual(output, ['3']);
-  const records = [...reads].filter(([c]) => /\/(questions|items)\/p\/[QF]\d+\.json$/.test(c));
+  const records = [...reads].filter(([c]) => /[\\/](questions|items)[\\/]p[\\/][QF]\d+\.json$/.test(c));
   assert.equal(records.length, 5, 'the five records were read');
   assert.deepEqual(records.filter(([, n]) => n !== 1), [], 'no record read more than once');
 });
@@ -576,6 +649,8 @@ test("end of turn doesn't ask for what was recorded: questions new in the turn o
   const cwd = izanagiProject();
   const recordedTurn = turnTranscript('**D34 · Is there a job running?** I recommend waiting.', ['questions new --title "Job" --case c --if-undecided s --recommendation r']);
   assert.equal(demandRecord({ cwd, transcript_path: recordedTurn }), null);
+  const recordedOnWindows = turnTranscript('**D35 · Is there a job running?** I recommend waiting.', ['questions.cmd new --title "Job" --case c --if-undecided s --recommendation r']);
+  assert.equal(demandRecord({ cwd, transcript_path: recordedOnWindows }), null, 'questions.cmd on Windows');
   const withId = turnTranscript('**IZA-Q1 · IZA-F7 · Is there a job running?** I recommend waiting.');
   assert.match(demandRecord({ cwd, transcript_path: withId }).reason, /IZA-Q1/, 'id cited but not recorded');
   await run('new', '--project', 'izanagi', '--title', 'Job', '--case', 'c', '--if-undecided', 's', '--recommendation', 'r');
@@ -603,6 +678,7 @@ test("every app box (wrap_up with ask) passes only with the question recorded", 
   await run('new', '--project', 'izanagi', '--title', 'Job', '--case', 'c', '--if-undecided', 's', '--recommendation', 'r');
   assert.equal(questionInBox(box('IZA-Q1: do I remove superpowers?', { blocked: true })), null, 'id recorded');
   assert.match(questionInBox(box('Do I open the PR?')), /questions new/, 'without blocked it also waits on the operator: it goes to Inari');
+  assert.equal(questionInBox(box('Do I open the PR?', {}, ['questions.cmd new --title t --case c --if-undecided s --recommendation r'])), null, 'questions.cmd on Windows');
   assert.equal(questionInBox(box(undefined, { blocked: true })), null, 'without ask there is no question');
 });
 
@@ -676,6 +752,12 @@ test('hooks.json registers the new hooks', () => {
   assert.ok(commands(ofMatcher('PreToolUse', 'Agent|Task')).some((c) => c.includes('subagent-model.mjs')));
   assert.ok(commands(ofMatcher('PostToolUse', 'Edit|Write|MultiEdit')).some((c) => c.includes('others-area.mjs')));
   assert.ok(hooks.UserPromptSubmit.some((b) => commands(b).some((c) => c.includes('owner-updates.mjs'))));
+  // On Windows Claude Code's main shell is the PowerShell tool; on macOS it doesn't exist and the matcher changes nothing.
+  for (const hook of ['no-no-verify.mjs', 'secret-in-file.mjs', 'skill-before-step.mjs']) {
+    assert.ok(commands(ofMatcher('PreToolUse', 'Bash|PowerShell')).some((c) => c.includes(hook)), hook);
+  }
+  // The loop the hook understands is bash's: in PowerShell it doesn't even run.
+  assert.deepEqual(commands(ofMatcher('PreToolUse', 'Bash')).map((c) => c.match(/hooks\/([\w-]+\.mjs)/)[1]), ['loop-without-deadline.mjs']);
 });
 
 test('the orchestrator skill says to detach the owner outside away mode', () => {

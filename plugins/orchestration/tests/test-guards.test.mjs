@@ -11,7 +11,8 @@ function testFiles(folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((e) => {
     const path = join(folder, e.name);
     if (e.isDirectory()) return e.name === 'node_modules' || e.name === 'fixtures' ? [] : testFiles(path);
-    const rel = relative(ROOT, path);
+    // With `/`: on Windows relative returns `\` and the regex expects `/`.
+    const rel = relative(ROOT, path).replaceAll('\\', '/');
     return TEST_FILE.test(e.name) && TEST_FOLDERS.test(rel) ? [rel] : [];
   });
 }

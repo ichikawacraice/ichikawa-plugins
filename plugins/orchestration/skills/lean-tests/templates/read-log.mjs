@@ -103,7 +103,9 @@ export function workerModules(workerState) {
   if (map === null || map === undefined || typeof map.keys !== 'function') return null;
   const paths = [];
   for (const key of map.keys()) {
-    paths.push(String(key).replace(/^file:\/\//, '').replace(/^\/@fs\//, '/').split(/[?#]/)[0]);
+    // On Windows the key is `/@fs/C:/…` or `file:///C:/…`: the slash before the drive letter goes.
+    const path = String(key).replace(/^file:\/\//, '').replace(/^\/@fs\//, '/').replace(/^\/([A-Za-z]:\/)/, '$1');
+    paths.push(path.split(/[?#]/)[0]);
   }
   return paths;
 }
@@ -143,15 +145,18 @@ const posix = (path) => path.split(sep).join('/');
 /**
  * An absolute path, relative to the root and in POSIX; `""` is the root itself. `null` if it's outside every `roots`
  * entry (the raw one and the real one: `/var` → `/private/var` on macOS) or inside `node_modules` / `.git`.
+ * Compares in POSIX: on Windows git gives the root with `/` (`C:/repo`) and Node gives the path with `\` (`C:\repo\a.ts`).
  */
 export function relativeToRoot(absolute, roots) {
   if (typeof absolute !== 'string' || !isAbsolute(absolute)) return null;
-  const clean = absolute.length > 1 && absolute.endsWith(sep) ? absolute.slice(0, -1) : absolute;
-  for (const root of roots) {
-    if (!root) continue;
+  const asPosix = posix(absolute);
+  const clean = asPosix.length > 1 && asPosix.endsWith('/') ? asPosix.slice(0, -1) : asPosix;
+  for (const raw of roots) {
+    if (!raw) continue;
+    const root = posix(raw);
     if (clean === root) return '';
-    if (!clean.startsWith(root + sep)) continue;
-    const rel = posix(clean.slice(root.length + 1));
+    if (!clean.startsWith(`${root}/`)) continue;
+    const rel = clean.slice(root.length + 1);
     if (rel.split('/').some((part) => OUTSIDE_THE_LOG.has(part))) return null;
     return rel;
   }
@@ -435,7 +440,7 @@ export function classifySubprocess({ program, args, cwd = null }, environment) {
     if (other.always) always = true;
   };
 
-  if (String(program).includes('/')) {
+  if (String(program).includes('/') || String(program).includes(sep)) {
     const abs = absoluteOf(String(program), base);
     const rel = abs === null ? null : relativeToRoot(abs, roots);
     if (rel !== null && rel !== '' && exists(abs)) {
@@ -510,7 +515,7 @@ function gitScan(sub, rest, { base, roots, exists, isDir }) {
     const rel = abs === null ? null : relativeToRoot(abs, roots);
     if (rel !== null) marks.add(`${rel === '' ? '.' : rel}${RECURSIVE}`);
   };
-  const top = roots.find((r) => r && (base === r || base.startsWith(r + sep))) ?? null;
+  const top = roots.find((r) => r && (posix(base) === posix(r) || posix(base).startsWith(`${posix(r)}/`))) ?? null;
   if (pathspec.length === 0) mark(base);
   for (const spec of pathspec) {
     let target = spec;

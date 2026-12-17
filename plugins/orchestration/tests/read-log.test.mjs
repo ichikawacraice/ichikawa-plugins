@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
   RETENTION_MS, LOG_SETUP, ENV_VARS, classifySubprocess, shellCommands, writeEntry, readsPath, readEntry,
   isCI, readEntries, listsFolder, workerModules, buildEntry, readLog, relativeToRoot,
@@ -29,6 +29,16 @@ test('paths: relative to the root, outside node_modules and .git; folder/** cove
   assert.equal(listsFolder({ 'src/routes': iso }, 'src/routes'), 'src/routes');
   assert.equal(listsFolder({ src: iso }, 'src/routes'), null);
   assert.equal(listsFolder({ 'src/**': iso }, 'src/routes'), 'src/**');
+});
+
+test('on Windows the git root comes with / and the Node path with \\: both match; the /@fs/C:/ module loses the leading slash', () => {
+  assert.deepEqual(workerModules({ moduleCache: new Map([['/@fs/C:/repo/a.ts?v=1', {}], ['file:///C:/repo/b.ts', {}]]) }), ['C:/repo/a.ts', 'C:/repo/b.ts']);
+  if (process.platform !== 'win32') return; // the \\ is only a separator on Windows
+  assert.equal(relativeToRoot('C:\\repo\\src\\a.ts', ['C:/repo']), 'src/a.ts');
+  assert.equal(relativeToRoot('C:/repo/src/a.ts', ['C:\\repo']), 'src/a.ts');
+  assert.equal(relativeToRoot('C:\\repo\\', ['C:/repo']), '');
+  assert.equal(relativeToRoot('C:\\repo\\node_modules\\x\\i.js', ['C:/repo']), null);
+  assert.equal(relativeToRoot('C:\\repo-other\\a.ts', ['C:/repo']), null);
 });
 
 test('buildEntry merges with the previous entry, forgets what is past the retention and keeps recent always/blind', () => {
@@ -77,12 +87,14 @@ test('readLog: off in CI, with the variable or without git; on, it writes the en
   }
   const env = {};
   assert.deepEqual(readLog(env, { git }), { setupFiles: [LOG_SETUP] });
-  assert.deepEqual(env, { [ENV_VARS.root]: R, [ENV_VARS.dir]: '/repo/.git/read-log', [ENV_VARS.commit]: 'abc' });
+  assert.deepEqual(env, { [ENV_VARS.root]: R, [ENV_VARS.dir]: join('/repo/.git', 'read-log'), [ENV_VARS.commit]: 'abc' });
 });
 
 test('classifySubprocess: what the child gets from the repository and when it runs the repository', () => {
-  const existing = new Set(['/repo', '/repo/scripts/x.mjs', '/repo/docs', '/repo/src']);
-  const env = { roots: [R], exists: (a) => existing.has(a), isDir: (a) => ['/repo', '/repo/docs', '/repo/src'].includes(a), workerCwd: R };
+  // Through resolve: on Windows the path the classifier builds gets the drive (`C:\\repo\\docs`); on macOS it stays the same.
+  const existing = new Set(['/repo', '/repo/scripts/x.mjs', '/repo/docs', '/repo/src'].map((c) => resolve(c)));
+  const folders = ['/repo', '/repo/docs', '/repo/src'].map((c) => resolve(c));
+  const env = { roots: [resolve(R)], exists: (a) => existing.has(a), isDir: (a) => folders.includes(a), workerCwd: R };
   assert.deepEqual(classifySubprocess({ program: 'node', args: ['scripts/x.mjs'] }, env), { reads: ['scripts/x.mjs'], folders: [], always: true });
   assert.deepEqual(classifySubprocess({ program: 'git', args: ['ls-files', 'docs'] }, env), { reads: ['docs'], folders: ['docs/**'], always: false });
   assert.deepEqual(classifySubprocess({ program: 'git', args: ['grep', '-n', 'TODO', '--', 'src'] }, env), { reads: ['src', 'src/**'], folders: ['src/**'], always: false });
