@@ -106,6 +106,12 @@ export function projectConfig(root) {
 }
 
 /**
+ * `bloqueio` of the project (Q13): `true` makes `loose-value` deny instead of warn and lets `critique-gate` hold the turn
+ * once for the critic. Off by default; same file precedence as every project key. An unreadable file is an error.
+ */
+export const isBlocking = (root, project = projectConfig(root)) => optionBoolean(project?.bloqueio, false);
+
+/**
  * The globs of what is a screen in this project: `visual` from the file; without it, derived from the front folder
  * (`pasta`, else the `pasta_do_front` option): screens by extension, without tests. `null` when the project does not say
  * where the front is. `environment`: `{ home, env }`, replaceable in tests.

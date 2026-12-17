@@ -6,8 +6,9 @@
  * what the base forbids — a literal color (`#hex`, `rgb(…)`), an arbitrary Tailwind value (`text-[15px]`, `h-[34px]`,
  * `z-[60]`), a loose duration or curve (`duration-200`, `ease-in-out`), a palette class used directly outside the color
  * idiom (`text-zinc-700`, COR-05) or an icon that is not `lucide-react` — it returns an `additionalContext` with the
- * finding and the rule (CONV-04, PRIN-06, MOV-01, COR-05, CTRL-09). **It warns and does not deny:** the write follows the
- * normal permission flow; what rejects is the CI guard (`@wicomm/guardas`, with a ratchet).
+ * finding and the rule (CONV-04, PRIN-06, MOV-01, COR-05, CTRL-09). **By default it warns and does not deny:** the write
+ * follows the normal permission flow; what rejects is the CI guard (`@wicomm/guardas`, with a ratchet). With
+ * `bloqueio: true` in the project (Q13), the same finding denies the write, with the finding as the reason.
  *
  * Screen file = `visual` of the configuration (`design/design-system.json`, or the front folder). Outside it, silent.
  * A line that declares a token (`--name: #fff`) is not a loose value: it is where the value lives. `valorSolto: false`
@@ -19,7 +20,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isScreenCode, projectConfig, projectScreens } from "./config.mjs";
+import { isBlocking, isScreenCode, projectConfig, projectScreens } from "./config.mjs";
 
 /** Each pattern: what it matches, what it is called in the warning and the base rule that forbids it. */
 export const PATTERNS = [
@@ -100,16 +101,20 @@ export function decide(event, ctx) {
   if (list.length === 0) return null;
   const shown = list.slice(0, 8).map((a) => `\`${a.value}\` (${a.name}, ${a.rule})`).join("; ");
   const rest = list.length > 8 ? ` and ${list.length - 8} more` : "";
-  return {
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      additionalContext:
-        `Loose value in the screen being written (${path.split(sep).join("/").split("/").pop()}): ${shown}${rest}. ` +
-        "The base asks for a token: color, space, type, radius, shadow and duration come from the DESIGN scale, the voice color comes from the color idiom (COR-05), and icons only from `lucide-react`. " +
-        "Swap in the token; if the scale does not have the value, it goes into the token with a reason (or into the local exception `valorSolto.ignorar` of design/design-system.json). " +
-        "This is a warning: the CI guard is what rejects.",
-    },
-  };
+  const text =
+    `Loose value in the screen being written (${path.split(sep).join("/").split("/").pop()}): ${shown}${rest}. ` +
+    "The base asks for a token: color, space, type, radius, shadow and duration come from the DESIGN scale, the voice color comes from the color idiom (COR-05), and icons only from `lucide-react`. " +
+    "Swap in the token; if the scale does not have the value, it goes into the token with a reason (or into the local exception `valorSolto.ignorar` of design/design-system.json). ";
+  if (isBlocking(root, project)) {
+    return {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: `${text}The write is denied: \`bloqueio\` is on in design/design-system.json.`,
+      },
+    };
+  }
+  return { hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: `${text}This is a warning: the CI guard is what rejects.` } };
 }
 
 function gitRoot(cwd) {

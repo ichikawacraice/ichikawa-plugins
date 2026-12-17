@@ -1,5 +1,5 @@
 {
-  "description": "Warnings only, no blocking: the design process reminder on the prompt and the loose-value warning when a screen is written.",
+  "description": "Warnings by default; with `bloqueio: true` in design/design-system.json, a loose value is denied and the turn waits for the critic once",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -13,6 +13,21 @@
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [
           { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/loose-value.mjs\"", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/critique-gate.mjs\"", "timeout": 10 }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/critique-gate.mjs\"", "timeout": 10 }
         ]
       }
     ]
