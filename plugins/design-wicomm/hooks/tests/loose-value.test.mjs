@@ -79,6 +79,20 @@ describe('decide — screen files only, warning only', () => {
     assert.equal(decide(ev('/r/web/src/lib/color-idiom.ts', "export const OK = 'text-emerald-700'"), c), null);
     assert.match(decide(ev('/r/web/src/lib/color-idiom.ts', "export const X = 'text-[#000]'"), c).hookSpecificOutput.additionalContext, /#000/, 'in the idiom, the rest still warns');
   });
+  it('loose-value only warns by default', () => {
+    for (const project of [{}, { bloqueio: false }]) {
+      const d = decide(ev('/r/web/src/Screen.tsx', '<div className="h-[34px]" />'), ctx(project));
+      assert.equal(d.hookSpecificOutput.permissionDecision, undefined);
+      assert.match(d.hookSpecificOutput.additionalContext, /h-\[34px\]/);
+    }
+  });
+  it('loose-value denies with bloqueio on', () => {
+    const d = decide(ev('/r/web/src/Screen.tsx', '<div className="h-[34px]" />'), ctx({ bloqueio: true }));
+    assert.equal(d.hookSpecificOutput.permissionDecision, 'deny');
+    assert.match(d.hookSpecificOutput.permissionDecisionReason, /h-\[34px\].*PRIN-06/);
+    assert.match(d.hookSpecificOutput.permissionDecisionReason, /bloqueio/);
+    assert.equal(decide(ev('/r/web/src/Screen.tsx', '<div className="h-9" />'), ctx({ bloqueio: true })), null, 'a clean screen passes');
+  });
   it('more than 8 findings: shows 8 and counts the rest', () => {
     const many = Array.from({ length: 11 }, (_, i) => `h-[${i + 10}px]`).join(' ');
     assert.match(decide(ev('/r/web/src/Screen.tsx', many), ctx()).hookSpecificOutput.additionalContext, /and 3 more/);
