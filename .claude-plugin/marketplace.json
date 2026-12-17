@@ -10,7 +10,7 @@
     {
       "name": "orchestration",
       "source": "./plugins/orchestration",
-      "description": "The orchestrator opens one owner session per item, questions to the operator go to the Inari app (or the `questions` CLI), and the process comes along: plan, TDD, debug, review, release develop→main — no merge queue."
+      "description": "The orchestrator opens one owner session per item, questions to the operator go to the Inari app (or the `questions` CLI), and the process comes along: plan, TDD, debug, review, release develop\u2192main \u2014 no merge queue."
     },
     {
       "name": "stack",
@@ -30,7 +30,148 @@
     {
       "name": "security",
       "source": "./plugins/security",
-      "description": "Security review on the developer's machine, without CI: /security:review for your PR's diff, /security:scan for the repository and /security:scan-store for the published store — secrets, house rules, attack surface, dependencies, Sonnet triage and an Opus second read."
+      "description": "Security review on the developer's machine, without CI: /security:review for your PR's diff, /security:scan for the repository and /security:scan-store for the published store \u2014 secrets, house rules, attack surface, dependencies, Sonnet triage and an Opus second read."
+    },
+    {
+      "name": "toolkit",
+      "source": "./plugins/toolkit",
+      "description": "Our process skills (lean-tests, ui-tests, safe-migrations, click-audit, performance, technical-seo, delivery-flow, google-cloud) plus the official and community skill packs they depend on."
+    },
+    {
+      "name": "superpowers",
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers"
+      }
+    },
+    {
+      "name": "mattpocock-skills",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/mattpocock/skills.git",
+        "path": "skills"
+      },
+      "strict": false,
+      "skills": [
+        "./engineering/codebase-design",
+        "./engineering/domain-modeling",
+        "./engineering/improve-codebase-architecture",
+        "./engineering/prototype",
+        "./engineering/research",
+        "./productivity/grill-me",
+        "./productivity/grilling",
+        "./productivity/handoff"
+      ]
+    },
+    {
+      "name": "vercel-skills",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/vercel-labs/agent-skills.git",
+        "path": "skills"
+      },
+      "strict": false,
+      "skills": [
+        "./composition-patterns",
+        "./react-best-practices"
+      ]
+    },
+    {
+      "name": "shadcn",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/shadcn-ui/ui.git",
+        "path": "skills"
+      },
+      "strict": false,
+      "skills": [
+        "./shadcn"
+      ]
+    },
+    {
+      "name": "tailwind-design-system",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/wshobson/agents.git",
+        "path": "plugins/frontend-mobile-development/skills"
+      },
+      "strict": false,
+      "skills": [
+        "./tailwind-design-system"
+      ]
+    },
+    {
+      "name": "modern-web-guidance",
+      "source": {
+        "source": "github",
+        "repo": "GoogleChrome/modern-web-guidance"
+      }
+    },
+    {
+      "name": "impeccable",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/pbakaus/impeccable.git",
+        "path": "plugin"
+      }
+    },
+    {
+      "name": "ponytail",
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    {
+      "name": "differential-review",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/trailofbits/skills.git",
+        "path": "plugins/differential-review"
+      }
+    },
+    {
+      "name": "fp-check",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/trailofbits/skills.git",
+        "path": "plugins/fp-check"
+      }
+    },
+    {
+      "name": "sharp-edges",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/trailofbits/skills.git",
+        "path": "plugins/sharp-edges"
+      }
+    },
+    {
+      "name": "static-analysis",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/trailofbits/skills.git",
+        "path": "plugins/static-analysis"
+      }
+    },
+    {
+      "name": "supply-chain-risk-auditor",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/trailofbits/skills.git",
+        "path": "plugins/supply-chain-risk-auditor"
+      }
+    },
+    {
+      "name": "insecure-defaults",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/trailofbits/skills.git",
+        "path": "plugins/insecure-defaults"
+      }
     }
+  ],
+  "allowCrossMarketplaceDependenciesOn": [
+    "claude-plugins-official"
   ]
 }

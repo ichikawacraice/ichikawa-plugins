@@ -79,3 +79,24 @@ SOFTWARE.
 | `plugins/stack/skills/react` (composition) | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) — `composition-patterns` | MIT (declared in the source skill's frontmatter) © Vercel |
 | `plugins/stack/skills/tailwind` | [wshobson/agents](https://github.com/wshobson/agents) — `tailwind-design-system` | MIT © 2024 Seth Hobson (`plugins/stack/licenses/`) |
 | `plugins/stack/skills/security` | [agamm/claude-code-owasp](https://github.com/agamm/claude-code-owasp) | MIT (`plugins/stack/licenses/LICENSE-agamm`) |
+
+## Dependencies of the `toolkit` plugin (2026-12-17)
+
+Referenced, not copied; installed from the upstream repo. Licenses checked with `gh api repos/<repo>/license`.
+
+| Dependency | Repo | License |
+|---|---|---|
+| superpowers | obra/superpowers | MIT |
+| mattpocock-skills | mattpocock/skills | MIT |
+| vercel-skills: `composition-patterns`, `react-best-practices` | vercel-labs/agent-skills | no repo LICENSE; each SKILL.md declares `license: MIT` |
+| shadcn | shadcn-ui/ui | MIT |
+| tailwind-design-system | wshobson/agents | MIT |
+| modern-web-guidance | GoogleChrome/modern-web-guidance | Apache-2.0 |
+| impeccable | pbakaus/impeccable | Apache-2.0 |
+| ponytail | DietrichGebert/ponytail | MIT |
+| Trail of Bits: `differential-review`, `fp-check`, `sharp-edges`, `static-analysis`, `supply-chain-risk-auditor`, `insecure-defaults` | trailofbits/skills | CC-BY-SA-4.0 (referenced, not copied; installed from the upstream repo) |
+| supabase, skill-creator, claude-md-management | anthropics/claude-plugins-official | Apache-2.0 (marketplace) |
+
+`web-design-guidelines` (vercel-labs/agent-skills) is left out: its SKILL.md declares no license.
+
+The 8 skills in `plugins/toolkit/skills/` are the operator's own.
