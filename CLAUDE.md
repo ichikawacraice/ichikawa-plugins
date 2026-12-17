@@ -1,15 +1,16 @@
 # ichikawa-plugins
 
-The plugin kit (orchestration, stack, prompt-bar, design-wicomm, security). `develop` is the trunk; `main` is what machines install.
+The plugin kit (orchestration, toolkit, prompt-bar, design-wicomm, security). `develop` is the trunk; `main` is what machines install.
 
 ## Release after every PR
 
 In this repository the release goes out **right after each PR merged into `develop`** (the operator's request on 13/11/2026: a fix can't sit on `develop` while sessions run the old version). That request is the operator's standing ok for the push to `main` here; in other projects, the release still asks for the ok every time.
 
-Follow the `orchestration:release` skill. The full gate (there is no CI in this repository), with the output shown:
+Follow the `toolkit:delivery-flow` skill. The full gate (there is no CI in this repository), with the output shown:
 
 ```bash
 node --test plugins/orchestration/tests/*.test.mjs
+node --test plugins/toolkit/tests/*.test.mjs
 node --test plugins/design-wicomm/hooks/tests/*.test.mjs plugins/design-wicomm/scripts/tests/*.test.mjs
 node --test plugins/security/scripts/tests/*.test.mjs
 claude plugin test plugins/prompt-bar
@@ -17,9 +18,9 @@ claude plugin test plugins/prompt-bar
 
 Green: `git push origin <develop sha>:refs/heads/main`, then `claude plugin marketplace update ichikawa-plugins` and `claude plugin update <plugin>@ichikawa-plugins` for each plugin that changed. A session opened before the release only picks up the new version when restarted.
 
-## Tests (step 0 of `orchestration:lean-tests`)
+## Tests (step 0 of `toolkit:lean-tests`)
 
-The whole gate takes ~6 s (measured on 05/12/2026, one run, the four commands in sequence, after `contas` left). Below ~1 min a selector isn't worth it: **affected tests = the whole gate**. Move up to step 1 (selection per plugin) when it goes past ~2 min.
+The whole gate takes ~6 s (measured on 05/12/2026, one run, the commands in sequence, after `contas` left). Below ~1 min a selector isn't worth it: **affected tests = the whole gate**. Move up to step 1 (selection per plugin) when it goes past ~2 min.
 
 - One file: `node --test <file>`; prompt-bar only runs whole: `claude plugin test plugins/prompt-bar`.
 - Affected tests: the gate commands above.

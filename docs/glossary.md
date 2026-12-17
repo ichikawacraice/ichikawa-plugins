@@ -32,12 +32,17 @@ Every translation PR follows this table. A name not listed here is translated li
 | `orquestracao` | `orchestration` |
 | `seguranca` | `security` |
 | `barra` | `prompt-bar` |
-| `stack` | `stack` |
+| `stack` | removed (see [`stack` (removed)](#stack-removed)) |
+| — | `toolkit` (new) |
 | `design-wicomm` | `design-wicomm` |
 
 ## `orchestration` (ex-`orquestracao`)
 
 **Skills:** `adr` → `adr` · `auditoria-de-clique` → `click-audit` · `ausente` → `away` · `brainstorming` → `brainstorming` · `conhecer-projeto` → `explore-project` · `depurar` → `debug` · `dona` → `owner` · `entregar-branch` → `finish-branch` · `entrevistar` → `interview` · `executar-plano` → `execute-plan` · `migrations-seguras` → `safe-migrations` · `orquestradora` → `orchestrator` · `paralelizar-agentes` → `parallel-agents` · `planejar` → `plan` · `receber-revisao` → `receive-review` · `release` → `release` · `revisar` → `review` · `revisar-chamado` → `triage-issue` · `spec` → `spec` · `tdd` → `tdd` · `testes-de-tela` → `ui-tests` · `testes-enxutos` → `lean-tests` · `verificar-antes-de-concluir` → `verify-before-done`
+
+**Skills removed from `orchestration` (2026-12-17), by replacement:** `brainstorming` → `superpowers:brainstorming` · `interview` → `mattpocock-skills:grilling` · `plan` → `superpowers:writing-plans` · `execute-plan` → `superpowers:subagent-driven-development` · `parallel-agents` → `superpowers:dispatching-parallel-agents` · `tdd` → `superpowers:test-driven-development` · `debug` → `superpowers:systematic-debugging` · `verify-before-done` → `superpowers:verification-before-completion` · `review` → `superpowers:requesting-code-review` · `receive-review` → `superpowers:receiving-code-review` · `finish-branch` → `superpowers:finishing-a-development-branch` + `toolkit:delivery-flow` · `release` → `toolkit:delivery-flow` · `adr` → `mattpocock-skills:domain-modeling` · `lean-tests`, `ui-tests`, `safe-migrations`, `click-audit` → `toolkit:<same name>`. Kept: `orchestrator`, `owner`, `away`, `explore-project`, `triage-issue`, `spec`.
+
+**CLI launchers:** `bin/questions` (bash) and `bin/questions.cmd` (Windows PowerShell and cmd; it calls `node` on the same script).
 
 **Agents:** `conserta-build` → `build-fixer` · `executor` → `executor` · `explorador` → `explorer` · `revisor` → `reviewer`
 
@@ -55,13 +60,13 @@ Every translation PR follows this table. A name not listed here is translated li
 
 **`lean-tests` templates:** `modelos/` → `templates/` · `testes-afetados.mjs` → `affected-tests.mjs` · `os-lentos.mjs` → `slowest.mjs` · `registro-de-leituras.mjs` → `read-log.mjs` · `registro-de-leituras.setup.mjs` → `read-log.setup.mjs` · `testes-afetados-pelo-registro.mjs` → `affected-tests-from-log.mjs`. Script `test:afetados` → `test:affected`; flags `--so-listar` → `--list-only`, `--pasta|--rodadas` → `--folder|--runs`; env vars `TESTES_VITEST` → `VITEST_COMMAND`, `SEM_REGISTRO_DE_LEITURAS` → `NO_READ_LOG`, `REGISTRO_DE_LEITURAS_DIR|RAIZ|COMMIT` → `READ_LOG_DIR|ROOT|COMMIT`; folders `.tempos/` → `.timings/`, `<git-common-dir>/registro-de-leituras/` → `<git-common-dir>/read-log/`; the test declaration `// o-filho-le: <glob>` → `// child-reads: <glob>`; entry keys `{teste, commit, caminhos, pastas, sempre, cega}` → `{test, commit, paths, folders, always, blind}`; selection reasons `no-diff|sem-registro|le:|lista:|subprocesso|registro-cego` → `in-diff|no-log|reads:|lists:|subprocess|blind-log`, postponed `caro|barril|filho` → `expensive|barrel|child`. A project that copied the old templates keeps them working; the log under the old folder is simply not read by the new ones (no log: the selector runs everything once).
 
-## `stack`
+## `stack` (removed)
 
-**Skills:** `animacao` → `animation` · `api` · `codigo-morto` → `dead-code` · `deploy` · `desempenho` → `performance` · `docs-atuais` → `current-docs` · `google-cloud` · `nextjs` · `postgres` · `react` · `seguranca` → `security` · `seo-tecnico` → `technical-seo` · `tailwind` · `typescript` · `vite`
+The plugin is gone (2026-12-17). Its old Portuguese and English names map to the `toolkit` and its dependencies: `desempenho`/`performance` → `toolkit:performance` · `seo-tecnico`/`technical-seo` → `toolkit:technical-seo` · `google-cloud` → `toolkit:google-cloud` · `react` → `vercel-skills` (`react-best-practices`, `composition-patterns`) · `tailwind` → `tailwind-design-system` · `nextjs`, `vite`, `api`, `docs-atuais`/`current-docs` → `modern-web-guidance` · `postgres` → `supabase` · `seguranca`/`security` → Trail of Bits plugins · agents (`react-ts-reviewer`, `db-reviewer`, `security`, `performance`, `seo`, `docs`) have no replacement.
 
-**Agents:** `desempenho` → `performance` · `docs` · `revisor-banco` → `db-reviewer` · `revisor-react-ts` → `react-ts-reviewer` · `seguranca` → `security` · `seo`
+## `toolkit` (new)
 
-**Folders and files:** `licencas/` → `licenses/` · `referencias/` → `references/` · `composicao.md` → `composition.md` · `desempenho.md` → `performance.md` · `migracao-v3-v4.md` → `migration-v3-v4.md` · `diagnostico.md` → `diagnostics.md`; `owasp-2025.md` stays.
+Skills: `lean-tests`, `ui-tests`, `safe-migrations`, `click-audit`, `performance`, `technical-seo`, `delivery-flow`, `google-cloud` (the first four and `delivery-flow` came from `orchestration`: `testes-enxutos` → `lean-tests`, `testes-de-tela` → `ui-tests`, `migrations-seguras` → `safe-migrations`, `auditoria-de-clique` → `click-audit`, `release` + `entregar-branch` → `delivery-flow`). Folder `bin/codex.mjs` installs it on Codex.
 
 ## `prompt-bar` (ex-`barra`)
 

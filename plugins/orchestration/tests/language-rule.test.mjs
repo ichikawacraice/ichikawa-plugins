@@ -57,7 +57,7 @@ function allFiles(folder) {
 
 test('every skill, agent and command that produces files carries the Language rule', () => {
   const files = promptFiles();
-  assert.ok(files.length > 30, `found only ${files.length} prompt files: the scan got lost`);
+  assert.ok(files.length > 40, `found only ${files.length} prompt files: the scan got lost`);
   const missing = files.filter((f) => !REPORT_ONLY.includes(f) && !readFileSync(join(ROOT, f), 'utf8').includes(RULE));
   assert.deepEqual(missing, []);
 });

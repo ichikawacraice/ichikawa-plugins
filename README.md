@@ -8,7 +8,7 @@ Works best with **[Inari](https://github.com/ichikawacraice/inari)**: a macOS ap
 
 You ask once. The **orchestrator** splits the request into items and opens an **owner session** for each one. Each owner plans, executes in waves with up to 4 executors at the same time, checks against the real test output, opens the PR and merges it. A reviewer only steps in where there is risk. Whatever needs you becomes a complete question in **Inari**: the case, what happens if you don't decide, and the recommendation. You answer with one click. At the end, the release takes `develop` to `main`.
 
-It also ships the stack standards (React, TypeScript, Next, Postgres, Google Cloud), and a bar above the prompt with the cache clock and the kit's buttons.
+It also ships the **toolkit** (our process skills plus the official and community packs they rely on, one install, also for Codex) and a bar above the prompt with the cache clock and the kit's buttons.
 
 ---
 
@@ -17,7 +17,7 @@ It also ships the stack standards (React, TypeScript, Next, Postgres, Google Clo
 - [How the kit works](#how-the-kit-works)
 - [The plugins](#the-plugins)
 - [`orchestration`: the orchestrator and the owners](#orchestration)
-- [`stack`: the stack standards and reviewers](#stack)
+- [`toolkit`: process skills and the packs they rely on](#toolkit)
 - [`prompt-bar`: the bar above the prompt](#prompt-bar)
 - [`design-wicomm`: Wicomm's internal design system](#design-wicomm)
 - [`security`: security review and repository scan](#security)
@@ -47,25 +47,25 @@ It also ships the stack standards (React, TypeScript, Next, Postgres, Google Clo
 
 This flow is for work that splits into several deliveries. A layout tweak, a one-off bug or a single delivery belong in a regular session: see [Orchestrator or regular session?](#when-to-use).
 
-1. **You ask.** The session with the orchestrator role (`orchestration:orchestrator`) understands the request. When there is a product decision, it designs it with you first (`orchestration:brainstorming`). Then it splits the request into independent items: an item is a delivery that makes sense on its own in a PR.
+1. **You ask.** The session with the orchestrator role (`orchestration:orchestrator`) understands the request. When there is a product decision, it designs it with you first (`superpowers:brainstorming`). Then it splits the request into independent items: an item is a delivery that makes sense on its own in a PR.
 2. **One owner per item.** For each item, the orchestrator registers it (`questions item new` prints `IZA-F7`), puts the main folder on `origin/develop` and opens a new session, in its own worktree, with the item's model and effort (Opus high for risky, Opus medium for ordinary, Sonnet medium for mechanical) and a short brief (the detail goes in `~/.claude/ichikawa/briefs/`). The orchestrator does not write to the repository: a hook asks before it edits a file outside `~/.claude`.
-3. **The owner plans** (`orchestration:plan`): files, interfaces and small test-first tasks, each marked `Risk: yes/no`, and the **waves**, that is, the tasks that can run together.
-4. **Executes in waves** (`orchestration:execute-plan`). Each wave goes out at once: up to 4 executors (`orchestration:executor`, on Sonnet), one per task, in the same folder. Two tasks in the same wave never share a file. The owner (on Opus) checks the whole wave, runs the affected tests and the typecheck, and commits task by task.
-5. **Checks and reviews.** Nothing is "done" without the command output (`orchestration:verify-before-done`). The reviewer (`orchestration:reviewer`, Opus, in a separate context) only steps in on risky items: authentication, permission or secrets; money; migrations or data that can't be recovered; diffs over ~400 lines. The rest goes through the self-review of the `orchestration:review` skill.
-6. **PR and merge.** The owner opens the PR to `develop` (`orchestration:finish-branch`) and squash merges when CI passes. There is no queue: each owner takes care of its own PR. Then it records the delivery (result, what was measured, what wasn't, next steps) and archives itself.
+3. **The owner plans** (`superpowers:writing-plans`): files, interfaces and small test-first tasks, each marked `Risk: yes/no`, and the **waves**, that is, the tasks that can run together.
+4. **Executes in waves** (`superpowers:subagent-driven-development`). Each wave goes out at once: up to 4 executors (`orchestration:executor`, on Sonnet), one per task, in the same folder. Two tasks in the same wave never share a file. The owner (on Opus) checks the whole wave, runs the affected tests and the typecheck, and commits task by task.
+5. **Checks and reviews.** Nothing is "done" without the command output (`superpowers:verification-before-completion`). The reviewer (`orchestration:reviewer`, Opus, in a separate context) only steps in on risky items: authentication, permission or secrets; money; migrations or data that can't be recovered; diffs over ~400 lines. The rest goes through the self-review of `superpowers:requesting-code-review`.
+6. **PR and merge.** The owner opens the PR to `develop` (`superpowers:finishing-a-development-branch` and `toolkit:delivery-flow`) and squash merges when CI passes. There is no queue: each owner takes care of its own PR. Then it records the delivery (result, what was measured, what wasn't, next steps) and archives itself.
 7. **Questions go to Inari.** What is yours to decide (irreversible, destructive, production, spending, anything published outside) becomes `questions new`, with the case, what happens if nobody decides and the recommendation. A low-risk decision is assumed by the session, which marks it *assumed, to confirm* and moves on. Two hooks make sure no question stays only in the chat. With the Inari app installed, the question shows up on its island and in its **Questions** tab, and the answer given there comes back to the session that asked (the bar delivers it within ~30 s).
-8. **Release.** The orchestrator suggests the moment. With your yes, `orchestration:release` runs the full gate and fast-forwards `main` to `develop`. The push to `main` triggers the deploy.
+8. **Release.** The orchestrator suggests the moment. With your yes, the full gate runs and `main` fast-forwards to `develop` (the project's `CLAUDE.md` says how; `toolkit:delivery-flow` is the convention). The push to `main` triggers the deploy.
 
 ---
 
 ## The plugins
 
-The plugins don't import code from one another. They only meet through files in `~/.claude/ichikawa/` and through commands, described in [`docs/contracts.md`](docs/contracts.md). Each works on its own; together, the bar also runs the `orchestration` watcher that delivers the answers given in Inari.
+The plugins don't import code from one another. They only meet through files in `~/.claude/ichikawa/` and through commands, described in [`docs/contracts.md`](docs/contracts.md). `orchestration` depends on `toolkit`, which installs the skills it calls. Each works on its own; together, the bar also runs the `orchestration` watcher that delivers the answers given in Inari.
 
 | Plugin | In one sentence | Where to enable |
 |---|---|---|
-| [`orchestration`](#orchestration) | Orchestrator, owners, questions and deliveries recorded for Inari, and the process: plan, TDD, debug, review, release | account (every project) |
-| [`stack`](#stack) | Reference skills and reviewer agents for React/TS, Next, Vite, Tailwind, API, Postgres, deploy, Google Cloud, security, performance and SEO, with Context7 | account |
+| [`orchestration`](#orchestration) | Orchestrator, owners, questions and deliveries recorded for Inari, and the hooks that make each step call its skill (the skills come from `toolkit`) | account (every project) |
+| [`toolkit`](#toolkit) | Our 8 process skills (tests, migrations, performance, SEO, delivery flow, Google Cloud) plus superpowers, Matt Pocock's, Vercel's, shadcn, Trail of Bits and others as dependencies; also installs on Codex | account |
 | [`prompt-bar`](#prompt-bar) | The bar above the prompt: 1 h cache, theme, away mode and the other plugins' buttons | account |
 | [`design-wicomm`](#design-wicomm) | Design system for **Wicomm-internal** React apps: base, theme, designer, critic and audit | only in the internal project |
 | [`security`](#security) | `/security:review`, `/security:scan` and `/security:scan-store`: security review of your PR's diff, the whole repository or the published store, without CI | account |
@@ -77,7 +77,7 @@ The plugins don't import code from one another. They only meet through files in 
 
 **Renamed from `orquestracao`:** uninstall `orquestracao@ichikawa-plugins` and install `orchestration@ichikawa-plugins`. Skills that used to be called as `orquestracao:<name>` are now `orchestration:<english-name>`, the CLI is `questions` and the plan folder in your projects is `docs/plans/` (the full map is in [`docs/glossary.md`](docs/glossary.md)). The state in `~/.claude/ichikawa` starts fresh in the new format: answer or finish what is open before upgrading.
 
-**What it does.** Turns one session into the orchestrator and each item into an owner session, keeps questions and deliveries outside the conversations (in `questions`, shown in Inari) and brings the whole engineering process in short skills. Every file the skills produce (plans, ADRs, specs, code, comments) is in English; they talk to you, and write commits and PRs, in the language your own instructions ask for.
+**What it does.** Turns one session into the orchestrator and each item into an owner session, keeps questions and deliveries outside the conversations (in `questions`, shown in Inari) and wires the engineering process (superpowers, Matt Pocock's and `toolkit` skills) to each step. Every file the skills produce (plans, ADRs, specs, code, comments) is in English; they talk to you, and write commits and PRs, in the language your own instructions ask for.
 
 ### How to use it
 
@@ -99,7 +99,7 @@ The orchestrator is for **splitting big work across several sessions**, not for 
 - it is a **one-off bug** or a change that fits in one file or a few;
 - you are going to **iterate while looking at the screen**, "change, look, adjust again". With the orchestrator, every round would go through another session;
 - it is a **question, lookup or investigation**: "how does X work", "why did this break", "is Y worth using";
-- the idea is still **being designed**, with no closed request. Talk it through in a regular session (`orchestration:brainstorming`) and only take it to the orchestrator when you can say what "done" is;
+- the idea is still **being designed**, with no closed request. Talk it through in a regular session (`superpowers:brainstorming`) and only take it to the orchestrator when you can say what "done" is;
 - it is **a single delivery**, even a big one. In a regular session, ask *"plan it"* and then *"execute the plan"*: the process is the same (plan, executors in waves, review, PR), without the layer on top.
 
 **Adjusting something an owner is already doing:** talk to the owner itself, through Inari or by opening its session. Don't open a new item or go through the orchestrator: the owner already has the context.
@@ -151,25 +151,12 @@ questions away [on | off | free [--json] | summary [--md] [--since ISO --until I
 |---|---|
 | `orchestrator` | The role: split the request into items, open the owners, answer them, bring you only what is yours and suggest the release. When the context goes past ~150k tokens, it asks in a box whether it may clear itself and only clears when you say "clear". Cleared by you in the app, it comes back as orchestrator and is told to call its skill again: the session start recognizes the app session id recorded as the project's orchestrator. |
 | `away` | `/away on` and `/away off`, only when you ask. `on` turns away mode on and, in the orchestrator, opens the owners of the queued items in the same turn; `off` turns it off and delivers the summary of the period. |
-| `owner` | The role of an item's owner: plan, execute, check, PR, squash merge, record the delivery and archive itself. |
-| `brainstorming` | Design before planning: two or three approaches with the recommended one, and the approved design at the top of the plan. |
-| `interview` | A round-by-round interview until the plan has no blind spot (*"interview me"*, *"grill me"*). |
-| `plan` | The plan in `docs/plans/YYYY-MM-DD-slug.md`: test-first tasks, risk per task and waves of up to 4. |
-| `execute-plan` | Executes in waves, with one executor per task, a check per wave and progress recorded in the plan itself. |
-| `parallel-agents` | Several subagents at once for problems that aren't connected. |
-| `tdd` | A test that fails for the right reason, the minimum to pass, refactor on green. |
-| `ui-tests` | Where each React test lives: component (Testing Library) or end to end (Playwright). |
-| `lean-tests` | Tests that cost little and don't lie: write only what pays for itself, the PR runs what the diff reaches and the release runs the whole suite, in steps (whole suite, import graph, read log, time and parallelism), with templates to copy: `affected-tests.mjs` (import graph), the read log (`read-log.mjs`, the vitest setup, and the selector `affected-tests-from-log.mjs`) and `slowest.mjs`. Drawn from what Izanagi measured. |
-| `debug` | Root cause before the fix, in four phases. |
-| `click-audit` | Follows each click to the final state, to find the button that "does nothing". |
-| `verify-before-done` | No "done" without the output of the command that proves it. |
-| `review` / `receive-review` | Decides whether a reviewer is needed and runs the review; receives findings with rigor, without staged agreement. |
+| `owner` | The role of an item's owner: plan, execute, check, PR, squash merge, record the delivery and archive itself. It calls `superpowers:writing-plans`, `superpowers:subagent-driven-development`, `superpowers:finishing-a-development-branch` and `toolkit:delivery-flow` at the matching steps. |
 | `triage-issue` | GitHub issue triage checked against the code. Nothing is published without being asked. |
-| `finish-branch` | Affected tests, update with `origin/develop`, push, PR and squash merge. |
-| `release` | Full gate on the machine and fast-forward from `develop` to `main`, only with your ok. |
-| `safe-migrations` | Postgres/Supabase migrations that don't lock the table or stop halfway. |
-| `adr` / `spec` | Architecture decisions in `docs/adr/`; specs only in projects that already work with them. |
+| `spec` | Specs, only in projects that already work with them. |
 | `explore-project` | Get to know a new repository and propose its `CLAUDE.md`. |
+
+The process skills that used to live here (`brainstorming`, `interview`, `plan`, `execute-plan`, `tdd`, `debug`, `review`, `finish-branch`, `release`, `lean-tests`, `ui-tests`, `safe-migrations`, `click-audit`, `adr`…) are now [`superpowers`, Matt Pocock's skills and `toolkit`](#toolkit); the map is in [`docs/glossary.md`](docs/glossary.md).
 
 ### Agents
 
@@ -182,17 +169,17 @@ questions away [on | off | free [--json] | summary [--md] [--since ISO --until I
 
 ### Hooks
 
-Most warn or ask first. These block: the wait loop with no deadline, the message carrying a secret to another session, the new session without the item code or without the chosen model, the new plan without the `plan` skill, the executor without `execute-plan`, the `fix` commit without `debug`, the box with a question that wasn't recorded and the end of turn with an unrecorded decision block (returned once).
+Most warn or ask first. These block: the wait loop with no deadline, the message carrying a secret to another session, the new session without the item code or without the chosen model, the new plan without `superpowers:writing-plans`, the executor without `superpowers:subagent-driven-development`, the `fix` commit without `superpowers:systematic-debugging`, the box with a question that wasn't recorded and the end of turn with an unrecorded decision block (returned once).
 
 | When | Hook | What it does |
 |---|---|---|
-| Session start | `session-start` | Injects the kit rules, the inherited role with one line telling the session to call the role's skill with the Skill tool (also after compacting or restarting, so the orchestrator doesn't lose its seals; the skill isn't pasted whole because the app cuts hook context over 10,000 characters), away mode (while on, a finishing owner stays free instead of archiving itself) and the unread answers given in Inari. In every session, shows the "In progress in this project" board (live items of other sessions and the area of each, up to 4,000 characters); a session with no item gets the line to create one and declare the area. In the orchestrator, lists the project queue (items with no owner) and the owners that are stopped or have a merged PR with no delivery, with the command to resume, close or discard; with a stale app status, only the queue. In a project with a test script whose `CLAUDE.md` doesn't declare the affected-tests command, reminds the session to follow the `lean-tests` diagnosis. |
+| Session start | `session-start` | Injects the kit rules, the inherited role with one line telling the session to call the role's skill with the Skill tool (also after compacting or restarting, so the orchestrator doesn't lose its seals; the skill isn't pasted whole because the app cuts hook context over 10,000 characters), away mode (while on, a finishing owner stays free instead of archiving itself) and the unread answers given in Inari. In every session, shows the "In progress in this project" board (live items of other sessions and the area of each, up to 4,000 characters); a session with no item gets the line to create one and declare the area. In the orchestrator, lists the project queue (items with no owner) and the owners that are stopped or have a merged PR with no delivery, with the command to resume, close or discard; with a stale app status, only the queue. In a project with a test script whose `CLAUDE.md` doesn't declare the affected-tests command, reminds the session to follow the `toolkit:lean-tests` diagnosis. |
 | Session start | `background-priority` | On the Mac, lowers the priority of the Claude Code session (`renice 10`): the builds, tests and servers it opens inherit it, and the screen and keyboard go first with many sessions. It doesn't use `taskpolicy -b`, which pins to the efficiency cores and made the test 170× slower. `ICHIKAWA_NORMAL_PRIORITY=1` turns it off. |
 | Prompt submit | `away-on-return` | In the orchestrator session, with a pending away summary (mode turned off up to 7 days ago, without the project's delivered mark), reminds it to deliver the summary, archive the free owners and mark it as delivered (`questions away delivered`). |
 | Prompt submit | `owner-updates` | In the orchestrator session, adds to each of your messages what the owners delivered or asked since your previous one (one line each, up to 10). The owners stay detached and send no turn-end note; you get the same news in Inari, so the orchestrator keeps the context without spending a turn per note. The first message only sets the mark `roles/<session>.seen`. |
 | Prompt submit | `orchestrator-clear-on-message` | With a clear pending, only your message asking for it ("clear", "you can clear", "/clear") makes the orchestrator clear itself at the end of the turn. |
-| Prompt submit | `skill-on-request` | A request that looks like a bug gets a reminder of `orchestration:debug`; a request for something new or vague, of `orchestration:brainstorming`. Only reminds. |
-| Before editing, running Bash or launching an agent | `skill-before-step` | Refuses the step without the skill having been called in the session: a new plan in `docs/plans/` without `plan` (and, with no `## Design` section, without `brainstorming` and without the line `Design: skipped — <reason>`), `orchestration:executor` without `execute-plan` and a `git commit` of type `fix` without `debug` (or `receive-review`). Measured on 2026-12-01: only 6 of 314 plans and 11 of 172 executors went through the skill. |
+| Prompt submit | `skill-on-request` | A request that looks like a bug gets a reminder of `superpowers:systematic-debugging`; a request for something new or vague, of `superpowers:brainstorming`. Only reminds. |
+| Before editing, running Bash or launching an agent | `skill-before-step` | Refuses the step without the skill having been called in the session: a new plan in `docs/plans/` without `superpowers:writing-plans` (and, with no `## Design` section, without `superpowers:brainstorming` and without the line `Design: skipped — <reason>`), `orchestration:executor` without `superpowers:subagent-driven-development` and a `git commit` of type `fix` without `superpowers:systematic-debugging` (or `superpowers:receiving-code-review`). Measured on 2026-12-01: only 6 of 314 plans and 11 of 172 executors went through the skill. |
 | Before editing | `orchestrator-no-edit` | The orchestrator doesn't write product code: asks first. |
 | Before editing | `protected-config` | Touching lint, formatter or type configuration asks first (the right thing is to fix the code). |
 | Before editing or running Bash | `secret-in-file` | Asks before writing a real secret to a file and before `git add .env`. Names the pattern, never the value. |
@@ -211,51 +198,26 @@ Most warn or ask first. These block: the wait loop with no deadline, the message
 
 ---
 
-<a id="stack"></a>
-## `stack`: the stack standards and reviewers
+<a id="toolkit"></a>
+## `toolkit`: process skills and the packs they rely on
 
-**What it does.** Reference material for the company stack (React/TypeScript, Next.js, Node, Supabase/Postgres and Google Cloud) in short skills, plus agents that review the diff in a separate context and the **Context7** MCP to read current documentation instead of relying on memory. No gate and no minimum coverage.
+**What it does.** One install for the skills the kit calls. Ours (`plugins/toolkit/skills/`): `lean-tests`, `ui-tests`, `safe-migrations`, `click-audit`, `performance`, `technical-seo`, `delivery-flow`, `google-cloud`. Everything else is a **dependency**, installed from its upstream repo and never copied here:
 
-### Skills
+- official: `superpowers`, `supabase`, `skill-creator`, `claude-md-management` (`claude-plugins-official`);
+- skill subsets of community repos: `mattpocock-skills`, `vercel-skills`, `shadcn`, `tailwind-design-system`;
+- `modern-web-guidance`, `impeccable`, `ponytail`;
+- Trail of Bits (CC BY-SA 4.0, so referenced, not copied): `differential-review`, `fp-check`, `sharp-edges`, `static-analysis`, `supply-chain-risk-auditor`, `insecure-defaults`.
 
-| Skill | What for |
-|---|---|
-| `stack:react` | React 19: hooks, state, effects, forms with actions, server/client boundary, Suspense |
-| `stack:typescript` | Strict TS: `unknown`, discriminated unions, schema at the edge, typed errors, async |
-| `stack:nextjs` | Next 15/16 with App Router: cache, Server Actions, `proxy.ts`, hydration, metadata |
-| `stack:vite` | `vite.config`, environment variables, proxy, chunks, SPA deploy |
-| `stack:tailwind` | Tailwind v4 with tokens and shadcn/ui, dark mode, CVA, migration from v3 |
-| `stack:animation` | `motion/react` and CSS: springs, `prefers-reduced-motion`, AnimatePresence, SSR without flash |
-| `stack:api` | Next/Node routes: status, Zod, error envelope, pagination, N+1, transaction, retry |
-| `stack:postgres` | Indexes, fast and safe RLS, types, UPSERT, cursor pagination, slow queries |
-| `stack:deploy` | GitHub Actions, multi-stage Dockerfile, compose with Postgres, Cloud Run, rollback |
-| `stack:google-cloud` | Service accounts, ADC/WIF without JSON keys, Secret Manager, Scheduler, Pub/Sub, cost |
-| `stack:security` | Checklist while writing: secrets, input, XSS/CSRF, session, RLS, payment, OWASP 2025 |
-| `stack:performance` | Measure before optimizing: Web Vitals, p95, bundle; bad metric → likely cause |
-| `stack:technical-seo` | Indexing, canonical, sitemap, product JSON-LD (Next, FastStore, Wake) |
-| `stack:dead-code` | Find and delete unused code (knip, depcheck), in steps with tests |
-| `stack:current-docs` | Look up current docs through Context7, falling back to the web |
+**Install (Claude Code).** See [Install and update](#install-and-update). Turn on marketplace auto-update (`/plugin` > Marketplaces > `ichikawa-plugins` > Enable auto-update, and the same for `claude-plugins-official`) so the packs follow upstream.
 
-### Agents
+**Install (Codex).** Codex has no plugin dependencies or skill subsets, so a script does the same job from a clone of this repo:
 
-| Agent | Model | Call it when |
-|---|---|---|
-| `stack:react-ts-reviewer` | Sonnet | A component, hook or TS module changed |
-| `stack:db-reviewer` | Opus | Migration, RLS policy, SQL function or new query |
-| `stack:security` | Opus | You touched auth, upload, payment, webhook, or before a sensitive release |
-| `stack:performance` | Sonnet | Something is slow or Lighthouse complained |
-| `stack:seo` | Sonnet | Audit the storefront (PLP/PDP), meta tags and JSON-LD |
-| `stack:docs` | Haiku | "How do you use X in the current version?" |
+```bash
+node plugins/toolkit/bin/codex.mjs install
+git pull && node plugins/toolkit/bin/codex.mjs update
+```
 
-The reviewers only read and return Critical/Important/Minor findings; `stack:performance` proposes changes and edits only when asked.
-
-### When to use it and when not to
-
-- ✅ When writing or reviewing code in these technologies, and whenever the answer depends on the current version of a library.
-- ⛔ It is not a CI gate or a linter: it is reference. Migrations belong to `orchestration:safe-migrations`; Supabase specifics, to the `supabase@claude-plugins-official` plugin.
-- Context7 needs Node ≥ 20.18.1 and internet access. The Context7 API key is optional and never goes in `.mcp.json`.
-
-Details and sources: [`plugins/stack/README.md`](plugins/stack/README.md).
+It adds this repo's Codex marketplace (`.agents/plugins/marketplace.json`), installs the plugins and links the subset skills into `~/.agents/skills`. Details and limits: [`plugins/toolkit/README.md`](plugins/toolkit/README.md). Licenses of every dependency: [`docs/third-party.md`](docs/third-party.md).
 
 ---
 
@@ -362,12 +324,15 @@ Runs on the developer's machine, in any repository (GitHub, Bitbucket, Wake's gi
 ## Install and update
 
 ```bash
+claude plugin marketplace add anthropics/claude-plugins-official   # where the toolkit's official dependencies live
 claude plugin marketplace add ichikawacraice/ichikawa-plugins
-claude plugin install orchestration@ichikawa-plugins
-claude plugin install stack@ichikawa-plugins
+claude plugin install toolkit@ichikawa-plugins
+claude plugin install orchestration@ichikawa-plugins    # depends on toolkit
 claude plugin install prompt-bar@ichikawa-plugins
 claude plugin install security@ichikawa-plugins    # the first run offers to install gitleaks, trufflehog, semgrep, osv-scanner
 ```
+
+If `claude plugin list` shows `toolkit` as failed to load on a first install, install the official dependency it names (for example `claude plugin install skill-creator@claude-plugins-official`).
 
 `design-wicomm` doesn't go on the account: it is enabled in the internal project's `.claude/settings.json` (see [above](#design-wicomm)).
 
@@ -377,10 +342,10 @@ claude plugin install security@ichikawa-plugins    # the first run offers to ins
 
 ```bash
 claude plugin marketplace update ichikawa-plugins
-claude plugin update orchestration@ichikawa-plugins   # and each plugin that changed
+claude plugin update orchestration@ichikawa-plugins   # and each plugin that changed (toolkit, …)
 ```
 
-A session that was already open only picks up the new version when restarted.
+**Turn on auto-update** for the marketplaces (`/plugin` > Marketplaces > `ichikawa-plugins` > Enable auto-update; same for `claude-plugins-official`) so the toolkit's packs follow upstream without a manual update. A session that was already open only picks up the new version when restarted.
 
 **The `contas` plugin is gone.** The questions and sessions panel and the app accounts now live only in Inari. If you had it installed, first open Inari and check that switching accounts works there, then remove it: `claude plugin uninstall contas@ichikawa-plugins`.
 
@@ -392,10 +357,10 @@ Every plugin now has English names: skills, agents, commands, hooks, files, the 
 
 | Plugin | What to do |
 |---|---|
-| `orquestracao` → `orchestration` | `claude plugin uninstall orquestracao@ichikawa-plugins`, then `claude plugin install orchestration@ichikawa-plugins`. Skills are `orchestration:<english-name>` (`orchestration:plan`, `orchestration:debug`…), the CLI is `questions` (`questions list`, `questions new`, `questions answer`…) and plans go to `docs/plans/` in your projects. |
+| `orquestracao` → `orchestration` | `claude plugin uninstall orquestracao@ichikawa-plugins`, then `claude plugin install orchestration@ichikawa-plugins`. Skills are `orchestration:<english-name>` (`orchestration:owner`, `orchestration:away`…; the process skills moved to `toolkit` and `superpowers`), the CLI is `questions` (`questions list`, `questions new`, `questions answer`…) and plans go to `docs/plans/` in your projects. |
 | `seguranca` → `security` | Uninstall `seguranca@ichikawa-plugins`, install `security@ichikawa-plugins`. Commands are `/security:review`, `/security:scan`, `/security:scan-store`; reports go to `.security/`. Run `/security:enable-in-repo` again to replace an old pre-push hook. |
 | `barra` → `prompt-bar` | Uninstall `barra@ichikawa-plugins`, install `prompt-bar@ichikawa-plugins`. A plugin manifest is now `bar.json` (`barra.json` is ignored). |
-| `stack` | Same plugin name; update it. Skills and agents are renamed (`stack:seguranca` → `stack:security`, `stack:desempenho` → `stack:performance`, `stack:revisor-banco` → `stack:db-reviewer`…). |
+| `stack` | Removed. Uninstall it (`claude plugin uninstall stack@ichikawa-plugins`) and install `toolkit@ichikawa-plugins`: the Next, React, Tailwind, Postgres and security references now come from `vercel-skills`, `shadcn`, `tailwind-design-system`, `modern-web-guidance`, `supabase` and Trail of Bits; `performance`, `technical-seo` and `google-cloud` are `toolkit` skills. |
 | `design-wicomm` | Same plugin name; update it. Skills, agents and commands are renamed (`/design-wicomm:novo` → `/design-wicomm:new`, `auditar` → `audit`…). A project's `ANATOMIA.md`/`CONVENCOES.md` are still read as a fallback for `ANATOMY.md`/`CONVENTIONS.md`. |
 
 **Old state is not migrated.** The state files in `~/.claude/ichikawa` changed to version 2 with English names and keys ([`docs/contracts.md`](docs/contracts.md)). Questions, items, prefixes, the orchestrator record, away mode, theme and effects saved under the old names are no longer read: answer or finish what is open before upgrading, and set the prefix again with `questions prefix` if you had a custom one. Question numbers start again at `Q1`, so also empty Inari's box (`entrada/` and `saida/`) when upgrading, or an old answer could be read as the answer to a new question.
@@ -418,21 +383,12 @@ The kit is written and tested on macOS, and the same code runs on Windows 10/11.
 
 ## Recommended third-party plugins
 
-They are not copied here; install them from their original marketplace.
+`toolkit` already pulls in the packs listed in [its section](#toolkit). Others worth having, from their own marketplaces:
 
 ```bash
-# claude-plugins-official (already configured)
-claude plugin install supabase@claude-plugins-official
 claude plugin install frontend-design@claude-plugins-official
-claude plugin install skill-creator@claude-plugins-official
 claude plugin install claude-security@claude-plugins-official
 claude plugin install hookify@claude-plugins-official
-
-# Security auditing (Trail of Bits, CC BY-SA 4.0: that is why they stay out of the kit and come in as a dependency)
-claude plugin marketplace add trailofbits/skills
-for p in audit-context-building differential-review fp-check sharp-edges static-analysis supply-chain-risk-auditor variant-analysis; do
-  claude plugin install "$p@trailofbits"
-done
 ```
 
 ---
@@ -444,6 +400,7 @@ done
 
 ```bash
 node --test plugins/orchestration/tests/*.test.mjs
+node --test plugins/toolkit/tests/*.test.mjs
 node --test plugins/design-wicomm/hooks/tests/*.test.mjs plugins/design-wicomm/scripts/tests/*.test.mjs
 node --test plugins/security/scripts/tests/*.test.mjs
 claude plugin test plugins/prompt-bar
@@ -451,7 +408,7 @@ claude plugin test plugins/prompt-bar
 
 - Validate a plugin: `claude plugin validate plugins/<name>`.
 - On Windows, run the gate from Git Bash (see [Using it on Windows](#using-it-on-windows)).
-- Release: with the gate green, `git push origin <develop sha>:refs/heads/main` (skill `orchestration:release`).
+- Release: with the gate green, `git push origin <develop sha>:refs/heads/main` (skill `toolkit:delivery-flow`).
 - Changing a contract between plugins ([`docs/contracts.md`](docs/contracts.md)) means changing every side in the same PR.
 
 ## Support the project

@@ -1,6 +1,6 @@
 # Third-party code and text
 
-The process skills of the `orchestration` plugin are adaptations of open projects under the MIT license, plus the operator's own earlier kit. The adaptation rewrites, cuts and changes the flow (`develop` trunk, squash PRs, review only on risky items, affected tests while working); the origin of each one is recorded here, as the MIT license requires. Source paths from `kit-de-orquestracao` keep their original (Portuguese) names.
+The skills below (now in the `toolkit` plugin, or removed from `orchestration` in favor of upstream packs) were adaptations of open projects under the MIT license, plus the operator's own earlier kit. The adaptation rewrites, cuts and changes the flow (`develop` trunk, squash PRs, review only on risky items, affected tests while working); the origin of each one is recorded here, as the MIT license requires. Source paths from `kit-de-orquestracao` keep their original (Portuguese) names.
 
 ## Origins
 
@@ -12,7 +12,7 @@ The process skills of the `orchestration` plugin are adaptations of open project
 | [ruflo](https://github.com/ruvnet/ruflo) (commit 264b34647) | MIT | © 2024-2026 ruvnet |
 | `kit-de-orquestracao` | own | the operator |
 
-## Skills in `plugins/orchestration/skills/`
+## Historical: skills that were in `plugins/orchestration/skills/` (2026-12-17: replaced by upstream dependencies, see the toolkit section; `safe-migrations`, `ui-tests` and `click-audit` now live in `plugins/toolkit/skills/`)
 
 | Skill | Comes from |
 |---|---|
@@ -68,17 +68,14 @@ SOFTWARE.
 
 ## Absorbed from ECC and others when ECC was removed (2026-11-13)
 
+The `plugins/stack/` entries that used to be here left with the plugin (2026-12-17).
+
 | Where | Comes from | License |
 |---|---|---|
 | `plugins/orchestration/hooks/{no-no-verify,secret-in-file,console-log-warning,format-edited}.mjs` | ideas from ECC's hooks (`block-no-verify`, `governance-capture`, `check-console-log`, `stop-format-typecheck`), rewritten | MIT, affaan-m/ECC |
 | passages in `reviewer`, `build-fixer`, `spec`, `release`, `ui-tests`, `plan`, `finish-branch`, `rules.md` and `design-wicomm/ui-critique` | ECC: `silent-failure-hunter`, `react-build-resolver`, `spec-miner`, `contract-first`, `canary-watch`, `e2e-runner`, `code-architect`, `commit-reviewer`, `rules/`, `make-interfaces-feel-better` | MIT, affaan-m/ECC |
 | `plugins/orchestration/skills/{explore-project,triage-issue}` | ECC: `codebase-onboarding`, `issue-review` | MIT, affaan-m/ECC |
-| `plugins/orchestration/skills/interview` | [mattpocock/skills](https://github.com/mattpocock/skills) — `grilling` | MIT © 2026 Matt Pocock (`plugins/orchestration/licenses/`) |
-| `plugins/stack/agents/*` | ECC: `react-reviewer`, `typescript-reviewer`, `database-reviewer`, `security-reviewer`, `performance-optimizer`, `seo-specialist`, `docs-lookup` | MIT, affaan-m/ECC |
-| `plugins/stack/skills/*` | ECC: React, TS, Next, Vite, motion, API, backend, Postgres, deploy, docker, security, benchmark, SEO, refactor-clean, documentation-lookup skills | MIT, affaan-m/ECC |
-| `plugins/stack/skills/react` (composition) | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) — `composition-patterns` | MIT (declared in the source skill's frontmatter) © Vercel |
-| `plugins/stack/skills/tailwind` | [wshobson/agents](https://github.com/wshobson/agents) — `tailwind-design-system` | MIT © 2024 Seth Hobson (`plugins/stack/licenses/`) |
-| `plugins/stack/skills/security` | [agamm/claude-code-owasp](https://github.com/agamm/claude-code-owasp) | MIT (`plugins/stack/licenses/LICENSE-agamm`) |
+| `plugins/orchestration/skills/interview` (removed; `mattpocock-skills:grilling` is a dependency now) | [mattpocock/skills](https://github.com/mattpocock/skills) — `grilling` | MIT © 2026 Matt Pocock; nothing copied any more |
 
 ## Dependencies of the `toolkit` plugin (2026-12-17)
 

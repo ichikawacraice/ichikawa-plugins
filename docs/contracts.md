@@ -4,6 +4,8 @@ The plugins don't import one another. They meet only through these files and com
 
 **Version 2 (2026-12-16).** Version 2 replaced the Portuguese version 1: every file, folder, key and value below is English (`perguntas/` → `questions/`, `titulo` → `title`, `aberta` → `open`, `ausente.json` → `away.json`…; the full map is in [`glossary.md`](glossary.md)). **Old state is not migrated**: files under the old names are no longer read by `orchestration` or `prompt-bar`. Open questions, items, configured prefixes, recorded orchestrators and the numbering marks start fresh; the first id after the upgrade is `F1`/`Q1` again unless the old `siglas.json` and `numeracao/` are copied by hand to `prefixes.json` and `numbering/` (with `maior` renamed to `max`).
 
+`toolkit` reads and writes none of these files; it is skills only (plus `bin/codex.mjs` for Codex). `bin/questions.cmd` is the Windows launcher of the `questions` command and keeps the same arguments and output.
+
 ## State folder
 
 Everything that belongs to the machine (not to a project) lives in `~/.claude/ichikawa/` (`$ICHIKAWA_HOME` overrides it, for tests). No plugin writes state inside the project's repository. The `~` is `HOME`; on Windows, where the app's process has no `HOME`, it is `USERPROFILE` (`C:\Users\<you>`). With neither, the bar writes nothing and says so in the log.
