@@ -255,7 +255,7 @@ Any plugin gets a button with a `bar.json` at its root: `id`, `label`, `command`
 
 ### The base everything follows
 
-Base 1.0.0, with the `#FF004B` brand, copied from the atelier (the plugin pins the commit and a test checks the copy).
+Base 1.2.0, with the `#FF004B` brand, copied from the atelier (the plugin pins the commit and a test checks the copy).
 
 | Document | What it defines |
 |---|---|

@@ -1,6 +1,6 @@
 ---
 name: design-system
-version: 1.0.0
+version: 1.2.0
 description: The anatomy of the system's React apps — what goes where on the screen, with the rule, the why and how each rule is checked.
 ---
 
@@ -187,7 +187,7 @@ The question that decides the place: **whom does the message concern, and for ho
 ### MSG-05 · Interface text doesn't cite documents
 - **Rule.** No `SPEC-014`, `ADR 0014`, `§3` in a label, tooltip, error or email — including text that originates on the server and reaches the screen. Write what the thing IS.
 - **Why.** Traceability lives in code, commits and docs; on the screen, it is noise nobody can open.
-- **Check.** `guard:o-texto-da-tela-nao-cita-documento` (scan for the patterns `ADR \d`, `SPEC-\d`, `§`).
+- **Check.** `guard:o-texto-da-tela-nao-cita-documento` (scan for the patterns `ADR \d`, `SPEC-\d`, `§`, plus the project's own citations in `citacoes`, such as its roadmap ids).
 
 ### MSG-06 · A message that asks for an action brings the exit
 - **Rule.** Every message that asks for an action (the band, the refusal of a primary) brings the exit with it and calls **the same action** as the menu, not a copy. Its progress lives on the button that triggered it; when triggered from a menu, which closes, it lives on the bar chip. In a band with several subjects, one line per subject, in this order: error, gesture outcome, connection, preview, version, scope.
@@ -342,7 +342,7 @@ The question that decides the place: **whom does the message concern, and for ho
 ### EST-03 · An async action has a visible state
 - **Rule.** Every button that triggers work shows: (1) that it fired — it becomes "running", no double click; (2) on **what** — the items marked in the list itself; (3) the outcome, **always**, including "nothing changed" and the real failure; (4) the run survives F5 (state on the server, not in a module variable), and a run whose process died becomes an outcome, not an endless wait.
 - **Why.** Silence after the click reads as "it didn't work", and the person clicks again.
-- **Check.** `critique:adherence` · a per-project guard (whoever triggers observes).
+- **Check.** `critique:adherence` · `guard:quem-dispara-observa` (per project: whoever calls a `dispara` function also calls an `observa` one; with no lists it examines nothing).
 
 ### EST-04 · All the counters, and zero is a number
 - **Rule.** A row of counters shows **all** of the source's counters, including the zeroed ones. Zero is always the number `0`: when it tells nothing, it goes out in `neutro` and the **label** changes to the phrase that says what zero means. What wasn't counted is `‒` (the figure dash, the width of a digit), also in `neutro`. The tone belongs to the number that asks for action. **The exception is the tab number:** a counter that lives in a tab's label (or in the door that opens a drawer) disappears at zero and on the open tab; the row of counters keeps all of them.
