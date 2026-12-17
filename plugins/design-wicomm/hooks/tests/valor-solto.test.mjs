@@ -92,7 +92,7 @@ describe('o script de ponta a ponta, num projeto com design/wicomm.json', () => 
   execFileSync('git', ['-C', proj, 'init', '-q']);
   mkdirSync(join(proj, 'design'), { recursive: true });
   writeFileSync(join(proj, 'design', 'wicomm.json'), JSON.stringify({ pasta: 'web' }));
-  const rodar = (evento) => spawnSync('node', [SCRIPT], { input: typeof evento === 'string' ? evento : JSON.stringify({ cwd: proj, ...evento }), encoding: 'utf-8', timeout: 15_000, killSignal: 'SIGKILL', env: { ...process.env, HOME: casa } });
+  const rodar = (evento) => spawnSync('node', [SCRIPT], { input: typeof evento === 'string' ? evento : JSON.stringify({ cwd: proj, ...evento }), encoding: 'utf-8', timeout: 15_000, killSignal: 'SIGKILL', env: { ...process.env, HOME: casa, USERPROFILE: casa } });
 
   it('avisa no Write de tela com cor literal', () => {
     const r = rodar({ hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: join(proj, 'web', 'src', 'A.tsx'), content: '<b className="text-[#000]" />' } });

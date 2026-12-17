@@ -23,11 +23,14 @@ const POSICAO_NA_ESTEIRA = { planejamento: 0, execucao: 1, revisao: 2, pr: 3 };
 const texto = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const numeroDoId = (id) => Number(/(\d+)$/.exec(String(id ?? ''))?.[1] ?? Number.MAX_SAFE_INTEGER);
 
-/** O projeto de uma pasta: worktree em `<repo>/.claude/worktrees/<nome>` conta como `<repo>`; senão, o último nome. */
+/**
+ * O projeto de uma pasta: worktree em `<repo>/.claude/worktrees/<nome>` conta como `<repo>`; senão, o último nome.
+ * A pasta do Windows (`C:\…\repo`) vale igual.
+ */
 export function projetoDaPasta(cwd) {
   const t = texto(cwd);
   if (!t) return null;
-  return t.replace(/\/+$/, '').replace(/\/\.claude\/worktrees\/[^/]+$/, '').split('/').pop() || null;
+  return t.replace(/\\/g, '/').replace(/\/+$/, '').replace(/\/\.claude\/worktrees\/[^/]+$/, '').split('/').pop() || null;
 }
 
 /** Uma sessão do arquivo, sem confiar nele: o que não tem `sessionId` fica de fora. */

@@ -1,8 +1,8 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import fs, { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, mkdirSync, chmodSync, unlinkSync } from 'node:fs';
+import fs, { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, mkdirSync, chmodSync, unlinkSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { syncBuiltinESMExports } from 'node:module';
 import childProcess from 'node:child_process';
 import * as estado from '../lib/estado.mjs';
@@ -14,7 +14,7 @@ import { decidir as segredoSai } from '../hooks/segredo-sai.mjs';
 import { contexto, LIMITE_DO_APP } from '../hooks/inicio.mjs';
 import { pedirLimpeza } from '../hooks/orquestradora-limpa.mjs';
 import { lembrarLimpeza } from '../hooks/orquestradora-limpa-na-mensagem.mjs';
-import { tokensDoContexto } from '../hooks/comum.mjs';
+import { comBarra, ehGit, ehShell, foraDoProduto, tokensDoContexto } from '../hooks/comum.mjs';
 import { blocosDeDecisao, cobrarRegistro } from '../hooks/pergunta-no-painel.mjs';
 import { decidir as perguntaNaCaixa } from '../hooks/pergunta-na-caixa.mjs';
 import { decidir as semNoVerify } from '../hooks/sem-no-verify.mjs';
@@ -174,6 +174,45 @@ test('com papel, o início manda chamar a skill pela ferramenta Skill, sem colar
 });
 
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
+const powershell = (command) => ({ tool_name: 'PowerShell', tool_input: { command } });
+
+test('comBarra troca a \\ do Windows por /; ehGit reconhece git, git.exe e o caminho dos dois; ehShell é Bash ou PowerShell', () => {
+  assert.equal(comBarra('C:\\Users\\x\\repo\\src\\a.ts'), 'C:/Users/x/repo/src/a.ts');
+  assert.equal(comBarra('/repo/src/a.ts'), '/repo/src/a.ts', 'caminho do macOS fica igual');
+  assert.equal(comBarra(undefined), '');
+  for (const t of ['git', '/usr/bin/git', 'git.exe', 'GIT.EXE', 'C:\\Program Files\\Git\\cmd\\git.exe', '/c/Program Files/Git/cmd/git.exe']) assert.ok(ehGit(t), t);
+  for (const t of ['gitk', 'git-lfs', 'legit', 'git.cmd', 'mygit.exe', '']) assert.ok(!ehGit(t), t);
+  assert.ok(ehShell('Bash') && ehShell('PowerShell'));
+  assert.ok(!ehShell('Edit') && !ehShell('Read') && !ehShell(undefined));
+});
+
+test('foraDoProduto: a ~/.claude e a temporária valem com \\ e, no Windows, sem diferença de caixa', () => {
+  assert.ok(foraDoProduto(join(homedir(), '.claude', 'x.md')));
+  assert.ok(foraDoProduto(join(tmpdir(), 'rascunho', 'a.ts')));
+  assert.ok(foraDoProduto(comBarra(join(homedir(), '.claude', 'x.md'))), 'o mesmo caminho com /');
+  assert.ok(!foraDoProduto(resolve('/repo/src/a.ts')));
+  // Com a home dentro da temporária (CI), tudo nela já fica de fora: a pasta irmã só se confere fora dela.
+  if (!foraDoProduto(join(homedir(), 'x'))) {
+    assert.ok(!foraDoProduto(`${join(homedir(), '.claude')}-outra${join('/', 'x.md')}`), 'pasta irmã com o mesmo começo não conta');
+  }
+  if (process.platform === 'win32') assert.ok(foraDoProduto(join(homedir(), '.claude', 'x.md').toUpperCase()));
+});
+
+test('no PowerShell, pular os hooks do git e git add de .env também perguntam; a \\ é letra e a crase escapa', () => {
+  for (const c of [
+    'git commit -m "x" --no-verify',
+    'git.exe commit -n -m x',
+    '& "C:\\Program Files\\Git\\cmd\\git.exe" commit --no-verify -m x',
+    'npm test; if ($?) { git push --no-verify origin develop }',
+  ]) assert.match(semNoVerify(powershell(c)), /pula os hooks|desliga os hooks/, c);
+  for (const c of ['git commit -m "corrige `"--no-verify`" no texto"', 'git status', 'Write-Output --no-verify']) {
+    assert.equal(semNoVerify(powershell(c)), null, c);
+  }
+  assert.match(segredoEmArquivo(powershell('git add C:\\repo\\.env')), /\.env/);
+  assert.match(segredoEmArquivo(powershell('git add src\\a.ts apps\\web\\.env.local')), /\.env\.local/);
+  assert.equal(segredoEmArquivo(powershell('git add C:\\repo\\.env.example')), null);
+  assert.equal(segredoEmArquivo(powershell('Get-Content .env')), null);
+});
 
 test('pular os hooks do git pergunta; commit e push normais passam', () => {
   for (const c of [
@@ -184,6 +223,8 @@ test('pular os hooks do git pergunta; commit e push normais passam', () => {
     'git -c core.hooksPath=/dev/null commit -m x',
     'npm test && git commit --no-verify -m x',
     'bash -c "git commit --no-verify -m x"',
+    'git.exe commit --no-verify -m x',
+    '"/c/Program Files/Git/cmd/git.exe" commit -n -m x',
   ]) assert.match(semNoVerify(bash(c)), /pula os hooks|desliga os hooks/, c);
   for (const c of [
     'git commit -m "corrige --no-verify no texto"',
@@ -212,6 +253,7 @@ test('segredo em arquivo pergunta pelo nome do padrão, sem o valor, e deixa o .
 
 test('git add de .env pergunta; .env.example e outros arquivos passam', () => {
   assert.match(segredoEmArquivo(bash('git add .env')), /\.env/);
+  assert.match(segredoEmArquivo(bash('git.exe add .env')), /\.env/);
   assert.match(segredoEmArquivo(bash('git add src/a.ts apps/web/.env.local')), /\.env\.local/);
   assert.match(segredoEmArquivo(bash('git -C app add -f .env && git status')), /\.env/);
   assert.equal(segredoEmArquivo(bash('git add .env.example')), null);
@@ -229,7 +271,11 @@ test('console.log novo em código de produto avisa; teste, script, config, bin e
   assert.equal(avisoConsoleLog(edita('/repo/src/a.ts', '// console.log(1)\nconsole.error(2)')), null);
 });
 
+// O binário falso é um script sh em node_modules/.bin: o caminho do macOS e do Linux. No Windows o plano vale igual
+// (pedido com a plataforma do Mac), mas o Node não executa o sh sem shell; o teste seguinte cobre o caminho de lá.
 test('formatar roda o binário local só no arquivo editado, e só com configuração e sem o desligador', () => {
+  const mac = 'darwin';
+  const executaSh = process.platform !== 'win32';
   const projeto = mkdtempSync(join(tmpdir(), 'fmt-'));
   mkdirSync(join(projeto, 'node_modules', '.bin'), { recursive: true });
   mkdirSync(join(projeto, 'src'));
@@ -240,17 +286,44 @@ test('formatar roda o binário local só no arquivo editado, e só com configura
   writeFileSync(join(projeto, 'src', 'a.ts'), 'x');
   const entrada = { tool_input: { file_path: join(projeto, 'src', 'a.ts') } };
 
-  assert.equal(planoDeFormato(entrada, {}), null, 'sem configuração, não faz nada');
+  assert.equal(planoDeFormato(entrada, {}, mac), null, 'sem configuração, não faz nada');
   writeFileSync(join(projeto, '.prettierrc'), '{}');
-  assert.equal(planoDeFormato(entrada, { ICHIKAWA_FORMATAR: '0' }), null);
-  assert.equal(formatar(entrada, {}), true);
-  assert.equal(readFileSync(registro, 'utf8').trim(), '--write src/a.ts');
-  assert.equal(planoDeFormato({ tool_input: { file_path: join(projeto, 'src', 'novo.ts') } }, {}), null, 'arquivo inexistente');
+  assert.equal(planoDeFormato(entrada, { ICHIKAWA_FORMATAR: '0' }, mac), null);
+  assert.deepEqual(planoDeFormato(entrada, {}, mac), { bin, args: ['--write', join('src', 'a.ts')], cwd: projeto });
+  if (executaSh) {
+    assert.equal(formatar(entrada, {}), true);
+    assert.equal(readFileSync(registro, 'utf8').trim(), '--write src/a.ts');
+  }
+  assert.equal(planoDeFormato({ tool_input: { file_path: join(projeto, 'src', 'novo.ts') } }, {}, mac), null, 'arquivo inexistente');
   writeFileSync(join(projeto, 'src', 'a.png'), 'x');
-  assert.equal(planoDeFormato({ tool_input: { file_path: join(projeto, 'src', 'a.png') } }, {}), null, 'extensão que o formatador não cobre');
+  assert.equal(planoDeFormato({ tool_input: { file_path: join(projeto, 'src', 'a.png') } }, {}, mac), null, 'extensão que o formatador não cobre');
 
   unlinkSync(bin);
-  assert.equal(planoDeFormato(entrada, {}), null, 'sem binário local não baixa nada');
+  assert.equal(planoDeFormato(entrada, {}, mac), null, 'sem binário local não baixa nada');
+});
+
+test('formatar no Windows roda com o node o script do bin do pacote, sem shell, e o arquivo editado vai como argumento', () => {
+  const projeto = mkdtempSync(join(tmpdir(), 'fmt-win-'));
+  const pacote = join(projeto, 'node_modules', 'prettier');
+  mkdirSync(join(pacote, 'bin'), { recursive: true });
+  mkdirSync(join(projeto, 'src'));
+  const registro = join(projeto, 'chamadas.txt');
+  writeFileSync(join(pacote, 'package.json'), JSON.stringify({ name: 'prettier', bin: { prettier: './bin/prettier.cjs' } }));
+  writeFileSync(join(pacote, 'bin', 'prettier.cjs'), `require('node:fs').appendFileSync(${JSON.stringify(registro)}, process.argv.slice(2).join(' ') + '\\n');`);
+  writeFileSync(join(projeto, '.prettierrc'), '{}');
+  // Nome com espaço e & : vai como argumento ao node, nunca por um shell.
+  const alvo = join(projeto, 'src', 'a & b.ts');
+  writeFileSync(alvo, 'x');
+  const entrada = { tool_input: { file_path: alvo } };
+
+  const p = planoDeFormato(entrada, {}, 'win32');
+  assert.equal(p.bin, process.execPath);
+  assert.deepEqual(p.args, [join(pacote, 'bin', 'prettier.cjs'), '--write', join('src', 'a & b.ts')]);
+  assert.equal(formatar(entrada, {}, 'win32'), true);
+  assert.equal(readFileSync(registro, 'utf8').trim(), `--write ${join('src', 'a & b.ts')}`);
+  assert.equal(planoDeFormato({ tool_input: { file_path: join(pacote, 'bin', 'prettier.cjs') } }, {}, 'win32'), null, 'nada dentro de node_modules');
+  rmSync(pacote, { recursive: true });
+  assert.equal(planoDeFormato(entrada, {}, 'win32'), null, 'sem o pacote local não baixa nada');
 });
 
 test('passar-papel leva a orquestradora para o novo id depois do /clear, só na mesma pasta', async () => {
@@ -452,7 +525,7 @@ test('contar lê cada ficha uma vez e não chama o git: a vigia de 30 s em cada 
   }
   assert.deepEqual(programas, [], 'o contar soma todos os projetos: não precisa do git para saber o projeto');
   assert.deepEqual(saida, ['3']);
-  const fichas = [...leituras].filter(([c]) => /\/(perguntas|itens)\/p\/[QF]\d+\.json$/.test(c));
+  const fichas = [...leituras].filter(([c]) => /[\\/](perguntas|itens)[\\/]p[\\/][QF]\d+\.json$/.test(c));
   assert.equal(fichas.length, 5, 'as cinco fichas foram lidas');
   assert.deepEqual(fichas.filter(([, n]) => n !== 1), [], 'nenhuma ficha lida mais de uma vez');
 });
@@ -561,6 +634,8 @@ test('fim de turno não cobra o que foi gravado: perguntas nova no turno ou IZA-
   const cwd = projetoIzanagi();
   const gravou = transcriptDoTurno('**D34 · Há job rodando?** Recomendo esperar.', ['perguntas nova --titulo "Job" --caso c --se-nao s --recomendacao r']);
   assert.equal(cobrarRegistro({ cwd, transcript_path: gravou }), null);
+  const gravouNoWindows = transcriptDoTurno('**D35 · Há job rodando?** Recomendo esperar.', ['perguntas.cmd nova --titulo "Job" --caso c --se-nao s --recomendacao r']);
+  assert.equal(cobrarRegistro({ cwd, transcript_path: gravouNoWindows }), null, 'perguntas.cmd do Windows');
   const comId = transcriptDoTurno('**IZA-Q1 · IZA-F7 · Há job rodando?** Recomendo esperar.');
   assert.match(cobrarRegistro({ cwd, transcript_path: comId }).reason, /IZA-Q1/, 'id citado mas não gravado');
   await rodar('nova', '--projeto', 'izanagi', '--titulo', 'Job', '--caso', 'c', '--se-nao', 's', '--recomendacao', 'r');
@@ -588,6 +663,7 @@ test('toda caixa do app (wrap_up com ask) só passa com a pergunta gravada', asy
   await rodar('nova', '--projeto', 'izanagi', '--titulo', 'Job', '--caso', 'c', '--se-nao', 's', '--recomendacao', 'r');
   assert.equal(perguntaNaCaixa(caixa('IZA-Q1: tiro o superpowers?', { blocked: true })), null, 'id gravado');
   assert.match(perguntaNaCaixa(caixa('Abro o PR?')), /perguntas nova/, 'sem blocked também espera o operador: vai ao Inari');
+  assert.equal(perguntaNaCaixa(caixa('Abro o PR?', {}, ['perguntas.cmd nova --titulo t --caso c --se-nao s --recomendacao r'])), null, 'perguntas.cmd do Windows');
   assert.equal(perguntaNaCaixa(caixa(undefined, { blocked: true })), null, 'sem ask não há pergunta');
 });
 
@@ -659,6 +735,12 @@ test('hooks.json registra os hooks novos', () => {
   assert.ok(comandos(doMatcher('PreToolUse', 'Agent|Task')).some((c) => c.includes('subagente-no-modelo.mjs')));
   assert.ok(comandos(doMatcher('PostToolUse', 'Edit|Write|MultiEdit')).some((c) => c.includes('area-de-outro.mjs')));
   assert.ok(hooks.UserPromptSubmit.some((b) => comandos(b).some((c) => c.includes('novidades-das-donas.mjs'))));
+  // No Windows o shell principal do Claude Code é a ferramenta PowerShell; no macOS ela não existe e o matcher não muda nada.
+  for (const hook of ['sem-no-verify.mjs', 'segredo-em-arquivo.mjs', 'skill-antes-do-passo.mjs']) {
+    assert.ok(comandos(doMatcher('PreToolUse', 'Bash|PowerShell')).some((c) => c.includes(hook)), hook);
+  }
+  // O laço que o hook entende é o do bash: no PowerShell ele nem roda.
+  assert.deepEqual(comandos(doMatcher('PreToolUse', 'Bash')).map((c) => c.match(/hooks\/([\w-]+\.mjs)/)[1]), ['laco-sem-prazo.mjs']);
 });
 
 test('skill da orquestradora manda desligar a dona fora do modo ausente', () => {

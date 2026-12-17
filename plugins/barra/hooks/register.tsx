@@ -13,6 +13,8 @@ import {
   VIGIA_PRAZO_MS,
   PEDIDOS_INTERVALO_MS,
   argvDesacoplado,
+  argvParaAbrirUrl,
+  argvParaMover,
   lerAusente,
   lerBarraJson,
   EFEITOS_PADRAO,
@@ -119,17 +121,30 @@ async function lerMovimento($: EngineInterface): Promise<boolean> {
   return pedeMenosMovimento(await $.env.get('BARRA_SEM_ANIMACAO'), saida)
 }
 
+const semBarraNoFim = (pasta: string): string => pasta.replace(/[\\/]+$/, '')
+
+/**
+ * A pasta de casa: `HOME` (macOS, Linux, Git Bash) ou `USERPROFILE` (Windows, onde o processo do app não tem `HOME`).
+ * Sem nenhuma das duas, recusa: o caminho viraria `undefined/.claude/…` relativo à pasta do projeto.
+ */
+async function pastaDeCasa($: EngineInterface): Promise<string> {
+  const casa = (await $.env.get('HOME')) || (await $.env.get('USERPROFILE'))
+  if (!casa) throw new Error('sem HOME nem USERPROFILE: não sei onde fica a ~/.claude')
+
+  return semBarraNoFim(casa)
+}
+
 async function pastaIchikawa($: EngineInterface): Promise<string> {
   const propria = await $.env.get('ICHIKAWA_HOME')
-  if (propria) return propria.replace(/\/+$/, '')
+  if (propria) return semBarraNoFim(propria)
 
-  return `${await $.env.get('HOME')}/.claude/ichikawa`
+  return `${await pastaDeCasa($)}/.claude/ichikawa`
 }
 
 async function pastaClaude($: EngineInterface): Promise<string> {
   const config = await $.env.get('CLAUDE_CONFIG_DIR')
 
-  return config ? config.replace(/\/+$/, '') : `${await $.env.get('HOME')}/.claude`
+  return config ? semBarraNoFim(config) : `${await pastaDeCasa($)}/.claude`
 }
 
 async function lerSeExiste($: EngineInterface, caminho: string): Promise<string | null> {
@@ -425,7 +440,9 @@ async function abrirNoApp($: EngineInterface, b: Botao, url: string): Promise<vo
   try {
     r = (await $.tool.call({ tool: FERRAMENTA_NAVEGADOR_DO_APP, url } as never)) as typeof r
   } catch {
-    await $.process.run(['open', url], { timeoutMs: CONTADOR_PRAZO_MS })
+    // O motor não diz o sistema; o Windows põe `OS=Windows_NT` no ambiente de todo processo.
+    const windows = (await $.env.get('OS')) === 'Windows_NT'
+    await $.process.run(argvParaAbrirUrl(url, windows), { timeoutMs: CONTADOR_PRAZO_MS })
     return
   }
   if (r.deny !== undefined) $.ui.toast(`"${b.rotulo}": o app não abriu o navegador (${r.deny || 'negado'}).`)
@@ -486,8 +503,8 @@ export async function gravarSessoes($: EngineInterface): Promise<void> {
     )
     const temp = `${destino}.${propria[0]?.sessionId ?? 'barra'}.tmp`
     await $.fs.write(temp, textoDoArquivo(juntarSessoes(propria, [...listadas, ...achadas.flat()]), await $.clock.now(), propria[0]?.sessionId ?? null))
-    const r = await $.process.run(['mv', temp, destino], { timeoutMs: CONTADOR_PRAZO_MS })
-    if (r.exitCode !== 0) throw new Error(r.stderr.trim() || `mv saiu com ${r.exitCode}`)
+    const r = await $.process.run(argvParaMover(temp, destino), { timeoutMs: CONTADOR_PRAZO_MS })
+    if (r.exitCode !== 0) throw new Error(r.stderr.trim() || `o rename saiu com ${r.exitCode}`)
     erroDasSessoes = ''
   } catch (err) {
     // O mesmo erro a cada minuto vai ao log uma vez só.

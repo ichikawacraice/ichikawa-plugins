@@ -49,19 +49,29 @@ function temGitleaks() {
   return spawnSync('gitleaks', ['version'], { stdio: 'ignore' }).error?.code !== 'ENOENT'
 }
 
-// shortcut: no Windows o `claude` é um .cmd e precisa de shell, e a pasta do plugin com espaço quebra o argumento. Não testado no Windows.
+// Os jeitos de escrever o caminho do preparar.mjs. No Windows o ${CLAUDE_PLUGIN_ROOT} vem com \ e o
+// comando acrescenta /scripts/preparar.mjs, então a regra aceita \, / e a mistura dos dois.
+// No macOS e no Linux os três são o mesmo texto, e o Set deixa um só.
+function caminhosDoPreparar(plugin) {
+  const comBarraDoSistema = join(plugin, 'scripts', 'preparar.mjs')
+  return [...new Set([comBarraDoSistema, `${plugin}/scripts/preparar.mjs`, comBarraDoSistema.replaceAll('\\', '/')])]
+}
+
+// Sem shell: no Windows o shell abre um .mjs pela associação de arquivo (trava até o timeout) e junta os
+// argumentos sem escapar, o que quebra o Bash(node "…":*). O claude do instalador do Windows é um .exe e
+// roda direto; um SEGURANCA_CLAUDE terminado em .mjs ou .js roda pelo node.
 function rodarClaude(raiz, base) {
   const bin = process.env.SEGURANCA_CLAUDE || 'claude'
   const plugin = raizDoPlugin(raiz)
   if (!plugin) return { erro: 'não achei a pasta do plugin; rode /seguranca:ligar-no-repo de novo' }
   // Só o script do plugin roda sem perguntar: a sessão lê código de terceiro, e `node -e` ficaria liberado com Bash(node:*).
-  const preparar = join(plugin, 'scripts', 'preparar.mjs')
-  const args = ['-p', '--allowedTools', `Bash(node "${preparar}":*)`, `Bash(node ${preparar}:*)`, 'Write', 'Read', 'Agent', 'Grep', 'Glob']
-  const r = spawnSync(bin, args, {
+  const permitidos = caminhosDoPreparar(plugin).flatMap((p) => [`Bash(node "${p}":*)`, `Bash(node ${p}:*)`])
+  const args = ['-p', '--allowedTools', ...permitidos, 'Write', 'Read', 'Agent', 'Grep', 'Glob']
+  const ehScript = /\.[cm]?js$/i.test(bin)
+  const r = spawnSync(ehScript ? process.execPath : bin, ehScript ? [bin, ...args] : args, {
     cwd: raiz,
     input: `/seguranca:revisar leve --sem-instalar ${base || ''}`.trim(),
     encoding: 'utf8',
-    shell: process.platform === 'win32',
     timeout: 10 * 60 * 1000,
     maxBuffer: 64 * 1024 * 1024,
   })
@@ -93,7 +103,7 @@ export function revisarSozinho(cwd, base) {
   const avisos = []
   const avisou = join(pasta, 'avisou-gitleaks')
   if (!temGitleaks() && !existsSync(avisou)) {
-    avisos.push('gitleaks não instalado: a revisão segue só com o revisor. Instale com `brew install gitleaks` (Windows: `winget install gitleaks`).')
+    avisos.push('gitleaks não instalado: a revisão segue só com o revisor. Instale com `brew install gitleaks` (Windows: `winget install --id Gitleaks.Gitleaks -e`).')
     writeFileSync(avisou, '')
   }
 

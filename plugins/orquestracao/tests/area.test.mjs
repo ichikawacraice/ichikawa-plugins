@@ -30,6 +30,7 @@ test('areaDoPlano lê Criar, Mudar e Teste', () => {
 
 test('normalizarArea tira ./ e espaços e mantém pasta com /', () => {
   assert.deepEqual(normalizarArea([' ./a.ts ', 'src/b/', '']), ['a.ts', 'src/b/']);
+  assert.deepEqual(normalizarArea(['src\\vtex-io\\', '.\\a.ts', 'src/vtex-io/']), ['src/vtex-io/', 'a.ts'], 'a \\ do Windows vira /');
 });
 
 test('tocaArea casa arquivo e pasta', () => {

@@ -8,7 +8,7 @@ import { lerEntrada, responder, rodar } from './comum.mjs';
 import { gravada, turnoAtual } from './pergunta-no-painel.mjs';
 
 const ID_CITADO = /\b([A-Z0-9]{3})-(Q\d+)\b/g;
-const GRAVA_PERGUNTA = /\bperguntas\s+nova\b/;
+const GRAVA_PERGUNTA = /\bperguntas(?:\.cmd)?\s+nova\b/;
 
 export function decidir(entrada) {
   const i = entrada.tool_input ?? {};

@@ -16,6 +16,7 @@
 //   TESTES_VITEST  comando do vitest (padrão: "npx vitest"; num monorepo pnpm, "pnpm vitest")
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** O que muda o próprio runner de teste: mexeu, a seleção pelo grafo não vale e roda tudo. */
@@ -71,6 +72,16 @@ export function plano({ mudados, apagados }, { mudaOVitest = MUDA_O_VITEST } = {
   return { modo: 'related', motivo: `${arquivos.length} arquivo(s) de código no diff`, arquivos, avisos };
 }
 
+/**
+ * `[comando, args]` como o `spawnSync` roda sem shell. No Windows o `npx` é um `npx.cmd`, que o Node não executa sem shell
+ * (ENOENT/EINVAL): vai o `npx-cli.js` do npm que vem ao lado do node, com o próprio node. O resto fica como veio.
+ */
+export function semShell(comando, args, { plataforma = process.platform, node = process.execPath, existe = existsSync } = {}) {
+  if (plataforma !== 'win32' || comando !== 'npx') return [comando, args];
+  const npx = join(dirname(node), 'node_modules', 'npm', 'bin', 'npx-cli.js');
+  return existe(npx) ? [node, [npx, ...args]] : [comando, args];
+}
+
 function argumentos(argv) {
   const r = { base: null, soListar: false };
   for (let i = 0; i < argv.length; i++) {
@@ -97,7 +108,9 @@ function main() {
   const args = p.modo === 'tudo'
     ? [...antes, 'run']
     : [...antes, 'related', '--run', '--passWithNoTests', ...p.arquivos.filter((c) => existsSync(c))];
-  return spawnSync(comando, args, { stdio: 'inherit' }).status ?? 1;
+  const r = spawnSync(...semShell(comando, args), { stdio: 'inherit' });
+  if (r.error) process.stderr.write(`testes-afetados: não consegui rodar \`${comando}\` (${r.error.message}) — confira TESTES_VITEST\n`);
+  return r.status ?? 1;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

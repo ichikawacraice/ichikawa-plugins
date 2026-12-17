@@ -18,11 +18,11 @@ export function areaDoPlano(texto) {
   return normalizarArea(achados);
 }
 
-/** Tira `./` do começo e espaços; remove vazios e duplicados. Pasta já termina em `/` na entrada. */
+/** Tira `./` do começo e espaços, troca `\` do Windows por `/`; remove vazios e duplicados. Pasta já termina em `/`. */
 export function normalizarArea(lista) {
   const vistos = new Set();
   for (const bruto of lista) {
-    const caminho = String(bruto).trim().replace(/^(\.\/)+/, '');
+    const caminho = String(bruto).trim().replace(/\\/g, '/').replace(/^(\.\/)+/, '');
     if (caminho) vistos.add(caminho);
   }
   return [...vistos];

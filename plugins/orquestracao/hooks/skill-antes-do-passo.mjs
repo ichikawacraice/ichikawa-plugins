@@ -3,11 +3,11 @@
 // Medido em 01/12/2026 (transcritos de 14 dias): 314 planos escritos, 6 pela `planejar`; 172 lançamentos do executor,
 // 11 pela `executar-plano`. As sessões faziam o passo pelo resumo de uma linha e pulavam o roteiro.
 // Trava: plano novo em docs/planos/ (sem `planejar`; sem desenho e sem `brainstorming`), `orquestracao:executor`
-// (sem `executar-plano`) e `git commit` de tipo fix (sem `depurar` ou `receber-revisao`).
+// (sem `executar-plano`) e `git commit` de tipo fix, pelo Bash ou pelo PowerShell (sem `depurar` ou `receber-revisao`).
 // Passa: sem transcript legível, chamada de dentro de subagente (`agent_id`) e Write sobre plano que já existe.
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { caminhoDe, lerEntrada, responder, rodar } from './comum.mjs';
+import { caminhoDe, comBarra, ehShell, lerEntrada, responder, rodar } from './comum.mjs';
 
 // Só a chamada de verdade conta: texto solto com o nome da skill (regras, brief) vem escapado (`\"name\"`) e não casa.
 const CHAMADA = /"name":"Skill","input":\{"skill":"(?:orquestracao:)?([\w-]+)"|<command-name>\/orquestracao:([\w-]+)<\/command-name>/g;
@@ -25,15 +25,19 @@ const PLANO = /\/docs\/planos\/[^/]+\.md$/;
 const TEM_DESENHO = /^##\s+Desenho\b|^Desenho:\s*dispensado\s*[—-]/m;
 const COMMIT = /\bgit\b[^|;&\n]*\bcommit\b/;
 const TIPO_FIX = /^\s*fix(?:[:(!])/;
+// No PowerShell a mensagem de várias linhas vai num here-string: `-m @'` e a primeira linha logo abaixo.
+const HERE_STRING = /@(['"])[ \t]*\r?\n[ \t]*([^\r\n]*)/g;
 
-const mensagensDoCommit = (cmd) => {
+const mensagensDoCommit = (cmd, powershell) => {
   const msgs = [];
   for (const m of cmd.matchAll(/<<-?\s*(['"]?)(\w+)\1[ \t]*\n[ \t]*([^\n]*)/g)) msgs.push(m[3]);
   for (const m of cmd.matchAll(/(?:^|\s)-[a-zA-Z]*m\s*(?:"([^"]*)|'([^']*)|([^\s"'$]+(?:\s+[^\s"'$-][^\s]*)?))/g)) msgs.push(m[1] ?? m[2] ?? m[3]);
+  if (powershell) for (const m of cmd.matchAll(HERE_STRING)) msgs.push(m[2]);
   return msgs;
 };
 
-export const ehCommitFix = (cmd) => COMMIT.test(cmd) && mensagensDoCommit(cmd).some((m) => TIPO_FIX.test(m ?? ''));
+export const ehCommitFix = (cmd, { powershell = false } = {}) =>
+  COMMIT.test(cmd) && mensagensDoCommit(cmd, powershell).some((m) => TIPO_FIX.test(m ?? ''));
 
 /** `chamadas`: o conjunto, ou uma função que o lê — só chamada quando o passo interessa (o transcrito pode ter dezenas de MB). */
 export function decidir(entrada, chamadas) {
@@ -44,7 +48,7 @@ export function decidir(entrada, chamadas) {
 
   if (entrada.tool_name === 'Write') {
     const p = caminhoDe(entrada);
-    if (!PLANO.test(p) || existsSync(p)) return null;
+    if (!PLANO.test(comBarra(p)) || existsSync(p)) return null;
     if (!tem('planejar')) {
       return 'plano novo sem a skill `planejar` chamada nesta sessão. Chame `orquestracao:planejar` pela ferramenta Skill e escreva o plano pelo roteiro dela; o resumo das regras não substitui.';
     }
@@ -61,7 +65,7 @@ export function decidir(entrada, chamadas) {
     return null;
   }
 
-  if (entrada.tool_name === 'Bash' && ehCommitFix(String(i.command ?? ''))) {
+  if (ehShell(entrada.tool_name) && ehCommitFix(String(i.command ?? ''), { powershell: entrada.tool_name === 'PowerShell' })) {
     if (!tem('depurar') && !tem('receber-revisao')) {
       return 'commit `fix` sem a skill `depurar` chamada nesta sessão. Chame `orquestracao:depurar` pela ferramenta Skill e confirme a causa antes do conserto (conserto de achado de revisão: `orquestracao:receber-revisao`).';
     }

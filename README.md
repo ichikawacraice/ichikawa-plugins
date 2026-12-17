@@ -24,6 +24,7 @@ It also ships the stack standards (React, TypeScript, Next, Postgres, Google Clo
 - [`design-wicomm`: Wicomm's internal design system](#design-wicomm)
 - [`seguranca`: security review and repository scan](#seguranca)
 - [Install and update](#install-and-update)
+- [Using it on Windows](#using-it-on-windows)
 - [Recommended third-party plugins](#recommended-third-party-plugins)
 - [Developing the kit](#developing-the-kit)
 - [Support the project](#support-the-project)
@@ -126,7 +127,7 @@ The orchestrator is for **splitting big work across several sessions**, not for 
 
 ### The `perguntas` CLI
 
-It is on the PATH of sessions with the plugin enabled. Ids carry the project's short code (`IZA-F7`, `IZA-Q12`); the CLI accepts them with or without it. Commands and flags are in Portuguese.
+It is on the PATH of every session with the plugin enabled: in bash (macOS, Linux, Git Bash) through `bin/perguntas` and, on Windows, also in PowerShell and cmd through `bin/perguntas.cmd`. Ids carry the project's short code (`IZA-F7`, `IZA-Q12`); the CLI accepts them with or without it. Commands and flags are in Portuguese.
 
 ```bash
 perguntas nova --titulo T --caso C --se-nao S --recomendacao R --item IZA-F7   # new question; prints IZA-Q12
@@ -379,6 +380,20 @@ A session that was already open only picks up the new version when restarted.
 
 ---
 
+## Using it on Windows
+
+The kit is written and tested on macOS, and the same code runs on Windows 10/11. Nothing changes on macOS: each Windows fix is either the same code for both systems (`node` instead of `mv`/`sh`, paths normalized to `/`) or a branch taken only on Windows.
+
+- **Node.js and Git for Windows on PATH** (`node --version`, `git --version`). The hooks, the `perguntas` CLI and the `barra` helpers run through `node`; no `sh`, `mv` or `rm` is needed.
+- **Line endings.** `.gitattributes` keeps every text file in LF even with `core.autocrlf=true` (Git for Windows' default): the `design-wicomm` scripts read frontmatter with `\n` and `bin/perguntas` is bash. A clone made before this file existed is still CRLF; with no pending changes, `git rm --cached -r -q . && git reset --hard` checks it out again in LF. The copy Claude Code installs from the marketplace follows the file on its own.
+- **`perguntas` in PowerShell and cmd** comes from `bin/perguntas.cmd`; Git Bash uses `bin/perguntas`, as on macOS.
+- **The PowerShell tool.** On Windows, Claude Code's main shell tool is `PowerShell`. The `orquestracao` hooks that read commands (`sem-no-verify`, `segredo-em-arquivo`, `skill-antes-do-passo`) and the `seguranca` review on `git push` listen to it too. `laco-sem-prazo` still reads only Bash loops.
+- **`seguranca` tools:** `winget install --id Gitleaks.Gitleaks -e`, `winget install --id Google.OSVScanner -e`, `pip install semgrep` (or `uv tool install semgrep`). TruffleHog is not on winget: download the Windows release and put `trufflehog.exe` on PATH. The review the hook runs uses the `claude` CLI on PATH, which has its own login, separate from the desktop app's.
+- **`barra`:** the app's process has no `HOME` on Windows, so the state folder comes from `USERPROFILE` (`C:\Users\<you>\.claude\ichikawa`). A button with `url` opens the system browser through `explorer.exe` when the app's browser pane isn't there. "Reduce motion" is read only on macOS; on Windows use `BARRA_SEM_ANIMACAO=1`.
+- **Running the gate:** use Git Bash. Windows PowerShell 5.1 turns a native program's stderr into errors and can report a failure that didn't happen.
+
+---
+
 ## Recommended third-party plugins
 
 They are not copied here; install them from their original marketplace.
@@ -414,6 +429,7 @@ claude plugin test plugins/barra
 ```
 
 - Validate a plugin: `claude plugin validate plugins/<name>`.
+- On Windows, run the gate from Git Bash (see [Using it on Windows](#using-it-on-windows)).
 - Release: with the gate green, `git push origin <develop sha>:refs/heads/main` (skill `orquestracao:release`).
 - Changing a contract between plugins ([`docs/contratos.md`](docs/contratos.md)) means changing every side in the same PR.
 

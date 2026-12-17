@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// PreToolUse (Bash): pular os hooks do git pergunta antes. `--no-verify`, `-n` do commit e `-c core.hooksPath=` desligam
-// a checagem que o projeto montou; o agente costuma usar para o commit passar em vez de consertar o que falhou.
+// PreToolUse (Bash e PowerShell): pular os hooks do git pergunta antes. `--no-verify`, `-n` do commit e
+// `-c core.hooksPath=` desligam a checagem que o projeto montou; o agente costuma usar para o commit passar em vez de
+// consertar o que falhou.
 // Ideia absorvida do ECC (block-no-verify, MIT, affaan-m/ECC 2.2.3); aqui pergunta em vez de bloquear.
 import { fileURLToPath } from 'node:url';
-import { lerEntrada, responder, rodar } from './comum.mjs';
+import { ehGit, ehShell, lerEntrada, responder, rodar } from './comum.mjs';
 
 const SEPARADORES = new Set(['&&', '||', ';', '|', '&', '\n']);
 const PROFUNDIDADE_MAXIMA = 2;
@@ -12,8 +13,12 @@ const COMMIT_COM_VALOR = new Set(['m', 'F', 'C', 'c', 'S', 'u', 't']);
 // Opções globais do git que levam o valor no token seguinte.
 const GLOBAIS_COM_VALOR = new Set(['-C', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--config-env']);
 
-/** Quebra o comando em segmentos de tokens, respeitando aspas simples e duplas. */
-export function segmentos(comando) {
+/**
+ * Quebra o comando em segmentos de tokens, respeitando aspas simples e duplas. No PowerShell o escape é a crase e a
+ * barra invertida é letra (`C:\repo\.env`); no bash, a barra invertida escapa.
+ */
+export function segmentos(comando, { powershell = false } = {}) {
+  const escapa = powershell ? '`' : '\\';
   const saida = [];
   let seg = [];
   let atual = '';
@@ -26,10 +31,10 @@ export function segmentos(comando) {
     const c = s[i];
     if (aspas) {
       if (c === aspas) aspas = null;
-      else if (c === '\\' && aspas === '"' && i + 1 < s.length) atual += s[++i];
+      else if (c === escapa && aspas === '"' && i + 1 < s.length) atual += s[++i];
       else atual += c;
     } else if (c === "'" || c === '"') { aspas = c; aberto = true; }
-    else if (c === '\\' && i + 1 < s.length) { atual += s[++i]; aberto = true; }
+    else if (c === escapa && i + 1 < s.length) { atual += s[++i]; aberto = true; }
     else if (/\s/.test(c) && c !== '\n') fechaToken();
     else if (c === '\n' || c === ';' || c === '|' || c === '&') {
       fechaSegmento();
@@ -69,10 +74,10 @@ function checarGit(tokens, indiceDoGit) {
   return null;
 }
 
-export function achar(comando, fundo = 0) {
-  for (const tokens of segmentos(comando)) {
+export function achar(comando, fundo = 0, opcoes = {}) {
+  for (const tokens of segmentos(comando, opcoes)) {
     for (let i = 0; i < tokens.length; i++) {
-      if (tokens[i].split('/').pop() === 'git') {
+      if (ehGit(tokens[i])) {
         const achado = checarGit(tokens, i);
         if (achado) return achado;
       }
@@ -90,8 +95,8 @@ export function achar(comando, fundo = 0) {
 }
 
 export function decidir(entrada) {
-  if (entrada.tool_name !== 'Bash') return null;
-  const achado = achar(entrada.tool_input?.command);
+  if (!ehShell(entrada.tool_name)) return null;
+  const achado = achar(entrada.tool_input?.command, 0, { powershell: entrada.tool_name === 'PowerShell' });
   return achado ? `${achado}. Os hooks existem para pegar o erro antes do CI: conserte o que falhou. Aprove só se pular for o pedido.` : null;
 }
 

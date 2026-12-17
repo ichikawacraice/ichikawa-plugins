@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { avisoDeTestes } from '../hooks/inicio.mjs';
-import { MUDA_O_VITEST, baseDoDiff, diffDoWorktree, plano } from '../skills/testes-enxutos/modelos/testes-afetados.mjs';
+import { MUDA_O_VITEST, baseDoDiff, diffDoWorktree, plano, semShell } from '../skills/testes-enxutos/modelos/testes-afetados.mjs';
+import { semShell as semShellDoRegistro } from '../skills/testes-enxutos/modelos/testes-afetados-pelo-registro.mjs';
 import { maisCaros, mediana, temposDoRelatorio } from '../skills/testes-enxutos/modelos/os-lentos.mjs';
 
 function repo({ pacote, claude } = {}) {
@@ -62,8 +63,20 @@ test('os-lentos: tempo por arquivo do relatório do vitest e mediana entre rodad
   assert.equal(mediana([4, 1, 3, 2]), 2.5);
   const r1 = temposDoRelatorio({ testResults: [{ name: '/r/a.test.ts', startTime: 0, endTime: 900 }, { name: '/r/b.test.ts', startTime: 10, endTime: 20 }, { name: 'quebrado' }] }, '/r');
   assert.deepEqual(r1, { 'a.test.ts': 900, 'b.test.ts': 10 });
+  assert.deepEqual(temposDoRelatorio({ testResults: [{ name: join('/r', 'src', 'c.test.ts'), startTime: 0, endTime: 5 }] }, '/r'), { 'src/c.test.ts': 5 }, 'com / também no Windows');
   assert.deepEqual(maisCaros([r1, { 'a.test.ts': 100, 'b.test.ts': 30 }, { 'a.test.ts': 500 }]), [
     { arquivo: 'a.test.ts', mediana: 500, rodadas: 3 },
     { arquivo: 'b.test.ts', mediana: 20, rodadas: 2 },
   ]);
+});
+
+test('semShell: no Windows o npx vira o npx-cli.js do npm ao lado do node; fora do Windows e nos outros comandos, igual', () => {
+  const node = join('/n', 'node.exe');
+  const npx = join('/n', 'node_modules', 'npm', 'bin', 'npx-cli.js');
+  for (const f of [semShell, semShellDoRegistro]) {
+    assert.deepEqual(f('npx', ['vitest', 'run'], { plataforma: 'darwin', node, existe: () => true }), ['npx', ['vitest', 'run']]);
+    assert.deepEqual(f('npx', ['vitest', 'run'], { plataforma: 'win32', node, existe: (c) => c === npx }), [node, [npx, 'vitest', 'run']]);
+    assert.deepEqual(f('pnpm', ['vitest'], { plataforma: 'win32', node, existe: () => true }), ['pnpm', ['vitest']]);
+    assert.deepEqual(f('npx', ['vitest'], { plataforma: 'win32', node, existe: () => false }), ['npx', ['vitest']], 'sem o npm ao lado, fica como veio');
+  }
 });

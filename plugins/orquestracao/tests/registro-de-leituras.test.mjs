@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
   RETENCAO_MS, SETUP_DO_REGISTRO, VARIAVEIS, classificarSubprocesso, comandosDoShell, gravarEntrada, leOCaminho, lerEntrada,
   ehCI, lerEntradas, listaAPasta, modulosDoWorker, montarEntrada, registroDeLeituras, relativoARaiz,
@@ -29,6 +29,16 @@ test('caminhos: relativos à raiz, fora de node_modules e .git; pasta/** cobre o
   assert.equal(listaAPasta({ 'src/rotas': iso }, 'src/rotas'), 'src/rotas');
   assert.equal(listaAPasta({ src: iso }, 'src/rotas'), null);
   assert.equal(listaAPasta({ 'src/**': iso }, 'src/rotas'), 'src/**');
+});
+
+test('no Windows a raiz do git vem com / e o caminho do Node com \\: os dois casam; o módulo /@fs/C:/ perde a barra da frente', () => {
+  assert.deepEqual(modulosDoWorker({ moduleCache: new Map([['/@fs/C:/repo/a.ts?v=1', {}], ['file:///C:/repo/b.ts', {}]]) }), ['C:/repo/a.ts', 'C:/repo/b.ts']);
+  if (process.platform !== 'win32') return; // o \\ só é separador no Windows
+  assert.equal(relativoARaiz('C:\\repo\\src\\a.ts', ['C:/repo']), 'src/a.ts');
+  assert.equal(relativoARaiz('C:/repo/src/a.ts', ['C:\\repo']), 'src/a.ts');
+  assert.equal(relativoARaiz('C:\\repo\\', ['C:/repo']), '');
+  assert.equal(relativoARaiz('C:\\repo\\node_modules\\x\\i.js', ['C:/repo']), null);
+  assert.equal(relativoARaiz('C:\\repo-outro\\a.ts', ['C:/repo']), null);
 });
 
 test('montarEntrada une com a anterior, esquece o que passou da retenção e herda sempre/cega recentes', () => {
@@ -77,12 +87,14 @@ test('registroDeLeituras: desligado no CI, com a variável ou sem git; ligado gr
   }
   const env = {};
   assert.deepEqual(registroDeLeituras(env, { git }), { setupFiles: [SETUP_DO_REGISTRO] });
-  assert.deepEqual(env, { [VARIAVEIS.raiz]: R, [VARIAVEIS.dir]: '/repo/.git/registro-de-leituras', [VARIAVEIS.commit]: 'abc' });
+  assert.deepEqual(env, { [VARIAVEIS.raiz]: R, [VARIAVEIS.dir]: join('/repo/.git', 'registro-de-leituras'), [VARIAVEIS.commit]: 'abc' });
 });
 
 test('classificarSubprocesso: o que o filho recebe do repositório e quando ele roda o repositório', () => {
-  const existentes = new Set(['/repo', '/repo/scripts/x.mjs', '/repo/docs', '/repo/src']);
-  const amb = { raizes: [R], existe: (a) => existentes.has(a), ehPasta: (a) => ['/repo', '/repo/docs', '/repo/src'].includes(a), cwdDoWorker: R };
+  // Pelo resolve: no Windows o caminho que o classificador monta ganha o drive (`C:\\repo\\docs`); no macOS fica igual.
+  const existentes = new Set(['/repo', '/repo/scripts/x.mjs', '/repo/docs', '/repo/src'].map((c) => resolve(c)));
+  const pastas = ['/repo', '/repo/docs', '/repo/src'].map((c) => resolve(c));
+  const amb = { raizes: [resolve(R)], existe: (a) => existentes.has(a), ehPasta: (a) => pastas.includes(a), cwdDoWorker: R };
   assert.deepEqual(classificarSubprocesso({ programa: 'node', args: ['scripts/x.mjs'] }, amb), { leituras: ['scripts/x.mjs'], pastas: [], sempre: true });
   assert.deepEqual(classificarSubprocesso({ programa: 'git', args: ['ls-files', 'docs'] }, amb), { leituras: ['docs'], pastas: ['docs/**'], sempre: false });
   assert.deepEqual(classificarSubprocesso({ programa: 'git', args: ['grep', '-n', 'TODO', '--', 'src'] }, amb), { leituras: ['src', 'src/**'], pastas: ['src/**'], sempre: false });

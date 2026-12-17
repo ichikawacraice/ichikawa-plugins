@@ -40,7 +40,8 @@ test('com ICHIKAWA_HOME e sem INARI_CAIXA a caixa fica desligada', () => {
 test('grava o cartão no formato do Inari', () => {
   const caminho = gravarCartao(PROJETO, PERGUNTA);
   assert.equal(caminho, join(caixa, 'entrada', 'ICH-Q7.json'));
-  assert.equal(statSync(caminho).mode & 0o777, 0o600);
+  // O Windows não tem as permissões do POSIX: o chmod só liga ou desliga o somente-leitura, e o mode lido é 0o666.
+  if (process.platform !== 'win32') assert.equal(statSync(caminho).mode & 0o777, 0o600);
   assert.deepEqual(JSON.parse(readFileSync(caminho, 'utf8')), {
     versao: 1, id: 'ICH-Q7', origem: 'kit-orquestracao', titulo: 'T', corpo: 'C', seNaoDecidir: 'S', recomendacao: 'R',
     projeto: PROJETO, resposta: { tipo: 'texto', padrao: 'Sim, siga a recomendação.' },
