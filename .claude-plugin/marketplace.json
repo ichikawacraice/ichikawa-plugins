@@ -4,18 +4,13 @@
     "name": "ichikawacraice"
   },
   "metadata": {
-    "description": "Claude Code plugins: an orchestrator with owner sessions and a question queue for the operator, stack standards and reviewers, a bar above the prompt, a security review without CI, and Wicomm's internal design system."
+    "description": "Claude Code plugins: an orchestrator with owner sessions and a question queue for the operator, a bar above the prompt, a security review without CI, and Wicomm's internal design system."
   },
   "plugins": [
     {
       "name": "orchestration",
       "source": "./plugins/orchestration",
       "description": "The orchestrator opens one owner session per item, questions to the operator go to the Inari app (or the `questions` CLI), and the process comes along: plan, TDD, debug, review, release develop\u2192main \u2014 no merge queue."
-    },
-    {
-      "name": "stack",
-      "source": "./plugins/stack",
-      "description": "The company stack's standards and reviewers (React/TS, Next, Node, Supabase/Postgres, GCP): reference skills, reviewer agents and Context7 for current docs."
     },
     {
       "name": "prompt-bar",

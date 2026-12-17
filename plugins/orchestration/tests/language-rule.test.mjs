@@ -23,11 +23,6 @@ const REPORT_ONLY = [
   'plugins/security/agents/verifier.md', // read-only verdicts
   'plugins/security/commands/disable-in-repo.md', // runs the hook script; no artifact
   'plugins/security/commands/enable-in-repo.md', // runs the hook script; no artifact
-  'plugins/stack/agents/db-reviewer.md', // read-only review
-  'plugins/stack/agents/docs.md', // answers a docs question
-  'plugins/stack/agents/react-ts-reviewer.md', // read-only review
-  'plugins/stack/agents/security.md', // read-only audit
-  'plugins/stack/agents/seo.md', // read-only audit
 ];
 
 // `PT-BR` is allowed only where it names the product locale of Wicomm apps.
@@ -62,7 +57,7 @@ function allFiles(folder) {
 
 test('every skill, agent and command that produces files carries the Language rule', () => {
   const files = promptFiles();
-  assert.ok(files.length > 50, `found only ${files.length} prompt files: the scan got lost`);
+  assert.ok(files.length > 30, `found only ${files.length} prompt files: the scan got lost`);
   const missing = files.filter((f) => !REPORT_ONLY.includes(f) && !readFileSync(join(ROOT, f), 'utf8').includes(RULE));
   assert.deepEqual(missing, []);
 });

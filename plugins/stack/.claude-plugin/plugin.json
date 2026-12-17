@@ -1,7 +1,0 @@
-{
-  "name": "stack",
-  "description": "The company stack's standards and reviewers: React/TypeScript, Next.js, Node, Supabase/Postgres and Google Cloud — reference skills, reviewer agents and Context7 for current docs.",
-  "author": { "name": "Ichikawa" },
-  "license": "MIT",
-  "keywords": ["stack", "react", "typescript", "nextjs", "postgres", "supabase", "google-cloud", "review"]
-}

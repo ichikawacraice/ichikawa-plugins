@@ -20,6 +20,8 @@ Fix what blocks indexing before touching copy. Read the route's code and the rea
 4. **Go through the checklist** by severity: [references/checklist.md](references/checklist.md).
 5. **Validate:** Google's Rich Results Test and Search Console reports. Don't recommend switching platforms.
 
+Which modern pattern to write: `modern-web-guidance`. This skill measures.
+
 ## Rules that knock out a storefront most often
 
 - **Staging `noindex` in production.** Turn it on only by an environment variable outside production and check it at deploy.
