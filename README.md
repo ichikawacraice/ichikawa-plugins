@@ -203,7 +203,7 @@ Most warn or ask first. These block: the wait loop with no deadline, the message
 
 **What it does.** One install for the skills the kit calls. Ours (`plugins/toolkit/skills/`): `lean-tests`, `ui-tests`, `safe-migrations`, `click-audit`, `performance`, `technical-seo`, `delivery-flow`, `google-cloud`. Everything else comes with **`skill-packs`**, a plugin with no skills whose dependencies are `toolkit` and the packs below, installed from their upstream repos and never copied here. `toolkit` itself has no dependencies, so a project that turns a pack off keeps our skills (Claude Code refuses to load a plugin whose dependency is off):
 
-- official: `superpowers`, `supabase`, `skill-creator`, `claude-md-management` (`claude-plugins-official`);
+- official: `superpowers`, `supabase`, `skill-creator`, `claude-md-management`, `chrome-devtools-mcp` (a live Chrome for performance traces, network and console) (`claude-plugins-official`);
 - skill subsets of community repos: `mattpocock-skills`, `vercel-skills`, `shadcn`, `tailwind-design-system`;
 - from the authors' own marketplaces, so the plugin id is the one anyone else installs (a project that already enables `impeccable@impeccable` gets no second copy): `modern-web-guidance` (`googlechrome`), `impeccable` (`impeccable`), `ponytail` (`ponytail`);
 - Trail of Bits (`trailofbits` marketplace; CC BY-SA 4.0, so referenced, not copied): `differential-review`, `fp-check`, `sharp-edges`, `static-analysis`, `supply-chain-risk-auditor`, `insecure-defaults`.

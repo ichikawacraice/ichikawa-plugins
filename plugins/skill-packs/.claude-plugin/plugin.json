@@ -1,6 +1,6 @@
 {
   "name": "skill-packs",
-  "description": "One install for the whole kit: toolkit plus the official and community skill packs (superpowers, impeccable, Matt Pocock, Vercel, shadcn, Tailwind, modern-web-guidance, ponytail, Trail of Bits). Ships no skill of its own.",
+  "description": "One install for the whole kit: toolkit plus the official and community skill packs (superpowers, impeccable, Matt Pocock, Vercel, shadcn, Tailwind, modern-web-guidance, Chrome DevTools, ponytail, Trail of Bits). Ships no skill of its own.",
   "author": {
     "name": "Ichikawa"
   },
@@ -15,6 +15,7 @@
     "supabase@claude-plugins-official",
     "skill-creator@claude-plugins-official",
     "claude-md-management@claude-plugins-official",
+    "chrome-devtools-mcp@claude-plugins-official",
     "mattpocock-skills",
     "vercel-skills",
     "shadcn",

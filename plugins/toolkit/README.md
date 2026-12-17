@@ -4,7 +4,7 @@ Our process skills. The skill packs they rely on come with [`skill-packs`](../sk
 
 - Ours (`skills/`): `lean-tests`, `ui-tests`, `safe-migrations`, `click-audit`, `performance`, `technical-seo`, `delivery-flow`, `google-cloud`.
 - Packs that `skill-packs` brings, nothing copied here:
-  - from each author's own marketplace, the same plugin id anyone else installs: superpowers, supabase, skill-creator, claude-md-management (`claude-plugins-official`); modern-web-guidance (`googlechrome`); impeccable (`impeccable`); ponytail (`ponytail`); Trail of Bits `differential-review`, `fp-check`, `sharp-edges`, `static-analysis`, `supply-chain-risk-auditor`, `insecure-defaults` (`trailofbits`);
+  - from each author's own marketplace, the same plugin id anyone else installs: superpowers, supabase, skill-creator, claude-md-management, chrome-devtools-mcp (`claude-plugins-official`); modern-web-guidance (`googlechrome`); impeccable (`impeccable`); ponytail (`ponytail`); Trail of Bits `differential-review`, `fp-check`, `sharp-edges`, `static-analysis`, `supply-chain-risk-auditor`, `insecure-defaults` (`trailofbits`);
   - subsets this marketplace cuts from the upstream repo, because upstream ships no plugin with only these skills: mattpocock-skills, vercel-skills, shadcn, tailwind-design-system. Licenses: `docs/third-party.md`.
 
 ## Install

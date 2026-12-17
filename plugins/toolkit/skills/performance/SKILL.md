@@ -36,6 +36,7 @@ Without all four, the work is measuring, not optimizing. An unrealistic request 
 | API | p50, p95, p99 (the average hides the tail) |
 
 Which modern pattern to write: `modern-web-guidance`. This skill measures.
+Measuring in a real browser (performance trace, LCP/INP/CLS, network, console): the `chrome-devtools-mcp` tools, when installed.
 Baseline target goes in the project's CLAUDE.md/AGENTS.md (`This project's Baseline target is …`); none means Widely available.
 
 Lab (Lighthouse, the Performance panel with mobile throttling, against a production build) finds the cause; field (CrUX, Search Console, RUM) says whether it matters.
