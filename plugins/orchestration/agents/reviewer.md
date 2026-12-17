@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews a risky change (authentication, permission or secret; money; a migration or data that does not come back; a large diff) against the plan — checks the premise, reads the callers outside the diff, looks for a misleading test and returns Critical/Important/Minor findings with file:line. Use through the superpowers:requesting-code-review skill, in an agent separate from whoever wrote it. Doesn't edit.
+description: Reviews a risky change (authentication, permission or secret; money; a migration or data that does not come back; a large diff) against the plan — checks the premise, reads the callers outside the diff, looks for a misleading test and returns Critical/Important/Minor findings with file:line. Use only on risky items, in an agent separate from whoever wrote it. Doesn't edit.
 model: opus
 effort: high
 tools: Read, Glob, Grep, Bash

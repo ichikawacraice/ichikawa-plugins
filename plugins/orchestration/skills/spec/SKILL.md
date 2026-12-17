@@ -40,7 +40,7 @@ When status and nuance share the field, invented states show up ("Partially impl
 
 ## Spec and plan
 
-The spec says **what** and **why**, and lives as long as the component does. The plan says **how** and **in what order**, and goes stale once the branch is in. A new requirement is born in the spec (or in the plan's design, in a project without specs); an implementation step is born in the plan. A plan that contradicts the spec: the spec rules, and the contradiction becomes a recorded `Decision:` (`superpowers:subagent-driven-development`).
+The spec says **what** and **why**, and lives as long as the component does. The plan says **how** and **in what order**, and goes stale once the branch is in. A new requirement is born in the spec (or in the plan's design, in a project without specs); an implementation step is born in the plan. A plan that contradicts the spec: the spec rules, and the contradiction becomes a recorded `Decision:` (the `Decision:` line of the executor's report, `agents/executor.md`).
 
 ## Legacy project: extracting the spec from the code
 
