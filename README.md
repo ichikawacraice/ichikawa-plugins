@@ -386,7 +386,6 @@ The kit is written and tested on macOS, and the same code runs on Windows 10/11.
 `toolkit` already pulls in the packs listed in [its section](#toolkit). Others worth having, from their own marketplaces:
 
 ```bash
-claude plugin install frontend-design@claude-plugins-official
 claude plugin install claude-security@claude-plugins-official
 claude plugin install hookify@claude-plugins-official
 ```

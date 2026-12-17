@@ -13,6 +13,8 @@ claude plugin marketplace add ichikawacraice/ichikawa-plugins
 claude plugin install toolkit@ichikawa-plugins
 ```
 
+If superpowers is installed from another marketplace (e.g. `superpowers-marketplace`), uninstall it: the toolkit brings `superpowers@claude-plugins-official`.
+
 Turn auto-update on so the packs follow upstream: `/plugin` > Marketplaces > `ichikawa-plugins` > Enable auto-update (same for `claude-plugins-official`).
 
 If `claude plugin list` shows toolkit as failed to load on a first install, install the missing official dependency it names (for example `claude plugin install skill-creator@claude-plugins-official`).
@@ -27,3 +29,5 @@ git pull && node plugins/toolkit/bin/codex.mjs update   # upgrades the marketpla
 ```
 
 `--source <path>` points the marketplace at a local checkout instead of GitHub. The script only removes links in `~/.agents/skills` that point into `~/.agents/vendor` and left the subset; anything else there is left alone (a skill name already taken by a folder is reported as `skip`).
+
+`bin/codex.mjs` is macOS/Linux only. Windows is not supported yet (`codex` resolves to `codex.cmd` and symlinks need developer mode).

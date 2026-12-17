@@ -18,6 +18,10 @@ claude plugin test plugins/prompt-bar
 
 Green: `git push origin <develop sha>:refs/heads/main`, then `claude plugin marketplace update ichikawa-plugins` and `claude plugin update <plugin>@ichikawa-plugins` for each plugin that changed. A session opened before the release only picks up the new version when restarted.
 
+A change under `plugins/toolkit/` also bumps `version` (patch) in `plugins/toolkit/.codex-plugin/plugin.json`, otherwise Codex keeps the old copy.
+
+The release that renames plugins (orquestracao→orchestration, barra→prompt-bar, seguranca→security, stack removed) is not covered by `claude plugin update`: uninstall the old ones and install the new ones (see the README migration section).
+
 ## Tests (step 0 of `toolkit:lean-tests`)
 
 The whole gate takes ~6 s (measured on 05/12/2026, one run, the commands in sequence, after `contas` left). Below ~1 min a selector isn't worth it: **affected tests = the whole gate**. Move up to step 1 (selection per plugin) when it goes past ~2 min.
