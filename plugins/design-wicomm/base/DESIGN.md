@@ -1,13 +1,13 @@
 ---
 name: design-system
-version: 0.32.0
+version: 1.0.0
 description: The design direction of the system's React apps — how a screen looks, with the rule, the measured why and how each rule is checked.
 colors:
   marca: "from the theme (temas/<id>/tema.tokens.json, slot marca): color, hover, on, tint and gradient, in both themes"
   claro:
     background: "#F9FAFC"
     card: "#FFFFFF"
-    muted: "#F1F3F8"
+    muted: "#F5F6FA"
     accent: "#EBEEF5"
     foreground: "#131722"
     foreground-2: "#4B5163"
@@ -25,7 +25,7 @@ colors:
   escuro:
     background: "#0D1017"
     card: "#161A22"
-    muted: "#0B0E14"
+    muted: "#11141B"
     accent: "#1E232D"
     foreground: "#F2F4F8"
     foreground-2: "#98A0B0"
@@ -43,6 +43,7 @@ colors:
   vozes:
     ok: emerald
     espera: amber
+    aviso: amber
     ruim: rose
     alheio: violet
     neutro: "token muted-foreground"
@@ -51,24 +52,28 @@ typography:
   eixo-wdth: "62% 125% (declared when the font is loaded)"
   familia-medida: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace"
   vozes:
-    t-display: { fontSize: "23px", fontWeight: 600, fontStretch: "106%", letterSpacing: "-.024em", lineHeight: 1.15 }
-    t-titulo: { fontSize: "15px", fontWeight: 600, letterSpacing: "-.014em", lineHeight: 1.3 }
-    t-peca: { fontSize: "16px", fontWeight: 600, letterSpacing: "-.014em", lineHeight: 1.3, textTransform: none, color: "foreground" }
+    t-display: { fontSize: "32px", fontWeight: 700, letterSpacing: "-0.03em", lineHeight: "40px" }
+    t-titulo: { fontSize: "18px", fontWeight: 600, lineHeight: "26px" }
+    t-peca: { fontSize: "18px", fontWeight: 600, lineHeight: "26px", textTransform: none, color: "foreground" }
+    t-resposta: { fontSize: "24px", fontWeight: 600, lineHeight: "32px" }
     t-denso: { fontSize: "12px", fontWeight: 400 }
     t-rotulo: { fontSize: "10.5px", fontWeight: 700, fontStretch: "80%", letterSpacing: ".13em", textTransform: uppercase, color: "foreground-2" }
     t-coluna: { fontSize: "10.5px", fontWeight: 500, letterSpacing: ".08em", textTransform: uppercase, color: "foreground-2" }
     t-campo: { fontSize: "13px", fontWeight: 500, lineHeight: 1.35, letterSpacing: normal, fontStretch: "100%", textTransform: none, color: "foreground" }
+    t-campo-forte: { fontSize: "14px", fontWeight: 600, lineHeight: "20px", letterSpacing: normal, fontStretch: "100%", textTransform: none, color: "foreground" }
     t-medida: { fontFamily: "familia-medida", fontSize: "12px", fontVariantNumeric: "tabular-nums", letterSpacing: "-.02em" }
   tamanhos-utilitarios:
     text-sm: "14px — body at site density; name of the row group at instrumento density"
+    text-peca: "18px / 26px — the size of t-peca, for a component title outside the voice"
     controle: "13px (default button and field), 12px (sm), 14px (lg)"
     text-legenda: "11px — tag, caption, badge"
 rounded:
   container: "16px (rounded-2xl) — screen card, panel, table, dialog"
   cartao: "14px (rounded-cartao) — board card and list card"
+  item: "12px (rounded-item) — board item"
   agrupador: "12px (rounded-xl) — popover, menu, open select, tint step"
   dica: "10px (rounded-lg = --radius) — tooltip"
-  ctrl: "7px (rounded-ctrl) — default and lg button, field, select"
+  ctrl: "8px (rounded-ctrl) — default and lg button, field, select"
   md: "rounded-md — badge, sm button (8px from the config; the source code claims 6px: measure in the atelier)"
   marcacao: "5px — checkbox"
   full: "9999px — icon button, counter, handle"
@@ -91,10 +96,10 @@ quadro:
   site: { coluna: "256px (basis-64), grows up to 320px (max-w-80), does not shrink", fita: "46px (w-11.5)", vao-entre-colunas: "16px (gap-4)", cabecalho: "40px (h-10), sticky", vao-do-cabecalho-a-pilha: "6px (pt-1.5)", vao-entre-cartoes: "12px (gap-3)", ar-no-fim-da-pilha: "24px (pb-6)", cartao: "14px radius (rounded-cartao), 16px of padding (p-4)", bandeja: "16px × 10px (px-4 py-2.5), to be measured", ponto-da-etapa: "6px (size-1.5)", contagem: "pill with a 20px minimum width (min-w-5), 7px × 1px of padding (px-1.75 py-px)" }
 controle:
   sm: "26px, rounded-md radius (see FORMA-01), 12px text"
-  default: "30px, radius 7, 13px text"
-  lg: "36px, radius 7, 14px text"
+  default: "30px, radius 8, 13px text — the field outside a form (filter, table, bar)"
+  lg: "36px, radius 8, 14px text"
   icon: "30px, round"
-  xl: "44px radius 12 (button) and 40px radius 10 (field), only on the Entry screen"
+  xl: "44px radius 12 (button, only on the Entry screen) and 40px radius 8, the control radius (field: the Entry screen and every field inside a form)"
 shadow:
   claro:
     superficie: "0 0 0 1px rgba(19,23,34,.05), 0 1px 2px rgba(19,23,34,.05), 0 5px 14px -6px rgba(19,23,34,.09)"
@@ -145,13 +150,13 @@ motion:
 
 ## Overview
 
-The system is **reserved**: color says little, and when it speaks it answers a single question. Depth is an **opaque surface with a low shadow**; what separates one subject from another is **air**, not lines. Every number that gets compared is set in mono, and every claim on the screen has its proof next to it. Motion is short, comes from tokens and always has an escape.
+The system is **reserved**: color says little, and when it speaks it answers a single question. Depth is an **opaque surface with an outline**, and the shadow is kept for what lifts; what separates one subject from another is **air**, not lines. Every number that gets compared is set in mono, and every claim on the screen has its proof next to it. Motion is short, comes from tokens and always has an escape.
 
 **Characteristics:**
 - Two official densities, chosen per app: **instrumento** (people who operate all day) and **site** (people who use it now and then) — see [Density](#density).
 - Depth through opaque surfaces — never through translucency.
-- Separation through air, tint steps and labels — almost never through lines.
-- Five-voice semantic color, reserved for saying *what does this ask of you?*.
+- Separation through air, tint steps and labels; a line only for the shell's outline, the list hairline and a diagram.
+- Six-voice semantic color, reserved for saying *what does this ask of you?*.
 - The brand fills, tints and draws; it is never lettering.
 
 ---
@@ -160,9 +165,9 @@ The system is **reserved**: color says little, and when it speaks it answers a s
 ## 1. Brand
 
 ### MARCA-01 · The brand color is declared and doesn't yield to contrast
-- **Rule.** The brand color is the one the theme declares (`marca.cor` in `temas/<id>/tema.tokens.json`): a single color, the same in both themes, in the `marca` (draws) and `primary` (fills) roles. No contrast floor moves this value; when the floor and the brand disagree, the brand wins, and the accepted ratio is declared in the theme (`contrasteAceitoSobreAMarca`) and recorded in the test. Hover only changes the lightness, in the same hue (`marca.hover`, with the dark variant).
-- **Why.** Ink on the brand may measure below the 4.5 for normal text (above the 3:1 for graphical objects), and that is accepted. Darkening the brand to pay 4.5 produced a second color that the product owner did not recognize as the brand.
-- **Check.** `tokens` (the theme is validated: the hover hue; it does not enforce the ratio of ink on the brand).
+- **Rule.** The brand color is the one the theme declares (`marca.cor` in `temas/<id>/tema.tokens.json`): a single color, the same in both themes, in the `marca` (draws) and `primary` (fills) roles. No contrast floor moves this value; when the floor and the brand disagree, the brand wins, and the accepted ratio is declared in the theme (`contrasteAceitoSobreAMarca`) and recorded in the test. Hover only changes the lightness, in the same hue (`marca.hover`, with the dark variant). **The exemption covers only `marca.cor`:** the hover carries the same label, so its ink pays COR-12 (4.5:1), in both themes.
+- **Why.** Ink on the brand may measure below the 4.5 for normal text (above the 3:1 for graphical objects), and that is accepted. Darkening the brand to pay 4.5 produced a second color that the product owner did not recognize as the brand. The hover is not the brand: it is a lightness step the theme chooses, and a lighter hover had dropped the white label to 3.46:1 for no reason the brand asked for.
+- **Check.** `tokens` (the theme is validated when read: the hover hue, and the label on the hover at 4.5:1 with the rule code in the message; it does not enforce the ratio of ink on the brand).
 
 ### MARCA-02 · The brand doesn't write
 - **Rule.** The brand color is never a text color: no `text-primary`, no text in `--marca`. A link is **ink with an underline** (the `sublinhado-de-link` utility, CTRL-03); an active menu item is a `bg-primary/10` background with **ink** lettering; on the brand tint, you write in ink.
@@ -200,25 +205,26 @@ The system is **reserved**: color says little, and when it speaks it answers a s
 - **Check.** `tokens` (values).
 
 ### COR-03 · Hue answers a single question: *what does this ask of you?*
-- **Rule.** Every state color answers the same question, on every screen:
+- **Rule.** Every state color answers the same question, on every screen. There are six voices:
   | voice | family | answers |
   |---|---|---|
   | `ok` | emerald | **nothing** — it finished and it worked |
   | `espera` | amber | **your decision** — someone is blocking, and it's you |
+  | `aviso` | amber | **nothing to do, but it is about you** — a dot and a sentence, never a badge, seal or button |
   | `ruim` | rose | **a fix** — it broke |
-  | `alheio` | violet | **nothing, because it's with someone else** — pending on another team |
+  | `alheio` | violet | **nothing, because it's with someone else** — and the text says who |
   | `neutro` | token | **nothing yet** — it's moving, or it was deliberately not done |
-  There is no second color scale anywhere; the declared identity color (COR-09) is not a state scale and does not answer this question.
-- **Why.** Two color languages (process state × verdict) met on the same screen, with the same green meaning two things, and with classes copied by hand from one map to the other.
-- **Check.** `guard:o-carimbo-tem-forma` · `critique:consistency`.
+  The rule line: **amber is the person looking at the screen**; violet is someone else; rose is failure only. `aviso` uses the classes of `espera`, and **shape** tells them apart: `espera` carries the gesture (the badge, the button), `aviso` only the dot and the sentence. There is no second color scale anywhere; the declared identity color (COR-09) is not a state scale and does not answer this question.
+- **Why.** Two color languages (process state × verdict) met on the same screen, with the same green meaning two things, and with classes copied by hand from one map to the other. With five voices, amber covered both "it waits for your decision" and "look at this", and violet didn't say whose turn it was: the person couldn't tell whether the action was theirs.
+- **Check.** `guard:o-carimbo-tem-forma` (`aviso` never on a badge, seal, medallion, tint block or button) · `critique:consistency` (every `alheio` names who acts; no rose outside failure).
 
 ### COR-04 · An ongoing state has no hue; an outcome does
-- **Rule.** An **ongoing** state (processing, sending, generating) is a word in `neutro` with the progress indicator. An **outcome** has a voice: done is `ok`, failed is `ruim`, what waits for a person is `espera`. Cancelled and skipped stay `neutro`: they ask nothing. Waiting for a window that reopens by itself is also `neutro`.
-- **Why.** "Running" asks nothing of the reader; painting progress creates a sixth voice.
+- **Rule.** An **ongoing** state (processing, sending, generating) is a word in `neutro` with the progress indicator. An **outcome** has a voice: done is `ok`, failed is `ruim`, what waits for you is `espera`, what waits for someone else is `alheio` (and says who). Cancelled and skipped stay `neutro`: they ask nothing. Waiting for a window that reopens by itself is also `neutro`.
+- **Why.** "Running" asks nothing of the reader; painting progress creates a seventh voice.
 - **Check.** `critique:consistency`.
 
 ### COR-05 · The component declares a TONE, never a color class
-- **Rule.** A component that shows a voice receives `tom: Tom` (`'ok' | 'espera' | 'ruim' | 'neutro' | 'alheio'`, or a subset derived with `Extract<Tom, …>`) and builds the class from **a single file**, the color idiom, with five maps: `COR_DO_TOM` (number ≥ 24px), `COR_DO_TOM_DENSO` (smaller text), `BADGE_DO_TOM` (text on the badge tint), `TINTA_DO_TOM` (block background), `PONTO_DO_TOM` (6px marker) — plus `FILETE_DO_TOM` for the vertical bar and `TEXTO_SOBRE_A_TINTA` for text on the block tint (`BADGE_DO_TOM` derives from it). A palette literal (`text-emerald-700`) outside that file is a defect, unless it is a listed exception with a reason; the base's declared exception is the project's stage map, which `PontoDaEtapa` receives (`criarPontoDaEtapa`), in a single file listed in the guards configuration (COR-09). The priority level color is not a voice: it lives in `Prioridade` itself (`COR_DO_NIVEL`, COR-09), as a kit component. A vocabulary of your own (`atencao`, `bom`, `erro`) is a defect.
+- **Rule.** A component that shows a voice receives `tom: Tom` (`'ok' | 'espera' | 'aviso' | 'ruim' | 'neutro' | 'alheio'`, or a subset derived with `Extract<Tom, …>`) and builds the class from **a single file**, the color idiom, with five maps: `COR_DO_TOM` (number ≥ 24px), `COR_DO_TOM_DENSO` (smaller text), `BADGE_DO_TOM` (text on the badge tint), `TINTA_DO_TOM` (block background), `PONTO_DO_TOM` (6px marker) — plus `FILETE_DO_TOM` for the vertical bar and `TEXTO_SOBRE_A_TINTA` for text on the block tint (`BADGE_DO_TOM` derives from it). A palette literal (`text-emerald-700`) outside that file is a defect, unless it is a listed exception with a reason; the base's declared exception is the project's stage map, which `PontoDaEtapa` receives (`criarPontoDaEtapa`), in a single file listed in the guards configuration (COR-09). The priority level color is not a voice: it lives in `Prioridade` itself (`COR_DO_NIVEL`, COR-09), as a kit component. A vocabulary of your own (`atencao`, `bom`, `erro`) is a defect.
 - **Why.** Eight color vocabularies were measured in the same product, and 40 pills in 22 constructions, before the single map.
 - **Check.** `guard:o-carimbo-tem-forma`.
 
@@ -241,7 +247,7 @@ The system is **reserved**: color says little, and when it speaks it answers a s
 - **Rule.** Each visual channel answers one question and doesn't borrow another's channel:
   | channel | question | how |
   |---|---|---|
-  | **tint** (background and text) | *what does this ask of you?* | the five voices |
+  | **tint** (background and text) | *what does this ask of you?* | the six voices |
   | **shape** (glyph) | *what kind of thing is this?* | one icon per kind, **with no hue of its own** — it inherits the ink of the text next to it |
   | **stage** (6px dot) | *where in the journey?* | the stage's **declared** color, only in `PontoDaEtapa`, always with the name next to it — never the brand, never a voice |
   The **brand** doesn't answer a state question: it is the signature (MARCA-03) and the primary.
@@ -299,19 +305,21 @@ The system is **reserved**: color says little, and when it speaks it answers a s
 
 ### TIPO-02 · The family's voices, chosen by role
 - **Rule.** All text uses a voice from the frontmatter (`t-*` classes, in the `components` layer), chosen by **role**:
-  | voice | role |
-  |---|---|
-  | `t-display` | the page title — one per screen (in the Editor, the bar's `h1` is in `t-titulo`, TIPO-04) |
-  | `t-titulo` | the name of a block, card or dialog; at site density, also the name of the row group and of the board column |
-  | `t-peca` | the title of a subject that is a whole component, with the title inside the surface (`Bloco voz="peca"`) |
-  | `t-denso` | the body at instrumento density: cell, metadata, list row |
-  | `t-rotulo` | names a **set** (section inside a block, band, group of fields) — appears once, on its own |
-  | `t-coluna` | names a **value** that repeats (column header, image caption, unit) — lighter than the label |
-  | `t-campo` | the field label at **site** density (the user's own phrasing, no uppercase); at instrumento density, also the label in forms for **non-specialists** (sign-in, one's own account, first access) — the uppercase of `t-rotulo` is kept for what names a figure or a set |
-  | `t-medida` | a number that gets compared (TIPO-03) |
-  Outside the voices, only the frontmatter's utility sizes (`text-sm` for the body at site density and, with weight 600, for the name of the row group and of the board column at instrumento density; `text-controle font-medium leading-snug`, 13/500, for the board item title, which identifies the item without weighing like a block name; the kit's control sizes; `text-legenda`). `text-[15px]` and the like are a defect; so is a voice written by hand (`text-xl font-bold tracking-tight` instead of `t-display`).
-- **Why.** The column header role never had a voice and was written by hand in 47 places, in 11 ways; a screen title in the previous voice got past a scan that only looked at one file type. The group name at the same size as the row (12px, with only the extra weight) couldn't be found while scrolling a list of six groups.
-- **Check.** `guard:o-rotulo-tem-duas-vozes` · `guard:o-titulo-da-pagina-e-um-so` · arbitrary value `guard` (warning on write; fails in CI).
+  | voice | size | role |
+  |---|---|---|
+  | `t-display` | 32/40, 700 | the page title — one per screen (in the Editor, the bar's `h1` is in `t-titulo`, TIPO-04) |
+  | `t-titulo` | 18/26, 600 | the name of a block, card or dialog; at site density, also the name of the row group and of the board column |
+  | `t-peca` | 18/26, 600 | the title of a subject that is a whole component, with the title inside the surface (`Bloco voz="peca"`) |
+  | `t-resposta` | 24/32, 600 | the sentence that answers the screen, and the fact number (with `font-bold tabular-nums` next to it) — **at most one per screen** |
+  | `t-denso` | 12, 400 | the body at instrumento density: cell, metadata, list row |
+  | `t-rotulo` | 10.5, 700, uppercase | names a **set** (section inside a block, band, group of fields) — appears once, on its own |
+  | `t-coluna` | 10.5, 500, uppercase | names a **value** that repeats (column header, image caption, unit) — lighter than the label |
+  | `t-campo` | 13, 500 | the field label at **site** density (the user's own phrasing, no uppercase); at instrumento density, also the label in forms for **non-specialists** (sign-in, one's own account, first access) — the uppercase of `t-rotulo` is kept for what names a figure or a set |
+  | `t-campo-forte` | 14/20, 600 | the label of a form on the floor (ARQ-01), over the 40px field, with `*` when the field is required |
+  | `t-medida` | 12, mono | a number that gets compared (TIPO-03) |
+  Outside the voices, only the frontmatter's utility sizes (`text-peca`, the size of `t-peca`; `text-sm` for the body at site density and, with weight 600, for the name of the row group and of the board column at instrumento density; `text-controle font-medium leading-snug`, 13/500, for the board item title, which identifies the item without weighing like a block name; the kit's control sizes; `text-legenda`). `text-[15px]` and the like are a defect; so is a voice written by hand (`text-xl font-bold tracking-tight` instead of `t-display`).
+- **Why.** The column header role never had a voice and was written by hand in 47 places, in 11 ways; a screen title in the previous voice got past a scan that only looked at one file type. The group name at the same size as the row (12px, with only the extra weight) couldn't be found while scrolling a list of six groups. With the screen title at 23, the component title at 16 and the block title at 15, the three barely told apart, and the person didn't find the sentence that answers the screen: hence the 32/18 steps and a voice for the answer.
+- **Check.** `guard:o-rotulo-tem-duas-vozes` · `guard:o-titulo-da-pagina-e-um-so` · arbitrary value `guard` (warning on write; fails in CI) · `critique:hierarchy` (at most one `t-resposta` per screen).
 
 ### TIPO-03 · Measures in mono
 - **Rule.** Every number someone will compare with another number — cost, quantity, id, key, delta — is set in `t-medida` (mono, tabular figures).
@@ -320,7 +328,7 @@ The system is **reserved**: color says little, and when it speaks it answers a s
 
 ### TIPO-04 · The page title is a single one, and it is an `h1`
 - **Rule.** A screen has **one** title, an `h1` in the `t-display` voice, wherever the screen builds it (page or component). In the Editor, the `h1` is the object's name inside `BarraDoEditor`, in the `t-titulo` voice. A title is never empty or a single symbol: when the distinctive part of the name is empty, it gets a name.
-- **Why.** Two titles compete to answer "where am I"; a one-character title (`/`) met the letter of "not empty" and not its spirit. In the Editor, 23px on a 44px bar would compete with the canvas (PRIN-02).
+- **Why.** Two titles compete to answer "where am I"; a one-character title (`/`) met the letter of "not empty" and not its spirit. In the Editor, 32px on a 44px bar would compete with the canvas (PRIN-02).
 - **Check.** `guard:o-titulo-da-pagina-e-um-so`.
 
 ---
@@ -340,11 +348,11 @@ Each app declares its density in the project file, `design/design-system.json` (
   - running text is `text-sm` (14px); `t-denso` and `text-legenda` only for metadata;
   - **no system voice**: no `t-rotulo` or `t-coluna` in a dialog or notice; a field label is `t-campo`; the title states the situation in the user's words;
   - **one decision at a time**: a choice dialog with the exits side by side in the footer, primary on the right, and the consequence of each exit in a sentence above the buttons;
-  - **more air, less framing**: never a box inside a dialog;
+  - **more air, less framing** — *revoked in 1.0.0:* "never a box inside a dialog". A window (dialog, side panel) with a field, or with two or more subjects, is **floor + components** (SUP-08), in both densities; on the floor, a notice is a line with a dot; a tint block and a neutral badge live only inside a component;
   - **the technical part stays in the fold** *Detalhes*, closed;
   - **a narrow column doesn't shrink the type**: measure at 1280px and decide what goes.
   The tokens, the brand and the components are the same in both densities; the rhythm changes.
-- **Why.** A dashboard rhythm in front of people who don't check lists all day reads as an internal tool, not as a product.
+- **Why.** A dashboard rhythm in front of people who don't check lists all day reads as an internal tool, not as a product. The wide dialog of pure air and the form on the floor were two languages for the same task.
 - **Check.** `critique:site-feel` (the critic's extra axis, only at site density).
 
 ---
@@ -363,8 +371,8 @@ Each app declares its density in the project file, `design/design-system.json` (
 - **Check.** `critique:density`.
 
 ### LAY-03 · Rhythm through gap, and the outer gap is twice the inner one
-- **Rule.** `flex` + `gap`, almost never `space-y`. **The space between blocks is ≥ 2× the space inside a block** (default: `gap-6` outside, `gap-3` inside; inside a row, `gap-2`/`gap-1.5`). Shell side padding: 24px. The structural gap palette has one more value: **`gap-12` between untinted components inside a dialog**, where air makes the cut a surface would make. **The direct parent of subsections (`Dobra gatilho="titulo"`) has no `gap`**: the subsection already brings the air above (16px) and below (8px), and a `gap` on the parent doubles the gap and detaches the subsection from its subject.
-- **Why.** `gap-4` outside with `gap-3` inside measured 1.33 and was the cause of "the sections blend together". In a dialog with no tint between components, `gap-6` made two forms read as one; and the subsections, with the parent's `gap` added to their own air, ended up closer to the next one than to their own title.
+- **Rule.** `flex` + `gap`, almost never `space-y`. **The space between blocks is ≥ 2× the space inside a block** (default: `gap-6` outside, `gap-3` inside; inside a row, `gap-2`/`gap-1.5`). Shell side padding: 24px. *Revoked in 1.0.0:* "`gap-12` between untinted components inside a dialog" — a dialog with a field or with two subjects is floor + components (DENS-02), and the component's outline makes the cut that air made. **The direct parent of subsections (`Dobra gatilho="titulo"`) has no `gap`**: the subsection already brings the air above (16px) and below (8px), and a `gap` on the parent doubles the gap and detaches the subsection from its subject.
+- **Why.** `gap-4` outside with `gap-3` inside measured 1.33 and was the cause of "the sections blend together". In a dialog with no tint between components, `gap-6` made two forms read as one; the window floor with components answers that now, with the same language as the form. And the subsections, with the parent's `gap` added to their own air, ended up closer to the next one than to their own title.
 - **Check.** `guard:composicao-tem-grau` · `critique:hierarchy`.
 
 ### LAY-04 · Responsive: desktop and laptop first
@@ -388,9 +396,9 @@ Each app declares its density in the project file, `design/design-system.json` (
 ## 6. Surface and depth
 
 ### SUP-01 · Three heights, and only three
-- **Rule.** **Floor** (the page: `background`, nothing else) · **component** (card, panel, table, block: opaque `card` + the `superficie` shadow) · **floating** (dialog, menu, tooltip, notice, dragged item: `card` + `superficie-flutuante`). `superficie-alta` only for hover and component selection. There is no component inside a component.
-- **Why.** Extra surface levels were removed on the same day they were born: the hierarchy became unreadable.
-- **Check.** `guard:conteudo-mora-em-superficie` · `critique:noise`.
+- **Rule.** **Floor** (the page: `background`, nothing else; inside a window, `chao`, SUP-08) · **component** (card, panel, table, block, meter: opaque `card` + the 1px `border` outline, **no shadow** — the `superficie` utility) · **floating** (dialog, menu, tooltip, notice, dragged item: `card` + `superficie-flutuante`). **A shadow only on what lifts or floats:** the dragged board item (`sombra-do-item`), what sticks over the scrolling content (`--superficie-sombra`), the view picker's pill (CTRL-06) and the floating layer. `superficie-alta` only for hover and component selection. There is no component inside a component.
+- **Why.** Extra surface levels were removed on the same day they were born: the hierarchy became unreadable. A shadow on every component made everything look clickable and draggable; the outline separates without promising a gesture, and leaves the shadow to say *this lifts*.
+- **Check.** `guard:conteudo-mora-em-superficie` · `tokens` (the `superficie` utility is `card` + 1px `border`, with no `box-shadow`) · `critique:noise`.
 
 ### SUP-02 · No glass
 - **Rule.** No translucency as depth: no `backdrop-blur`, no background with alpha as a surface, no bevel.
@@ -398,9 +406,9 @@ Each app declares its density in the project file, `design/design-system.json` (
 - **Check.** `guard:nada-de-vidro`.
 
 ### SUP-03 · Separation is air
-- **Rule.** What separates one subject from another is, in this order: a **gap** between components · a **tint step** inside the component (`bg-muted`, grouping radius, no outline) · **air plus a label** between sections. **In a list, a row is separated from its neighbor by air:** the cell keeps the air above and below (`lista`, in the frontmatter), and the row grows with the content, never squeezes it. **In `Table`, the component draws a guide hairline** between neighboring rows of the same body: 1px in the `border` token, in the middle of that air, from the x of the first cell's text (inside a group, the indent) to 12px before the end; never after the last row of the body or the group, never between the group top and the first row; it disappears on the lit row (hover and focus) and on the row above it. **The `Table` header closes on a rule line** of 1px `border`, edge to edge, that sticks with it, no background. **A row group is separated by the step**, with the gap before it larger than the air after it: the top belongs to the rows below. The large gap only comes after an open group; between closed groups the space stays short, so the fully closed list remains an index. Never zebra striping, never a hairline between groups or between sections, never a column outline, never a background on the header, never a container with its own border around the table; a list line written by the screen (`divide-y`, `border-b` on the row) is a defect, because the hairline belongs to the component. The 1px line survives only in the component's own ring, in the `Table`'s hairline and rule line, and in what is a diagram. The step measures **at least 1.10:1 against the card**, and `border` **between 1.15 and 1.30:1**, in both themes.
-- **Why.** Too many lines become a grid, and a grid is a spreadsheet: that is why the hairline is a single stroke, horizontal, indented to the text, and never vertical. But air separates one row from its neighbor without carrying the eye from the name to a value on the other side of the table: in a wide list, with hundreds of pixels of empty space between columns, the row got lost on the way, and the sticky header without a boundary let the body scroll under it with no limit. The hairline is a reading guide, not a divider: belonging still comes from air and the step, and it sits below the step in weight (1/48 of the area). Below 1.15:1 the guide disappears; above 1.30 it competes with the step. In a list of six groups and 36 two-line rows, the 40px cell left 4px between neighboring texts and the group touched the first row: the list became a single block, with no hairline missing. In dark, the step measured 1.057:1 against the card, half of light (1.110), and the group disappeared. Zebra striping would be a second tint competing with the step for the same question.
-- **Check.** `critique:noise` · `guard:composicao-tem-grau` · `tokens` (`muted` × `card` ≥ 1.10; `border` × `card` between 1.15 and 1.30; in both themes) · `browser` (the large list and the table in the atelier, in both themes and both densities: air between texts of neighboring rows ≥ 12px; hairlines per body = rows − 1, starting at the x of the text; none on the lit row; the rule line sticks with the header).
+- **Rule.** What separates one subject from another is, in this order: a **gap** between components · a **tint step** inside the component (`bg-muted`, grouping radius, no outline) · **air plus a label** between sections. **In a list, a row is separated from its neighbor by air:** the cell keeps the air above and below (`lista`, in the frontmatter), and the row grows with the content, never squeezes it. **In `Table`, and in every list of equal rows inside a component, the component draws a guide hairline** between neighboring rows of the same body: 1px in the `border` token, in the middle of that air, from the x of the first cell's text (inside a group, the indent) to 12px before the end; never after the last row of the body or the group, never between the group top and the first row; it disappears on the lit row (hover and focus) and on the row above it. **The `Table` header closes on a rule line** of 1px `border`, edge to edge, that sticks with it, no background. **A row group is separated by the step**, with the gap before it larger than the air after it: the top belongs to the rows below. The large gap only comes after an open group; between closed groups the space stays short, so the fully closed list remains an index. Never zebra striping, never a hairline between groups or between sections, never a column outline, never a background on the header, never a second outline around the table inside its shell; a list line written by the screen (`divide-y`, `border-b` on the row) is a defect, because the hairline belongs to the component. The 1px line survives only in the shell's outline (SUP-01), in the hairline and rule line of the list components, and in what is a diagram. The step measures **at least 1.05:1 against the card**, the card **at least 1.09:1 against the window floor** (`chao`, SUP-08), and `border` **between 1.15 and 1.30:1** against the card, in both themes.
+- **Why.** Too many lines become a grid, and a grid is a spreadsheet: that is why the hairline is a single stroke, horizontal, indented to the text, and never vertical. But air separates one row from its neighbor without carrying the eye from the name to a value on the other side of the table: in a wide list, with hundreds of pixels of empty space between columns, the row got lost on the way, and the sticky header without a boundary let the body scroll under it with no limit. The hairline is a reading guide, not a divider: belonging still comes from air and the step, and it sits below the step in weight (1/48 of the area). Below 1.15:1 the guide disappears; above 1.30 it competes with the step. In a list of six groups and 36 two-line rows, the 40px cell left 4px between neighboring texts and the group touched the first row: the list became a single block, with no hairline missing. In dark, the step once measured 1.057:1 against the card, half of light, and the group disappeared, when the step was the only thing separating it; it was darkened to 1.108. Since the shell has an outline and every list of equal rows a hairline, the step no longer separates alone: it went back to 1.057 (dark) and 1.080 (light), lighter next to the white title, and the 1.05 floor keeps it visible. Zebra striping would be a second tint competing with the step for the same question.
+- **Check.** `critique:noise` · `guard:composicao-tem-grau` · `tokens` (`muted` × `card` ≥ 1.05; `card` × `chao` ≥ 1.09; `border` × `card` between 1.15 and 1.30; in both themes) · `browser` (the large list and the table in the atelier, in both themes and both densities: air between texts of neighboring rows ≥ 12px; hairlines per body = rows − 1, starting at the x of the text; none on the lit row; the rule line sticks with the header; the grouped list in dark, instrumento density, still reads as groups).
 
 ### SUP-04 · Every surface declares itself
 - **Rule.** Whatever builds a surface emits **`data-superficie`** — including one that doesn't come from the kit. Every page's content lives on a surface; a highlight band and the primary action may stay outside on purpose.
@@ -408,7 +416,7 @@ Each app declares its density in the project file, `design/design-system.json` (
 - **Check.** `guard:conteudo-mora-em-superficie`.
 
 ### SUP-05 · Controls have no shadow
-- **Rule.** Button, field, picker and badge carry the **inner ring** and nothing else. Shadow belongs to components.
+- **Rule.** Button, field, picker and badge carry the **inner ring** and nothing else. Shadow belongs to what lifts (SUP-01). Declared exception: the view picker's pill (CTRL-06), which is the indicator that slides over the control, not the control.
 - **Why.** A shadow on a small control makes the whole bar look like it's levitating.
 - **Check.** `critique:noise` · control shadow `guard`.
 
@@ -422,24 +430,29 @@ Each app declares its density in the project file, `design/design-system.json` (
 - **Why.** A long menu that always opens downward, opened near the bottom of the screen, cuts off the list: the last rows are outside the window and can't be clicked. Tests in jsdom don't measure layout, and the defect only shows up on the user's screen.
 - **Check.** `guard:o-que-flutua-cabe-na-tela` · `browser` (the long menu near the bottom edge, in the atelier).
 
+### SUP-08 · Every page has the same floor; `chao` lives only in a window
+- **Rule.** Every page has the same background (`background`), whatever its archetype. The `chao` token lives **only inside a window** (dialog, side panel), under its components: a window with a field, or with two or more subjects, is floor + components (DENS-02). A page never paints itself `chao`, `muted` or another floor color.
+- **Why.** Pages with different floors read as different products, and a page painted in the window's floor took away the step that lifts the window. The window floor exists to lift the white components of a form; on a page, `background` already does it.
+- **Check.** `critique:consistency` · `tokens` (`card` × `chao` ≥ 1.09, SUP-03).
+
 ---
 
 <a id="shape"></a>
 ## 7. Shape
 
 ### FORMA-01 · The radius grows with the size of the surface
-- **Rule.** One radius per component class, from the `rounded` frontmatter: **container** 16px (screen card, panel, table, dialog) · **board card and list card** 14px (`rounded-cartao`: smaller than the panel that holds it) · **grouping** 12px (popover, menu, tint step) · **tooltip** 10px · **control** 7px (default and lg button, field, select) · **`rounded-md`** (badge, `sm` button) · **checkbox** 5px · **pill** (icon button, counter, handle, progress track). A radius outside this scale is a defect.
-- **Why.** A radius per component class keeps the visual family across screens that were never designed together.
-- **Check.** `tokens` · arbitrary value `guard`.
+- **Rule.** One radius per component class, from the `rounded` frontmatter: **container** 16px (screen card, panel, table, dialog) · **board card and list card** 14px (`rounded-cartao`: smaller than the panel that holds it) · **board item** 12px (`rounded-item`) · **grouping** 12px (popover, menu, tint step) · **tooltip** 10px · **control** 8px (`rounded-ctrl`: default and lg button, field, select) · **`rounded-md`** (badge, `sm` button) · **checkbox** 5px · **pill** (icon button, counter, handle, progress track). A radius outside this scale is a defect.
+- **Why.** A radius per component class keeps the visual family across screens that were never designed together. The control's 7 matched neither the 4px grid nor the 40px field, and every bar mixed 7 and 8 by hand.
+- **Check.** `tokens` · arbitrary value `guard` (`rounded-[7px]` included).
 
 ### FORMA-02 · Dashed means absence, and only that
 - **Rule.** `border-dashed` only for **absence**: placeholder, empty column, box with no content. Never "new", "editing" or "attention".
 - **Why.** Using the dashed line to group what asks for action was a real defect: the shape already had an owner.
 - **Check.** `critique:consistency` · dashed `guard`.
 
-### FORMA-03 · Border is not the default
-- **Rule.** A component is separated by shadow; a subject, by air. Outlines are left for **controls** (`border-input`) and for what is a **diagram**. Cards have no `border`.
-- **Why.** See SUP-03.
+### FORMA-03 · Border is for the shell, controls and diagrams
+- **Rule.** *Revoked in 1.0.0:* "a component is separated by shadow; cards have no `border`" — the content shell traded the shadow for the outline (SUP-01). The content shell has the 1px `border` outline; a subject is still separated by **air**. Other outlines are left for **controls** (`border-input`) and for what is a **diagram**; an outline around a subject inside a component is a defect.
+- **Why.** See SUP-03. The shadow on the shell promised a gesture, and the outline separates without it.
 - **Check.** `critique:noise`.
 
 ---
@@ -448,7 +461,7 @@ Each app declares its density in the project file, `design/design-system.json` (
 ## 8. Controls
 
 ### CTRL-01 · The kit scale
-- **Rule.** Button `sm` 26px · `default` 30px · `lg` 36px · `icon` 30px round; field and select 30px, radius 7. `default` has the field's height. Control height is **not written by hand** (`h-8`, `h-[34px]`): use the variant or `h-ctrl`. A native field that can't be the `Input` uses the field's class function, never a copy of the list.
+- **Rule.** Button `sm` 26px · `default` 30px · `lg` 36px · `icon` 30px round; field and select 30px, radius 8, **outside a form** (filter, table, bar); **inside a form, the field is `xl` 40px** (CTRL-04). `default` has the 30px field's height. Control height is **not written by hand** (`h-8`, `h-[34px]`): use the variant or `h-ctrl`. A native field that can't be the `Input` uses the field's class function, never a copy of the list.
 - **Why.** Button and field in a row line up without a hand-written class; whoever writes the height by hand is left out of the next step.
 - **Check.** Control height `guard` · `tokens`.
 
@@ -463,15 +476,15 @@ Each app declares its density in the project file, `design/design-system.json` (
   - **destructive**: outline (MARCA-05).
   - **outline/secondary**: card surface with the control ring; hover goes to `accent`.
   - **ghost**: transparent until hover.
-  - **link**: ink with a solid underline at 50% of the ink, 2.5px from the text, that closes on hover; no brand color. The underline is the `sublinhado-de-link` utility from `@wicomm/tokens`, on every registry component that underlines (button, conversation, block, the badge that opens — `ChipQueAbre` and `Prioridade` with `onAbrir` —, breadcrumb) — never a copy of the classes. Dotted belongs only to inline help.
+  - **link**: ink with a solid underline at 35% of the ink, 2.5px from the text, that closes on hover; no brand color. The underline is the `sublinhado-de-link` utility from `@wicomm/tokens`, on every registry component that underlines (button, conversation, block, the badge that opens — `ChipQueAbre` and `Prioridade` with `onAbrir` —, breadcrumb) — never a copy of the classes. Dotted belongs only to inline help.
   - **inline help** (`AjudaNoTexto`, not a button): dotted at 35% of the ink that does **not** close on hover (the `sublinhado-de-ajuda` utility), `cursor-help`, opens the tooltip on hover and on focus — a link takes you somewhere; help only tells.
   - **split** (primary with alternatives): both halves with the same fill and height, separated by a 1px gap; with the primary blocked **or in progress**, the `▾` turns `secondary` without changing height or corners, and the state stays outside the fill, next to the `▾`.
 - **Why.** Weight grows with severity (see ANATOMY, PESO-02).
 - **Check.** Registry (the variants exist only in the kit's `button`; the underline, only in the two utilities of the tokens package: `registro.test` fails `underline` and `decoration-dotted` written by hand in a component) · `critique:primary action`.
 
 ### CTRL-04 · Field
-- **Rule.** Same height and radius as the button, card surface, `input` outline. Focus = the SUP-06 ring. Disabled: `cursor-not-allowed` and 45% opacity. A field that saves has a `<label>`, not a placeholder.
-- **Why.** The placeholder disappears when the person starts typing, and with it what the field asks for.
+- **Rule.** **Outside a form** (filter, table, bar): the button's height and radius (30px, 8), on `card`. **Inside a form: `xl` (40px), on `muted` while empty and on `card` once filled**, so the empty field reads as a slot on the white component. Always the `input` outline. Focus = the SUP-06 ring. Disabled: `cursor-not-allowed` and 45% opacity. A field that saves has a `<label>`, not a placeholder.
+- **Why.** The placeholder disappears when the person starts typing, and with it what the field asks for. In a form, the 30px field next to a section separated only by air made the screen look abandoned, and the person couldn't see at a glance what was still to fill.
 - **Check.** Review · `browser` (the submission guard covers the error key and the outcome, not `id`/`htmlFor`; a dedicated guard is to be written in the guards slice).
 
 ### CTRL-05 · The badge has a single shape
@@ -564,20 +577,21 @@ Each app declares its density in the project file, `design/design-system.json` (
 | DENS-02 | Site | critique |
 | LAY-01 | The shell doesn't scroll | registry, critique |
 | LAY-02 | Page width | critique |
-| LAY-03 | Outside ≥ 2× inside; `gap-12` in the dialog; no `gap` on the subsections' parent | guard, critique |
+| LAY-03 | Outside ≥ 2× inside; no `gap` on the subsections' parent | guard, critique |
 | LAY-04 | 1280px is the worst case | critique |
 | LAY-05 | Declared stacking | review, browser |
 | LAY-06 | Reading width and padding | critique, guard |
-| SUP-01 | Three heights | guard, critique |
+| SUP-01 | Three heights; the shell has an outline, no shadow | guard, tokens, critique |
 | SUP-02 | No glass | guard |
 | SUP-03 | Separation is air | critique, guard, tokens, browser |
 | SUP-04 | A surface declares itself | guard |
 | SUP-05 | Controls have no shadow | critique, guard |
 | SUP-06 | Ring only for focus | guard, browser |
 | SUP-07 | What floats fits on the screen | guard, browser |
+| SUP-08 | The same floor on every page; `chao` only in a window | critique, tokens |
 | FORMA-01 | The radius grows with the surface | tokens, guard |
 | FORMA-02 | Dashed is absence | critique, guard |
-| FORMA-03 | Border is not the default | critique |
+| FORMA-03 | Border for the shell, controls and diagrams | critique |
 | CTRL-01 | The kit scale | guard, tokens |
 | CTRL-02 | Entry has the large button | guard |
 | CTRL-03 | Button variants | registry, critique |

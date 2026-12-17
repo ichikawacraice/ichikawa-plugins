@@ -3,20 +3,20 @@
   "marca": {
     "$type": "color",
     "cor": {
-      "$value": "#F30B42",
-      "$description": "MARCA-01: the brand color is declared, the same in both themes, and does not yield to contrast. White over it measures 4.25 (accepted)."
+      "$value": "#FF004B",
+      "$description": "MARCA-01: the brand color is declared, the same in both themes, and does not yield to contrast. White over it measures 3.92 (accepted)."
     },
     "hover": {
-      "$value": "#DB0A3B",
-      "$description": "MARCA-01: the hover changes only the lightness, in the same hue (345.9°). Light -5pp of lightness; dark +9pp.",
-      "$extensions": { "com.wicomm": { "escuro": "#F63663" } }
+      "$value": "#E60043",
+      "$description": "MARCA-01: the hover changes only the lightness, in the same hue (342.4°); white over it pays 4.5 (COR-12).",
+      "$extensions": { "com.wicomm": { "escuro": "#E60043" } }
     },
     "sobre": {
       "$value": "#FFFFFF",
       "$description": "The ink that writes over the brand fill."
     },
     "tinta": {
-      "$value": "#FFE9EE",
+      "$value": "#FFE9EF",
       "$description": "MARCA-02: opaque tinted brand background. It tints; it does not write.",
       "$extensions": { "com.wicomm": { "escuro": "#331320" } }
     },

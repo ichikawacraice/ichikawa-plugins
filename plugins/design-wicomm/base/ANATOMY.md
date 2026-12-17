@@ -1,6 +1,6 @@
 ---
 name: design-system
-version: 0.32.0
+version: 1.0.0
 description: The anatomy of the system's React apps — what goes where on the screen, with the rule, the why and how each rule is checked.
 ---
 
@@ -103,11 +103,11 @@ The shell is what makes two apps from the same company look like one: it is the 
   | **Desk** | *where does this stand, and what do I do now?* | the detail of an order, a reconciliation | top (name + state + primary) · journey rail · content of the stage |
   | **Editor** | *what does it look like if I change this?* | page editor, form builder | bar · structure · canvas · inspector or conversation |
   | **Entry** | *what is the only step?* | sign-in, new password, connecting an account | a card alone on the background, one action (`xl`) |
-  | **Form** | *what do I need to say to trigger it?* | new order, new reconciliation | form shell (width from LAY-02) · one `Bloco` per group of fields (`fieldset`/`legend` inside, as semantics) · one primary at the end |
+  | **Form** | *what do I need to say to trigger it?* | new order, new reconciliation | form shell (width from LAY-02) on the floor (the page's `background`, or `chao` inside a window, SUP-08) · **one component (`card`) per section** (`fieldset`/`legend` inside, as semantics) · fields `xl` 40px (CTRL-04) · the `t-campo-forte` label, with `*` when required · help and error on the line below the field · a choice among few options in chips or cards (the segmented control only for a scale) · the primary in the dark action bar at the window foot (ARQ-06) |
   The **Desk may have no primary** when the screen is for reading and the gesture lives elsewhere: the top is just name + state, and the path to the action is a row with a link, never a second place for the same gesture. The **Desk with tabs** puts the tabs in place of the rail, with no support column on the right.
   **The placeholder has the shape of what is coming** (EST-01): a screen with more than one view (tabs, `BarraDeModos`) waits in the shape of the open view, not another one — the Desk with tabs waits in tabs; the flat list, in rows (`EsperaDaLista`); the grouped list, in groups (`EsperaDosGrupos`); the board, in columns (`EsperaDoQuadro`); the component with the title inside, on the same surface with the name already written (`EsperaDaPeca`). Switching views switches the placeholder too. In every placeholder, the row height is that of the real row with real content; in the grouped list, the step, the air, the indent and the gap also come from the component that is coming and from it alone (`EsperaDosGrupos`), not from the screen, with a closed group waiting closed.
-- **Why.** Five known shapes let the person know where the primary is before reading the screen. A placeholder of another shape promises a screen that doesn't come, and one with hand-written sizes makes the list jump when the data arrives.
-- **Check.** Architecture review (declares the archetype) · project audit (classifies each route) · `critique:hierarchy` · `critique:adherence` (each view's placeholder, in the atelier, against the view that arrives).
+- **Why.** Five known shapes let the person know where the primary is before reading the screen. In the Form, a 30px field and sections separated only by air made the screen look abandoned, and the primary at the end of the body disappeared while scrolling. A placeholder of another shape promises a screen that doesn't come, and one with hand-written sizes makes the list jump when the data arrives.
+- **Check.** Architecture review (declares the archetype) · project audit (classifies each route) · `critique:hierarchy` · `critique:adherence` (each view's placeholder, in the atelier, against the view that arrives; in the Form, no 30px field, no section without a component, the primary in the foot bar).
 
 ### ARQ-02 · An analysis dashboard is a List with meters
 - **Rule.** An analysis screen (cost, usage, quota) is a **List**: global filters at the top applying to the whole screen; each meter's width set by the weight of its question, not by an even grid.
@@ -137,6 +137,11 @@ The shell is what makes two apps from the same company look like one: it is the 
 - **Rule.** When the List's question is answered by situations that **overlap** (late, unassigned, stalled: an item can be in several), the top carries a row of counted segments in the `resumo` of `TopoDaPagina`, **below the filters**: the row's name and one button per situation, with the name and the count. It is **one segment at a time**: clicking again turns it off, and with no segment the list shows everything the filters show. The segment applies together with the filters, lives in the address (CONV-06) and counts as an active filter: *limpar* (clear) removes it, and the empty list says `filtro` (EST-02); an unknown key in the address counts as no segment. Each number counts what the filters show and falls in the segment, by the **same predicate** that cuts the list (CONV-15), and doesn't change with the active segment. All of the role's segments appear, zero included (EST-04), and the segment's name doesn't change at zero: here zero informs. The active segment that drops to zero stays active. **There is no total:** the parts overlap and don't add up. The number's tone is the voice the situation calls for (COR-03), only above zero, and `ok` doesn't go in. The row shows, in one of its cells (the deadline, the person, the state), the sign of each segment it falls in. A situation that **partitions** the set is the filters' `BarraDeModos` in `abas`, and a segment that matches a tab isn't repeated. Weight comes from the position and from the number's voice, not from size: no indicator card, big number or chart (PRIN-04, COR-10), and *how much* and *how it evolved* belong to another screen (ARQ-02). The row fits on one line at the reference width with the sidebar open; if it doesn't fit, there are too many segments.
 - **Why.** Without a place in the base, the row gets built by hand, with the label in view and the group's name in two strings that can diverge. A number outside the list's predicate promises one quantity and delivers another; a total of overlapping situations counts the same item twice; and an indicator card gives analytical weight to a gesture that only filters.
 - **Check.** `TopoDaPagina` component (registry, `resumo` slot: the toggle, the zero, the `‒` and the group name in tests) · `critique:hierarchy` · `critique:adherence`.
+
+### ARQ-06 · The page's action bar lives at the window foot, and only with an action
+- **Rule.** The action bar at the foot of the window (dark, with the page's primary and its companions) exists **only when there is an action**: a page with nothing to do has no bar — neither an empty one nor one with only a disabled button. Every page action bar lives **at the window foot**, never at the end of the body; the scrolling region keeps, at its end, the air the bar covers.
+- **Why.** At the end of the body, the primary disappeared while scrolling and came back only at the bottom of the page. An empty bar is a band that promises a gesture the screen doesn't have.
+- **Check.** `critique:primary action` · `critique:adherence`.
 
 ---
 
@@ -300,9 +305,9 @@ The question that decides the place: **whom does the message concern, and for ho
 - **Check.** `critique:primary action`.
 
 ### PESO-02 · Weight grows with severity
-- **Rule.** Filled completes; `secondary`/`outline` accompanies; `ghost` doesn't save; destructive is an outline (DESIGN, MARCA-05). The destructive doesn't sit next to the primary on the same row: it goes to the menu of the object it talks about and asks for confirmation. The gesture that only **opens** the destructive confirmation may be `ghost`; what saves is the confirmation's button.
-- **Why.** A destructive next to the primary competes for the eye and the click.
-- **Check.** `guard:o-irreversivel-pede-confirmacao` · `critique:primary action`.
+- **Rule.** Filled completes; `secondary`/`outline` accompanies; `ghost` doesn't save; destructive is an outline (DESIGN, MARCA-05). The destructive doesn't sit next to the primary on the same row: it goes to the menu of the object it talks about and asks for confirmation, **unless the object itself undoes it** — a closed item that reopens, or a visible undo on the same screen. The gesture that only **opens** the destructive confirmation may be `ghost`; what saves is the confirmation's button.
+- **Why.** A destructive next to the primary competes for the eye and the click. Confirming what one click undoes only teaches the person to click *yes* without reading: the confirmation is kept for what can't be undone.
+- **Check.** `guard:o-irreversivel-pede-confirmacao` · `critique:primary action` · `critique:action clarity` (a destructive without confirmation has its way back on the same screen).
 
 ### PESO-03 · A refused gesture isn't drawn; a blocked one in view is a row with a reason
 - **Rule.** A gesture the server **refuses because of the object's state** isn't drawn — not greyed out, not as a row with the reason: only what the function that decides the gesture allows appears. Outside that, a blocked gesture that stays in view is a **row with the reason** (`ComMotivo`), never a large disabled button.
@@ -387,6 +392,7 @@ The question that decides the place: **whom does the message concern, and for ho
 | ARQ-03 | The Editor, region by region | registry, critique |
 | ARQ-04 | A row that can be reordered | critique |
 | ARQ-05 | Counted segments at the top of the List | registry, critique |
+| ARQ-06 | The page bar at the window foot, only with an action | critique |
 | MSG-01 | The message matrix | critique |
 | MSG-02 | At most one band | critique |
 | MSG-03 | The technical part doesn't reach users | critique |

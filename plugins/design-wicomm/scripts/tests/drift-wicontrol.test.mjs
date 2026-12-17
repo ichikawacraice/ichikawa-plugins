@@ -86,7 +86,7 @@ describe('the measurement of the WiControl pilot, fix by fix', () => {
 
   it('(10) the project tokens against the Wicomm ones, the unused ones and transparent', () => {
     const t = m.tokens;
-    assert.ok(t.differences.some((d) => d.name === '--primary' && d.project === '#FF012E' && d.wicomm === '#F30B42'));
+    assert.ok(t.differences.some((d) => d.name === '--primary' && d.project === '#FF012E' && d.wicomm === '#FF004B'));
     assert.ok(t.unused.includes('--chart-1') && t.unused.includes('--mention-color'));
     assert.ok(!t.unused.includes('--radius'), 'used by tailwind.config');
     assert.deepEqual(t.transparent, ['--input']);
