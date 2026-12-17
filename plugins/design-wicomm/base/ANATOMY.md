@@ -10,7 +10,7 @@ description: The anatomy of the system's React apps — what goes where on the s
 >
 > Whoever designs reads both before a new screen or before changing a decided design: the `designer` agent (architecture review) and the `ui-critic` (critique), who judges by both. The format of each rule — **Rule · Why · Check** — is explained in [DESIGN](DESIGN.md#how-to-read-a-rule).
 >
-> Component names are the ones in the system registry (in Portuguese, with the equivalent shadcn name in the component's description). Until the registry exists, a component missing from the project is created in the project's kit, with the same name and the same function. UI copy examples are in Brazilian Portuguese, the locale of Wicomm apps.
+> Component names are the ones in the system registry (in Portuguese, with the equivalent shadcn name in the component's description). Until the registry exists, a component missing from the project is created in the project's kit, with the same name and the same function. UI copy examples are in Brazilian Portuguese, the product locale.
 
 <a id="principles"></a>
 ## 1. The six principles

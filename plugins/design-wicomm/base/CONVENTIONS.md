@@ -191,7 +191,7 @@ Contrast, the focus ring and the motion escape are already DESIGN rules (COR-11,
 - **Check.** skill `accessibility` (icon with `onClick` outside the kit button; button with a `className` that shrinks the box below `size-6`; small targets side by side) · browser (the target's box and the distance to the neighbor).
 
 ### ACES-04 · The page states its language, regions and headings
-- **Rule.** `<html lang="pt-BR">` (the locale of Wicomm apps). The shell marks the regions with their element — `nav` on the sidebar, `header` on the top, `main` on the archetype region (CASCO-01) —, and headings go down from the single `h1` (TIPO-04) without skipping a level.
+- **Rule.** `<html lang="pt-BR">` (the product locale). The shell marks the regions with their element — `nav` on the sidebar, `header` on the top, `main` on the archetype region (CASCO-01) —, and headings go down from the single `h1` (TIPO-04) without skipping a level.
 - **Why.** People who use a screen reader move through regions and headings, not by scrolling; without `lang`, the synthesized voice reads Portuguese with another language's pronunciation.
 - **Check.** skill `accessibility` (search for `lang=`, `<main`, `<nav` in the shell) · `guard:o-titulo-da-pagina-e-um-so` · browser.
 
