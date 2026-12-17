@@ -1,102 +1,104 @@
 ---
 name: react
-description: Padrões de React 19 e TypeScript para escrever e revisar componentes — hooks, estado, efeitos, formulários com actions, fronteira server/client, Suspense e erros, listas, acessibilidade. Use ao criar ou mudar componente, hook ou formulário React, ao migrar de React 18, ou quando "useEffect" parece a resposta para tudo.
+description: React 19 and TypeScript patterns for writing and reviewing components — hooks, state, effects, forms with actions, server/client boundary, Suspense and errors, lists, accessibility. Use when creating or changing a React component, hook or form, when migrating from React 18, or when "useEffect" looks like the answer to everything.
 ---
+
+**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
 # React 19
 
-Texto adaptado de affaan-m/ECC (MIT) e, na parte de composição e desempenho, de vercel-labs/agent-skills (MIT, © Vercel). Detalhes em `referencias/`: `composicao.md` (componentes que escalam), `desempenho.md` (cascatas, bundle, re-render). Teste de componente e de tela: skill `orquestracao:testes-de-tela`.
+Text adapted from affaan-m/ECC (MIT) and, for the composition and performance parts, from vercel-labs/agent-skills (MIT, © Vercel). Details in `references/`: `composition.md` (components that scale), `performance.md` (waterfalls, bundle, re-renders). Component and screen tests: the `orchestration:ui-tests` skill.
 
-## O que mudou no React 19 (erro comum de quem vem do 18)
+## What changed in React 19 (common mistakes coming from 18)
 
-- **`ref` é prop comum.** Sem `forwardRef`: `function Input({ ref, ...props }: Props & { ref?: React.Ref<HTMLInputElement> })`. `forwardRef` ainda funciona, não escreva em código novo.
-- **`<Ctx value={…}>`** no lugar de `<Ctx.Provider>`. **`use(Ctx)`** lê contexto e, ao contrário de `useContext`, pode estar dentro de `if`. `use(promise)` lê uma promessa criada **fora** do render (do servidor ou de cache), com `<Suspense>`; promessa criada no render recria a cada vez.
-- **Formulário com action:** `<form action={fn}>` chama `fn(formData)`, reseta os campos no sucesso e não precisa de `preventDefault`. Estado e pendência: `useActionState(fn, estadoInicial)` devolve `[estado, action, pendente]`; `useFormStatus()` (de `react-dom`) lê a pendência no filho do form; `useOptimistic` mostra o resultado antes do servidor responder e volta sozinho se falhar.
-- **`useEffectEvent`** (19.2): leia valor novo dentro de efeito sem pôr na lista de dependências. **`<Activity mode="hidden">`** (19.2) esconde sem desmontar e preserva estado (abas, painéis).
-- **`<title>`, `<meta>`, `<link>` no componente** são levados ao `<head>` pelo React; no Next use a API de `metadata`.
-- **Tipos:** `useRef<T>(null)` exige o argumento e dá `RefObject<T | null>`; o namespace global `JSX` sumiu (`React.JSX.Element`); `ref={el => (guarda = el)}` agora é erro (callback de ref pode devolver função de limpeza, então escreva com chaves). `props` de `ReactElement` é `unknown`.
-- **React Compiler 1.0** memoiza sozinho. Com ele ligado (`babel-plugin-react-compiler`, ou `reactCompiler: true` no Next), pare de escrever `useMemo`/`useCallback`/`memo` de rotina.
-- Erros: `createRoot(el, { onCaughtError, onUncaughtError })` para reportar a um monitor; erro de hidratação agora mostra um diff.
+- **`ref` is a regular prop.** No `forwardRef`: `function Input({ ref, ...props }: Props & { ref?: React.Ref<HTMLInputElement> })`. `forwardRef` still works; don't write it in new code.
+- **`<Ctx value={…}>`** instead of `<Ctx.Provider>`. **`use(Ctx)`** reads context and, unlike `useContext`, can sit inside an `if`. `use(promise)` reads a promise created **outside** render (from the server or a cache), with `<Suspense>`; a promise created in render is recreated every time.
+- **Form with an action:** `<form action={fn}>` calls `fn(formData)`, resets the fields on success and needs no `preventDefault`. State and pending: `useActionState(fn, initialState)` returns `[state, action, pending]`; `useFormStatus()` (from `react-dom`) reads the pending state in a child of the form; `useOptimistic` shows the result before the server answers and rolls back on its own if it fails.
+- **`useEffectEvent`** (19.2): read a fresh value inside an effect without putting it in the dependency list. **`<Activity mode="hidden">`** (19.2) hides without unmounting and keeps state (tabs, panels).
+- **`<title>`, `<meta>`, `<link>` in a component** are hoisted to `<head>` by React; in Next use the `metadata` API.
+- **Types:** `useRef<T>(null)` requires the argument and gives `RefObject<T | null>`; the global `JSX` namespace is gone (`React.JSX.Element`); `ref={el => (saved = el)}` is now an error (a ref callback can return a cleanup function, so write it with braces). `props` of `ReactElement` is `unknown`.
+- **React Compiler 1.0** memoizes on its own. With it on (`babel-plugin-react-compiler`, or `reactCompiler: true` in Next), stop writing routine `useMemo`/`useCallback`/`memo`.
+- Errors: `createRoot(el, { onCaughtError, onUncaughtError })` to report to a monitor; a hydration error now shows a diff.
 
-## Regras que valem sempre
+## Rules that always apply
 
-1. **Render é função pura de props e estado.** Calcule o derivado no render; não guarde em estado nem sincronize com efeito.
-2. **`useEffect` é para sincronizar com sistema externo** (assinatura, API do navegador, biblioteca de terceiros). Não é para: derivar estado, transformar dado para exibir, reiniciar estado quando a prop muda (use `key` no pai), avisar o pai (chame o callback no handler), buscar dado da aplicação (use RSC, TanStack Query ou SWR: efeito + `fetch` dá corrida, sem cache, sem retry).
-3. **Todo efeito que assina algo limpa.** Listener, intervalo, `fetch` com `AbortController`.
-4. **Hooks no topo**, nunca em condição, laço ou depois de `return` antecipado. Ligue `react-hooks/rules-of-hooks` e `exhaustive-deps` como erro; `eslint-disable` de dependência pede comentário do motivo.
-5. **Atualização que depende do valor anterior usa a forma funcional:** `setN(n => n + 1)`.
-6. **Nunca mude estado no lugar** (`lista.push`, `obj.x = 1`). Crie cópia: `[...lista, item]`, `{ ...obj, x: 1 }`, `toSorted()`.
-7. **Não defina componente dentro de componente**: a cada render vira outro tipo e desmonta os filhos.
-8. **`key` estável e único** (id do banco), nunca o índice em lista que muda. `key` também reinicia um componente de propósito.
-9. **`{n > 0 ? <X/> : null}`**, não `{n && <X/>}`: o `0` aparece na tela.
+1. **Render is a pure function of props and state.** Compute derived values in render; don't store them in state or sync them with an effect.
+2. **`useEffect` is for syncing with an external system** (subscription, browser API, third-party library). It is not for: deriving state, transforming data for display, resetting state when a prop changes (use `key` in the parent), notifying the parent (call the callback in the handler), fetching application data (use RSC, TanStack Query or SWR: effect + `fetch` gives you races, no cache, no retry).
+3. **Every effect that subscribes cleans up.** Listener, interval, `fetch` with `AbortController`.
+4. **Hooks at the top level**, never in a condition, a loop or after an early `return`. Turn on `react-hooks/rules-of-hooks` and `exhaustive-deps` as errors; an `eslint-disable` on dependencies needs a comment with the reason.
+5. **An update that depends on the previous value uses the functional form:** `setN(n => n + 1)`.
+6. **Never mutate state in place** (`list.push`, `obj.x = 1`). Make a copy: `[...list, item]`, `{ ...obj, x: 1 }`, `toSorted()`.
+7. **Don't define a component inside a component**: on every render it becomes a different type and unmounts its children.
+8. **Stable, unique `key`** (the database id), never the index in a list that changes. `key` also resets a component on purpose.
+9. **`{n > 0 ? <X/> : null}`**, not `{n && <X/>}`: the `0` shows up on screen.
 
-## Onde fica o estado
+## Where state lives
 
 ```
-Um componente só usa?            -> useState nele
-O pai e alguns descendentes?     -> suba para o ancestral comum
-Longe na árvore, muda pouco?     -> Context (tema, usuário, idioma)
-Muda toda hora e é compartilhado -> store (Zustand, Jotai)
-Vem do servidor?                 -> RSC, TanStack Query ou SWR (não copie para store)
-Pode ser compartilhado por link? -> URL (filtro, ordem, página, aba, busca)
-Formulário grande?               -> React Hook Form / TanStack Form
+Used by one component only?         -> useState in it
+The parent and a few descendants?   -> lift it to the common ancestor
+Far down the tree, rarely changes?  -> Context (theme, user, language)
+Changes all the time and is shared  -> store (Zustand, Jotai)
+Comes from the server?              -> RSC, TanStack Query or SWR (don't copy it into a store)
+Can be shared by link?              -> URL (filter, sort, page, tab, search)
+Large form?                         -> React Hook Form / TanStack Form
 ```
 
-Quase nenhuma página precisa de store global. Context com valor que muda a toda hora re-renderiza todos os consumidores: separe um contexto por assunto.
+Almost no page needs a global store. A Context whose value changes all the time re-renders every consumer: split one context per concern.
 
-## Server e Client Components
+## Server and Client Components
 
-- Padrão é **Server Component** (assíncrono, não manda JS próprio). Só ponha `"use client"` onde há estado, efeito, handler de evento ou API do navegador, e o mais fundo na árvore que der: a diretiva arrasta tudo que o arquivo importa.
-- Server → Client só passa props **serializáveis** (sem função, classe, `Date` vira string se serializar à mão) ou `children`. Passe o campo que o cliente precisa, não o registro inteiro: usuário com hash e token no objeto vaza no payload.
-- Client Component não importa Server Component; receba-o por `children`/prop.
-- Módulo que não pode ir ao navegador (banco, chave) importa `server-only` para quebrar o build se alguém o puxar para o cliente.
-- **Server Action (`"use server"`) é endpoint público.** Valide a entrada com schema, autentique **dentro** da action, confira que o usuário pode mexer **naquele** registro. A função de action vive em arquivo próprio com `"use server"` no topo (ou inline em Server Component); em arquivo `"use client"` não pode ser definida. Não ligue o `service_role` do Supabase ao cliente.
-- Variável com prefixo público (`NEXT_PUBLIC_*`, `VITE_*`) vai para o bundle: nunca segredo.
+- The default is a **Server Component** (async, ships no JS of its own). Only add `"use client"` where there is state, an effect, an event handler or a browser API, and as deep in the tree as possible: the directive drags along everything the file imports.
+- Server → Client only passes **serializable** props (no functions, classes; a `Date` becomes a string if you serialize by hand) or `children`. Pass the field the client needs, not the whole record: a user object with hash and token leaks into the payload.
+- A Client Component doesn't import a Server Component; receive it through `children`/a prop.
+- A module that can't go to the browser (database, key) imports `server-only` so the build breaks if someone pulls it into the client.
+- **A Server Action (`"use server"`) is a public endpoint.** Validate the input with a schema, authenticate **inside** the action, check that the user may touch **that** record. The action function lives in its own file with `"use server"` at the top (or inline in a Server Component); it can't be defined in a `"use client"` file. Don't hand Supabase's `service_role` to the client.
+- A variable with a public prefix (`NEXT_PUBLIC_*`, `VITE_*`) goes into the bundle: never a secret.
 
-## Formulários
+## Forms
 
 ```tsx
 "use client";
 import { useActionState } from "react";
-import { atualizarPerfil } from "./actions"; // arquivo com "use server"
+import { updateProfile } from "./actions"; // file with "use server"
 
-export function PerfilForm() {
-  const [estado, action, pendente] = useActionState(atualizarPerfil, { erro: null });
+export function ProfileForm() {
+  const [state, action, pending] = useActionState(updateProfile, { error: null });
   return (
     <form action={action}>
-      <label htmlFor="nome">Nome</label>
-      <input id="nome" name="nome" required />
-      <button type="submit" disabled={pendente}>Salvar</button>
-      {estado.erro && <p role="alert">{estado.erro}</p>}
+      <label htmlFor="name">Name</label>
+      <input id="name" name="name" required />
+      <button type="submit" disabled={pending}>Save</button>
+      {state.error && <p role="alert">{state.error}</p>}
     </form>
   );
 }
 ```
 
-- Campo precisa de `name` para entrar no `FormData`. Input controlado só quando o valor dirige outra parte da tela ou valida a cada tecla.
-- Valide **no servidor** sempre; a validação do cliente é conforto.
+- A field needs `name` to make it into the `FormData`. A controlled input only when the value drives another part of the screen or validates on every keystroke.
+- Always validate **on the server**; client validation is a convenience.
 
-## Suspense e erros
+## Suspense and errors
 
-- `<Suspense>` perto do dado, não na raiz da rota: a página pinta o que já tem. Reserve o espaço (esqueleto ou `min-height`) para não dar salto de layout.
-- Error boundary pega erro de render, não de handler nem de código assíncrono. Use `react-error-boundary`; no Next, `error.tsx` (que é Client Component).
+- `<Suspense>` close to the data, not at the route root: the page paints what it already has. Reserve the space (skeleton or `min-height`) so the layout doesn't jump.
+- An error boundary catches render errors, not handler or async code errors. Use `react-error-boundary`; in Next, `error.tsx` (which is a Client Component).
 
-## Acessibilidade (a parte que o revisor mais acha)
+## Accessibility (what the reviewer finds most)
 
-- HTML semântico antes de `role`: `<button>` para ação, `<a href>` para navegação, `<nav>`, `<main>`. `<div onClick>` não recebe teclado.
-- Todo `input` tem `<label htmlFor>` ou `aria-label`. `<img>` tem `alt` (`alt=""` se decorativa).
-- Foco: ao abrir modal, mova o foco para dentro e devolva ao fechar; use o `Dialog` do Radix/shadcn em vez de montar trap de foco à mão.
-- Erro e estado não dependem só de cor. `target="_blank"` leva `rel="noopener noreferrer"`.
-- Rode `axe` (`vitest-axe`/`jest-axe`) nos testes de componente interativo.
+- Semantic HTML before `role`: `<button>` for an action, `<a href>` for navigation, `<nav>`, `<main>`. A `<div onClick>` doesn't get keyboard input.
+- Every `input` has a `<label htmlFor>` or `aria-label`. `<img>` has `alt` (`alt=""` if decorative).
+- Focus: when a modal opens, move focus inside and give it back on close; use the Radix/shadcn `Dialog` instead of building a focus trap by hand.
+- Errors and state don't rely on color alone. `target="_blank"` gets `rel="noopener noreferrer"`.
+- Run `axe` (`vitest-axe`/`jest-axe`) in tests of interactive components.
 
-## Segurança em React
+## Security in React
 
-- `dangerouslySetInnerHTML` só com HTML sanitizado **no mesmo ponto** (DOMPurify com allowlist). Markdown do usuário: biblioteca que sanitiza.
-- URL vinda do usuário em `href`/`src`: confira o esquema (`http:`, `https:`, `mailto:`). O React avisa de `javascript:` mas não bloqueia.
-- Token de sessão em cookie `httpOnly`, não em `localStorage`.
+- `dangerouslySetInnerHTML` only with HTML sanitized **at the same spot** (DOMPurify with an allowlist). User Markdown: a library that sanitizes.
+- A URL from the user in `href`/`src`: check the scheme (`http:`, `https:`, `mailto:`). React warns about `javascript:` but doesn't block it.
+- Session token in an `httpOnly` cookie, not in `localStorage`.
 
-## Antes de memoizar
+## Before memoizing
 
-Meça no Profiler. `memo`/`useMemo`/`useCallback` sem ganho medido é ruído (e, com Compiler, redundante). Vale para: filho caro que recebe as mesmas props quase sempre, valor cuja identidade entra em dependência de outro hook, cálculo pesado. Lista com mais de ~50 linhas não triviais: virtualize (`@tanstack/react-virtual`).
+Measure in the Profiler. `memo`/`useMemo`/`useCallback` without a measured gain is noise (and, with the Compiler, redundant). Worth it for: an expensive child that almost always gets the same props, a value whose identity goes into another hook's dependencies, a heavy computation. A list with more than ~50 non-trivial rows: virtualize it (`@tanstack/react-virtual`).
 
-Fonte: adaptado de affaan-m/ECC (MIT) e vercel-labs/agent-skills (MIT)
+Source: adapted from affaan-m/ECC (MIT) and vercel-labs/agent-skills (MIT)

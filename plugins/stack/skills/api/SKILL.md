@@ -1,128 +1,130 @@
 ---
 name: api
-description: Padrões para rotas de API em Next.js (route handlers) e Node — nome de recurso, método e status HTTP, validação com Zod, envelope de erro, paginação, filtro, N+1, transação, cache, retry e rate limit. Use ao criar ou revisar um endpoint, route handler, server action que expõe dados, camada de serviço/repositório, ou quando uma lista está lenta, devolve 200 com erro, repete consulta por item ou deixa a escrita pela metade.
+description: Patterns for API routes in Next.js (route handlers) and Node — resource naming, HTTP method and status, validation with Zod, error envelope, pagination, filtering, N+1, transactions, cache, retry and rate limiting. Use when creating or reviewing an endpoint, route handler, server action that exposes data, service/repository layer, or when a list is slow, returns 200 with an error, repeats a query per item or leaves a write half done.
 ---
+
+**Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
 
 # API (Next.js / Node)
 
-Consulta rápida para rota de API. O que é do banco está em `stack:postgres`; segurança em `stack:seguranca`.
+Quick reference for an API route. Database matters live in `stack:postgres`; security in `stack:security`.
 
-## Recurso, método, status
+## Resource, method, status
 
-- Recurso é substantivo, plural, minúsculo, `kebab-case`: `/api/pedidos`, `/api/pedidos/:id/itens`. Ação que não é CRUD vira sub-recurso verbo: `POST /api/pedidos/:id/cancelar`.
-- Filtro, ordem e página vão na query: `?status=ativo&ordem=-criado_em&limite=20`.
-- Não versione até precisar. Precisou: `/api/v2/…`, no máximo duas versões vivas. Campo novo e query opcional nova não quebram; remover, renomear ou trocar tipo, sim.
+- A resource is a noun, plural, lowercase, `kebab-case`: `/api/orders`, `/api/orders/:id/items`. A non-CRUD action becomes a verb sub-resource: `POST /api/orders/:id/cancel`.
+- Filter, sort and page go in the query: `?status=active&sort=-created_at&limit=20`.
+- Don't version until you need to. Needed it: `/api/v2/…`, at most two live versions. A new field and a new optional query don't break; removing, renaming or changing a type does.
 
-| Caso | Status |
+| Case | Status |
 |---|---|
-| Leitura, atualização com corpo | 200 |
-| Criou (mande `Location`) | 201 |
-| Apagou, sem corpo | 204 |
-| JSON malformado | 400 |
-| Dado válido em JSON mas sem sentido (e-mail ruim, fora da faixa) | 422 |
-| Sem login / token inválido | 401 |
-| Logado mas sem permissão | 403 |
-| Não existe | 404 |
-| Duplicado, estado em conflito | 409 |
-| Limite estourado (mande `Retry-After`) | 429 |
-| Falha nossa (nunca devolva detalhe) | 500 |
-| Upstream caiu / sobrecarga | 502 / 503 |
+| Read, update with a body | 200 |
+| Created (send `Location`) | 201 |
+| Deleted, no body | 204 |
+| Malformed JSON | 400 |
+| Valid JSON but meaningless data (bad email, out of range) | 422 |
+| Not logged in / invalid token | 401 |
+| Logged in but not allowed | 403 |
+| Doesn't exist | 404 |
+| Duplicate, conflicting state | 409 |
+| Limit exceeded (send `Retry-After`) | 429 |
+| Our failure (never return details) | 500 |
+| Upstream down / overloaded | 502 / 503 |
 
-Erro frequente: `200` com `{ success: false }`. Use o status; o cliente e o cache dependem dele.
+A frequent mistake: `200` with `{ success: false }`. Use the status; the client and the cache depend on it.
 
-**Dono do recurso:** 404 em vez de 403 quando saber que o recurso existe já é vazamento (pedido de outro cliente).
+**Resource owner:** 404 instead of 403 when knowing the resource exists is already a leak (another customer's order).
 
 ## Envelope
 
-Escolha um e mantenha em todas as rotas do projeto. Sugestão:
+Pick one and keep it across every route in the project. Suggestion:
 
 ```typescript
-// sucesso: { data, meta? }      erro: { error: { code, message, details? } }
-type Erro = { error: { code: string; message: string; details?: { field: string; message: string }[] } };
+// success: { data, meta? }      error: { error: { code, message, details? } }
+type ApiError = { error: { code: string; message: string; details?: { field: string; message: string }[] } };
 ```
 
-`code` é estável e em inglês (`validation_error`, `not_found`); `message` pode ser PT-BR. Não devolva `error.message` de exceção, SQL nem stack.
+`code` is stable and in English (`validation_error`, `not_found`); `message` follows the product's locale. Don't return an exception's `error.message`, SQL or a stack trace.
 
-## Route handler: validar, autorizar, responder
+## Route handler: validate, authorize, respond
 
 ```typescript
 import { z } from 'zod';
 import { NextResponse } from 'next/server';
 
-const Criar = z.object({ email: z.string().email(), nome: z.string().min(1).max(100) });
+const Create = z.object({ email: z.string().email(), name: z.string().min(1).max(100) });
 
 export async function POST(req: Request) {
-  const usuario = await exigirUsuario(req);               // 401 se não houver
-  const corpo = Criar.safeParse(await req.json().catch(() => null));
-  if (!corpo.success) {
+  const user = await requireUser(req);                    // 401 if there is none
+  const body = Create.safeParse(await req.json().catch(() => null));
+  if (!body.success) {
     return NextResponse.json(
-      { error: { code: 'validation_error', message: 'Dados inválidos', details: corpo.error.issues.map(i => ({ field: i.path.join('.'), message: i.message })) } },
+      { error: { code: 'validation_error', message: 'Invalid data', details: body.error.issues.map(i => ({ field: i.path.join('.'), message: i.message })) } },
       { status: 422 },
     );
   }
   try {
-    const criado = await criarCliente(usuario, corpo.data);
-    return NextResponse.json({ data: criado }, { status: 201, headers: { Location: `/api/clientes/${criado.id}` } });
+    const created = await createCustomer(user, body.data);
+    return NextResponse.json({ data: created }, { status: 201, headers: { Location: `/api/customers/${created.id}` } });
   } catch (e) {
-    console.error('criarCliente falhou', { usuarioId: usuario.id, e });   // detalhe só no log
-    return NextResponse.json({ error: { code: 'internal_error', message: 'Erro interno' } }, { status: 500 });
+    console.error('createCustomer failed', { userId: user.id, e });   // details only in the log
+    return NextResponse.json({ error: { code: 'internal_error', message: 'Internal error' } }, { status: 500 });
   }
 }
 ```
 
-- Valide **todo** input na borda (body, query, params, headers); não confie em tipo TS para dado de fora.
-- Centralize o `try/catch` num `tratarErro(e)` que mapeia `ZodError` → 422, erro de domínio → 4xx, o resto → 500 logado. Não repita em cada rota.
-- Autorização por recurso (é dono? tem papel?) é na rota/serviço, nunca só no front.
+- Validate **all** input at the edge (body, query, params, headers); don't trust a TS type for outside data.
+- Centralize the `try/catch` in a `handleError(e)` that maps `ZodError` → 422, a domain error → 4xx, everything else → a logged 500. Don't repeat it in every route.
+- Per-resource authorization (is it the owner? does it have the role?) happens in the route/service, never only in the front end.
 
-## Paginação
+## Pagination
 
-| Caso | Tipo |
+| Case | Type |
 |---|---|
-| Painel interno, tabela pequena, "ir para página N" | offset (`limite`/`pagina`) |
-| Feed, lista grande, tabela que cresce | cursor (`cursor` opaco + `limite`) |
+| Internal dashboard, small table, "go to page N" | offset (`limit`/`page`) |
+| Feed, large list, growing table | cursor (opaque `cursor` + `limit`) |
 
-Offset fica lento em `OFFSET` grande e repete/pula item quando entra linha nova. Cursor: busque `limite + 1`, o excedente diz se há próxima; ordene por coluna estável e única (`id`, ou `(criado_em, id)`). Sempre ponha teto no `limite` (ex.: 100) e um padrão.
+Offset gets slow with a large `OFFSET` and repeats/skips items when a new row comes in. Cursor: fetch `limit + 1`; the extra one says whether there is a next page; order by a stable, unique column (`id`, or `(created_at, id)`). Always cap `limit` (e.g. 100) and set a default.
 
-## Camadas
+## Layers
 
-Rota (HTTP, validação) → serviço (regra) → repositório (acesso a dados). Vale quando a regra é reutilizada ou testada à parte; para CRUD simples, a rota chamando o cliente do banco já basta. Não crie interface de repositório "para trocar de banco depois".
+Route (HTTP, validation) → service (rules) → repository (data access). Worth it when the rule is reused or tested on its own; for simple CRUD, the route calling the database client is enough. Don't create a repository interface "to switch databases later".
 
 ## N+1
 
 ```typescript
-// ruim: uma consulta por item
-for (const p of pedidos) p.cliente = await buscarCliente(p.cliente_id);
+// bad: one query per item
+for (const o of orders) o.customer = await fetchCustomer(o.customer_id);
 
-// bom: uma consulta só, indexada em memória
-const clientes = await buscarClientes(pedidos.map(p => p.cliente_id));
-const porId = new Map(clientes.map(c => [c.id, c]));
-const comCliente = pedidos.map(p => ({ ...p, cliente: porId.get(p.cliente_id) }));
+// good: a single query, indexed in memory
+const customers = await fetchCustomers(orders.map(o => o.customer_id));
+const byId = new Map(customers.map(c => [c.id, c]));
+const withCustomer = orders.map(o => ({ ...o, customer: byId.get(o.customer_id) }));
 ```
 
-No Supabase, prefira o select com relação (`.select('id, total, cliente:clientes(id, nome)')`). Selecione só as colunas usadas, não `*`. Sinal de N+1: o log mostra a mesma consulta N vezes por requisição.
+In Supabase, prefer the select with a relation (`.select('id, total, customer:customers(id, name)')`). Select only the columns you use, not `*`. Sign of N+1: the log shows the same query N times per request.
 
-## Transação
+## Transactions
 
-Duas escritas que precisam andar juntas não podem ser dois `await` soltos: a segunda falha e a primeira fica. No Supabase/PostgREST cada chamada é uma transação; para várias escritas, crie uma função SQL (`rpc`) que faz tudo e deixe o Postgres desfazer sozinho se uma falhar. Com `pg`/Prisma, use `BEGIN … COMMIT` / `$transaction`.
+Two writes that must go together can't be two loose `await`s: the second fails and the first stays. In Supabase/PostgREST each call is a transaction; for several writes, create a SQL function (`rpc`) that does it all and let Postgres roll back on its own if one fails. With `pg`/Prisma, use `BEGIN … COMMIT` / `$transaction`.
 
 ## Cache
 
-- **HTTP:** `Cache-Control` em resposta pública e estável; dado por usuário é `private, no-store`.
-- **Next:** `revalidate`/tags no `fetch` ou `unstable_cache` para leitura repetida; invalide por tag ao escrever. Confirme a API da versão do projeto em `stack:docs-atuais`, ela muda entre majors.
-- **Redis/memória:** cache-aside (lê cache → miss lê banco → grava com TTL). Chave inclui o que muda o resultado (usuário, filtro, idioma). Defina como invalida **antes** de cachear; cache sem invalidação vira dado velho.
+- **HTTP:** `Cache-Control` on a public, stable response; per-user data is `private, no-store`.
+- **Next:** `revalidate`/tags on `fetch` or `unstable_cache` for repeated reads; invalidate by tag on write. Confirm the API for the project's version in `stack:current-docs`; it changes between majors.
+- **Redis/memory:** cache-aside (read cache → on a miss read the database → write with a TTL). The key includes whatever changes the result (user, filter, language). Define how it invalidates **before** caching; a cache without invalidation becomes stale data.
 
-## Retry e rate limit
+## Retry and rate limiting
 
-- Retry com backoff exponencial **só** em operação idempotente e erro transitório (rede, 502/503/429). Teto de tentativas e jitter. Nunca repita `POST` que cobra ou cria sem chave de idempotência.
-- Rate limit em rota pública e em login/busca/envio de e-mail, por IP e por usuário; devolva `429` com `Retry-After`. Em serverless o contador em memória não vale: use Redis/Upstash ou o recurso da plataforma.
+- Retry with exponential backoff **only** on an idempotent operation and a transient error (network, 502/503/429). A cap on attempts, and jitter. Never repeat a `POST` that charges or creates without an idempotency key.
+- Rate limit on public routes and on login/search/email sending, per IP and per user; return `429` with `Retry-After`. In serverless an in-memory counter doesn't work: use Redis/Upstash or the platform's feature.
 
-## Antes de entregar um endpoint
+## Before delivering an endpoint
 
-- [ ] URL, método e status coerentes com a tabela
-- [ ] Input validado por schema; erro no envelope do projeto, sem vazar detalhe
-- [ ] Autenticação e autorização por recurso testadas (401, 403, 404)
-- [ ] Lista com paginação e teto de `limite`; sem N+1
-- [ ] Escritas relacionadas numa transação
-- [ ] Teste para o caminho feliz e para 401/403/422
+- [ ] URL, method and status consistent with the table
+- [ ] Input validated by a schema; errors in the project's envelope, no leaked details
+- [ ] Authentication and per-resource authorization tested (401, 403, 404)
+- [ ] List with pagination and a `limit` cap; no N+1
+- [ ] Related writes in one transaction
+- [ ] A test for the happy path and for 401/403/422
 
-Fonte: adaptado de affaan-m/ECC (MIT) — `api-design` e `backend-patterns`.
+Source: adapted from affaan-m/ECC (MIT) — `api-design` and `backend-patterns`.

@@ -1,9 +1,9 @@
 ---
 name: design-system
-versao: 0.32.0
-description: A direção de design dos apps React do sistema — como a tela parece, com a regra, o porquê medido e como cada regra se confere.
+version: 0.32.0
+description: The design direction of the system's React apps — how a screen looks, with the rule, the measured why and how each rule is checked.
 colors:
-  marca: "do tema (temas/<id>/tema.tokens.json, slot marca): cor, hover, sobre, tinta e gradiente, nos dois temas"
+  marca: "from the theme (temas/<id>/tema.tokens.json, slot marca): color, hover, on, tint and gradient, in both themes"
   claro:
     background: "#F9FAFC"
     card: "#FFFFFF"
@@ -47,8 +47,8 @@ colors:
     alheio: violet
     neutro: "token muted-foreground"
 typography:
-  familia: "a do tema (tema.json, fonte.familia), com a reserva ui-sans-serif, system-ui, sans-serif"
-  eixo-wdth: "62% 125% (declarado no carregamento da fonte)"
+  familia: "the theme's (tema.json, fonte.familia), with the fallback ui-sans-serif, system-ui, sans-serif"
+  eixo-wdth: "62% 125% (declared when the font is loaded)"
   familia-medida: "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace"
   vozes:
     t-display: { fontSize: "23px", fontWeight: 600, fontStretch: "106%", letterSpacing: "-.024em", lineHeight: 1.15 }
@@ -60,20 +60,20 @@ typography:
     t-campo: { fontSize: "13px", fontWeight: 500, lineHeight: 1.35, letterSpacing: normal, fontStretch: "100%", textTransform: none, color: "foreground" }
     t-medida: { fontFamily: "familia-medida", fontSize: "12px", fontVariantNumeric: "tabular-nums", letterSpacing: "-.02em" }
   tamanhos-utilitarios:
-    text-sm: "14px — corpo em densidade site; nome do grupo de linhas em instrumento"
-    controle: "13px (botão e campo default), 12px (sm), 14px (lg)"
-    text-legenda: "11px — etiqueta, legenda, carimbo"
+    text-sm: "14px — body at site density; name of the row group at instrumento density"
+    controle: "13px (default button and field), 12px (sm), 14px (lg)"
+    text-legenda: "11px — tag, caption, badge"
 rounded:
-  container: "16px (rounded-2xl) — cartão de tela, painel, tabela, diálogo"
-  cartao: "14px (rounded-cartao) — cartão de quadro e de lista"
-  agrupador: "12px (rounded-xl) — popover, menu, select aberto, degrau de tinta"
+  container: "16px (rounded-2xl) — screen card, panel, table, dialog"
+  cartao: "14px (rounded-cartao) — board card and list card"
+  agrupador: "12px (rounded-xl) — popover, menu, open select, tint step"
   dica: "10px (rounded-lg = --radius) — tooltip"
-  ctrl: "7px (rounded-ctrl) — botão default e lg, campo, select"
-  md: "rounded-md — carimbo, botão sm (8px pelo config; o código de origem afirma 6px: medir no ateliê)"
-  marcacao: "5px — caixa de marcação"
-  full: "9999px — botão de ícone, contador, alça"
+  ctrl: "7px (rounded-ctrl) — default and lg button, field, select"
+  md: "rounded-md — badge, sm button (8px from the config; the source code claims 6px: measure in the atelier)"
+  marcacao: "5px — checkbox"
+  full: "9999px — icon button, counter, handle"
 largura:
-  medida: "78ch (max-w-medida) — texto corrido"
+  medida: "78ch (max-w-medida) — running text"
   pagina: "1600px (max-w-[100rem])"
 spacing:
   hairline: "2px"
@@ -84,17 +84,17 @@ spacing:
   xl: "16px"
   2xl: "24px"
 lista:
-  instrumento: { linha: "40px no mínimo; 6px de ar em cima e embaixo, e cresce com o conteúdo (as entrelinhas + 12px)", topo-do-grupo: "48px no mínimo", vao-antes-do-grupo: "16px depois de grupo aberto", vao-entre-fechados: "6px", ar-depois-do-topo: "4px só com o grupo aberto", recuo: "32px", recuo-com-identidade: "46px", cabecalho: "40px, régua de 1px border embaixo, de ponta a ponta, sem fundo", ar-depois-do-cabecalho: "8px antes do primeiro grupo", filete: "1px border entre linhas do mesmo corpo, do x do texto da primeira célula até 12px antes do fim; nenhum depois da última linha nem entre o topo do grupo e a primeira linha" }
-  site: { linha: "48px no mínimo; 8px de ar em cima e embaixo, e cresce com o conteúdo (as entrelinhas + 16px)", topo-do-grupo: "56px no mínimo", vao-antes-do-grupo: "24px depois de grupo aberto", vao-entre-fechados: "8px", ar-depois-do-topo: "6px só com o grupo aberto", recuo: "32px", recuo-com-identidade: "46px", cabecalho: "40px, régua de 1px border embaixo, de ponta a ponta, sem fundo", ar-depois-do-cabecalho: "12px antes do primeiro grupo", filete: "1px border entre linhas do mesmo corpo, do x do texto da primeira célula até 12px antes do fim; nenhum depois da última linha nem entre o topo do grupo e a primeira linha" }
+  instrumento: { linha: "40px minimum; 6px of padding above and below, and it grows with the content (the line heights + 12px)", topo-do-grupo: "48px minimum", vao-antes-do-grupo: "16px after an open group", vao-entre-fechados: "6px", ar-depois-do-topo: "4px only when the group is open", recuo: "32px", recuo-com-identidade: "46px", cabecalho: "40px, 1px border rule below, edge to edge, no background", ar-depois-do-cabecalho: "8px before the first group", filete: "1px border between rows of the same body, from the x of the first cell's text to 12px before the end; none after the last row nor between the group top and the first row" }
+  site: { linha: "48px minimum; 8px of padding above and below, and it grows with the content (the line heights + 16px)", topo-do-grupo: "56px minimum", vao-antes-do-grupo: "24px after an open group", vao-entre-fechados: "8px", ar-depois-do-topo: "6px only when the group is open", recuo: "32px", recuo-com-identidade: "46px", cabecalho: "40px, 1px border rule below, edge to edge, no background", ar-depois-do-cabecalho: "12px before the first group", filete: "1px border between rows of the same body, from the x of the first cell's text to 12px before the end; none after the last row nor between the group top and the first row" }
 quadro:
-  instrumento: { coluna: "256px (basis-64), cresce até 320px (max-w-80), não encolhe", fita: "46px (w-11.5), a coluna vazia recolhida", vao-entre-colunas: "6px (gap-1.5)", cabecalho: "36px (h-9), grudado", vao-do-cabecalho-a-pilha: "3px (pt-0.75)", pilha: "8px nas laterais (px-2)", vao-entre-cartoes: "8px (gap-2)", ar-no-fim-da-pilha: "28px (pb-7)", cartao: "raio 14px (rounded-cartao), 14px × 13px de ar (px-3.5 py-3.25), zonas com 8px entre si", bandeja: "14px nas laterais, 11px em cima e 12px embaixo (px-3.5 pt-2.75 pb-3)", ponto-da-etapa: "6px (size-1.5)", contagem: "pílula de largura mínima 20px (min-w-5), 7px × 1px de ar (px-1.75 py-px)" }
-  site: { coluna: "256px (basis-64), cresce até 320px (max-w-80), não encolhe", fita: "46px (w-11.5)", vao-entre-colunas: "16px (gap-4)", cabecalho: "40px (h-10), grudado", vao-do-cabecalho-a-pilha: "6px (pt-1.5)", vao-entre-cartoes: "12px (gap-3)", ar-no-fim-da-pilha: "24px (pb-6)", cartao: "raio 14px (rounded-cartao), 16px de ar (p-4)", bandeja: "16px × 10px (px-4 py-2.5), a medir", ponto-da-etapa: "6px (size-1.5)", contagem: "pílula de largura mínima 20px (min-w-5), 7px × 1px de ar (px-1.75 py-px)" }
+  instrumento: { coluna: "256px (basis-64), grows up to 320px (max-w-80), does not shrink", fita: "46px (w-11.5), the collapsed empty column", vao-entre-colunas: "6px (gap-1.5)", cabecalho: "36px (h-9), sticky", vao-do-cabecalho-a-pilha: "3px (pt-0.75)", pilha: "8px on the sides (px-2)", vao-entre-cartoes: "8px (gap-2)", ar-no-fim-da-pilha: "28px (pb-7)", cartao: "14px radius (rounded-cartao), 14px × 13px of padding (px-3.5 py-3.25), zones 8px apart", bandeja: "14px on the sides, 11px above and 12px below (px-3.5 pt-2.75 pb-3)", ponto-da-etapa: "6px (size-1.5)", contagem: "pill with a 20px minimum width (min-w-5), 7px × 1px of padding (px-1.75 py-px)" }
+  site: { coluna: "256px (basis-64), grows up to 320px (max-w-80), does not shrink", fita: "46px (w-11.5)", vao-entre-colunas: "16px (gap-4)", cabecalho: "40px (h-10), sticky", vao-do-cabecalho-a-pilha: "6px (pt-1.5)", vao-entre-cartoes: "12px (gap-3)", ar-no-fim-da-pilha: "24px (pb-6)", cartao: "14px radius (rounded-cartao), 16px of padding (p-4)", bandeja: "16px × 10px (px-4 py-2.5), to be measured", ponto-da-etapa: "6px (size-1.5)", contagem: "pill with a 20px minimum width (min-w-5), 7px × 1px of padding (px-1.75 py-px)" }
 controle:
-  sm: "26px, raio rounded-md (ver FORMA-01), texto 12px"
-  default: "30px, raio 7, texto 13px"
-  lg: "36px, raio 7, texto 14px"
-  icon: "30px, redondo"
-  xl: "44px raio 12 (botão) e 40px raio 10 (campo), só na tela de Entrada"
+  sm: "26px, rounded-md radius (see FORMA-01), 12px text"
+  default: "30px, radius 7, 13px text"
+  lg: "36px, radius 7, 14px text"
+  icon: "30px, round"
+  xl: "44px radius 12 (button) and 40px radius 10 (field), only on the Entry screen"
 shadow:
   claro:
     superficie: "0 0 0 1px rgba(19,23,34,.05), 0 1px 2px rgba(19,23,34,.05), 0 5px 14px -6px rgba(19,23,34,.09)"
@@ -117,476 +117,477 @@ motion:
   revela: "150ms"
   station-abre: "500ms"
   station-peca: "300ms"
-  veu: "120ms (atraso)"
-  espiada-abre: "250ms (atraso, abrir no passar do mouse)"
-  espiada-fecha: "300ms (atraso, tolerância ao sair)"
+  veu: "120ms (delay)"
+  espiada-abre: "250ms (delay, open on hover)"
+  espiada-fecha: "300ms (delay, tolerance on leaving)"
   ease-abre: "cubic-bezier(0.16, 1, 0.3, 1)"
   ease-fecha: "cubic-bezier(0.4, 0, 1, 1)"
 ---
 
-# Direção de design
+# Design direction
 
-> **O que é este arquivo.** A regra de **como a tela parece** em todo app React do sistema: cor, tipo, espaço, superfície, forma, controle, movimento e densidade. **O que vai onde** — tipos de tela, regiões, o lugar de cada mensagem, a peça de cada função — mora na [`ANATOMIA.md`](ANATOMIA.md); as regras de engenharia do front, na [`CONVENCOES.md`](CONVENCOES.md). Os três não se repetem.
+> **What this file is.** The rule for **how a screen looks** in every React app of the system: color, type, space, surface, shape, controls, motion and density. **What goes where** — screen types, regions, the place of each message, the component for each function — lives in [`ANATOMY.md`](ANATOMY.md); the front-end engineering rules, in [`CONVENTIONS.md`](CONVENTIONS.md). The three don't repeat each other.
 >
-> **É norma, não descrição.** Cada regra tem um código (`COR-03`), o texto que obriga, o porquê em uma ou duas frases, **como se confere** e **de onde veio**. O designer e o crítico citam o código; as guardas em teste levam o código no nome do caso.
+> **It is a norm, not a description.** Each rule has a code (`COR-03`), the text that binds, the why in one or two sentences, **how it is checked** and **where it came from**. The designer and the critic cite the code; the guards in tests carry the code in the test case name.
 >
-> **Os valores do frontmatter são a referência** até o pacote de tokens existir; a partir dele, quem vale é o pacote, e este frontmatter é gerado dele.
+> **The frontmatter values are the reference** until the tokens package exists; from then on, the package is what counts, and this frontmatter is generated from it. The frontmatter keys, the token, class and component names (`t-titulo`, `rounded-cartao`, `COR_DO_TOM`, `PontoDaEtapa`) and the guard names are identifiers shared with the packages and the registry, so they stay as they are.
 
-## Como ler uma regra
+<a id="how-to-read-a-rule"></a>
+## How to read a rule
 
-- **Regra** — o que a tela tem de fazer. "Deve" e "nunca" são literais.
-- **Por quê** — o fato medido que originou a regra. Mudar a regra pede medir de novo.
-- **Confere** — onde a regra é cobrada:
-  - `guarda:<nome>` — teste que lê os arquivos do projeto e reprova (pacote de guardas);
-  - `tokens` — teste que calcula a partir dos valores dos tokens (pacote de tokens);
-  - `navegador` — só se mede no navegador, no ateliê, nos dois temas (jsdom e build não veem CSS calculado);
-  - `crítica:<eixo>` — o crítico de UI cobra na nota.
+- **Rule** — what the screen must do. "Must" and "never" are literal.
+- **Why** — the measured fact that gave rise to the rule. Changing the rule requires measuring again.
+- **Check** — where the rule is enforced:
+  - `guard:<name>` — a test that reads the project files and fails (guards package);
+  - `tokens` — a test that computes from the token values (tokens package);
+  - `browser` — only measurable in the browser, in the atelier, in both themes (jsdom and the build don't see computed CSS);
+  - `critique:<axis>` — the UI critic enforces it in the score.
 
-## Visão geral
+## Overview
 
-O sistema é **reservado**: a cor fala pouco, e quando fala responde uma pergunta só. A profundidade é **superfície opaca com sombra baixa**; a separação entre assuntos é o **ar**, não a linha. Todo número que se compara vai em mono, e toda afirmação da tela tem a prova ao lado. O movimento é curto, por token, e sempre tem escape.
+The system is **reserved**: color says little, and when it speaks it answers a single question. Depth is an **opaque surface with a low shadow**; what separates one subject from another is **air**, not lines. Every number that gets compared is set in mono, and every claim on the screen has its proof next to it. Motion is short, comes from tokens and always has an escape.
 
-**Características:**
-- Duas densidades oficiais, escolhidas por app: **instrumento** (quem opera o dia todo) e **site** (quem usa de vez em quando) — ver [Densidade](#densidade).
-- Profundidade por superfície opaca — nunca por translucidez.
-- Separação por ar, por degrau de tinta e por rótulo — quase nunca por linha.
-- Cor semântica de cinco vozes, reservada a dizer *o que isto pede de você?*.
-- A marca preenche, tinge e desenha; ela nunca é letra.
-
----
-
-<a id="marca"></a>
-## 1. Marca
-
-### MARCA-01 · A cor da marca é declarada e não cede a contraste
-- **Regra.** A cor da marca é a que o tema declara (`marca.cor` em `temas/<id>/tema.tokens.json`), uma só, igual nos dois temas, nos papéis `marca` (desenha) e `primary` (preenche). Nenhum piso de contraste move esse valor; quando o piso e a marca discordam, a marca vence e a razão aceita fica declarada no tema (`contrasteAceitoSobreAMarca`) e registrada no teste. Hover muda só a luz, na mesma matiz da cor (`marca.hover`, com a variante do escuro).
-- **Por quê.** A tinta sobre a marca pode medir abaixo dos 4,5 de texto normal (acima dos 3:1 de objeto gráfico), e isso é aceito. Escurecer a marca para pagar 4,5 produziu uma segunda cor que o dono do produto não reconheceu como a marca.
-- **Confere.** `tokens` (o tema é validado: a matiz do hover; não cobra razão da tinta sobre a marca).
-
-### MARCA-02 · A marca não escreve
-- **Regra.** A cor da marca nunca é cor de texto: nada de `text-primary`, nem de texto em `--marca`. Link é **tinta com sublinhado** (o `sublinhado-de-link`, CTRL-03); item ativo de menu é fundo `bg-primary/10` com letra em **tinta**; sobre tinta da marca, escreve-se tinta.
-- **Por quê.** Medida como texto, a cor da marca pode ficar indistinguível de uma voz (o vermelho de erro, `rose`, chegou a **1,17:1** de uma marca vermelha). A separação entre as duas só sobrevive se for de **forma**, não de matiz.
-- **Confere.** `guarda:a-marca-nao-carrega-texto`.
-
-### MARCA-03 · O gradiente é a assinatura, e vive em desenho
-- **Regra.** O gradiente da marca (as três paradas do tema, `marca.gradiente`, a 118°) só aparece em **desenho e preenchimento** — indicador de progresso, filete, símbolo, preenchimento de destaque —, nunca em texto. As pontas pagam pelo menos **2:1** de luminância entre si.
-- **Por quê.** Duas cores cruas de marca podem estar quase na mesma luminância (já mediram 1,04:1): sem a viagem de luz, não há degradê, há uma cor chapada.
-- **Confere.** `tokens` (razão entre as pontas) · `guarda:a-marca-nao-carrega-texto`.
-
-### MARCA-04 · Raster com a cor da marca nasce de script
-- **Regra.** Favicon, logotipo em PNG e qualquer raster com a cor da marca são gerados por script a partir dos tokens, com um modo `--conferir` que roda na suíte. Nada exportado à mão. **Exceção declarada:** o arquivo oficial da marca (o logotipo que a dona da marca publica) é a fonte, desde que more no tema com a origem declarada (`logotipo.imagem.origem` e `logotipo.simbolo.origem` do `tema.json`). Ele entra como veio, sem redesenho pelos tokens; o script só o leva para onde é usado e confere byte a byte. Quando a marca publica só o positivo de um desenho, o negativo para o fundo escuro sai do oficial por script, trocando só a tinta neutra por branca e mantendo o alfa e a cor da marca; nunca é refeito à mão. Trocar a cor da marca obriga a trocar o arquivo oficial no mesmo PR.
-- **Por quê.** Raster não lê token: depois de uma troca de cor, favicon e logotipos ficaram dois dias na cor antiga sem nenhum teste ver. O logotipo oficial não é do sistema para redesenhar: refeito pelos tokens, deixa de ser a marca. A cor da marca não muda sem o logotipo mudar junto, e a conferência byte a byte pega a cópia que ficou velha. O negativo por script é o mesmo desenho com a tinta trocada: não há redesenho, e ele acompanha o oficial quando o oficial muda.
-- **Confere.** `guarda:o-raster-da-marca-sai-do-token` · o teste do registro que compara o desenho embutido com o arquivo do tema, byte a byte, e o negativo com o que o script tira do oficial.
-
-### MARCA-05 · Destrutivo é contorno; preenchido é primário
-- **Regra.** O botão destrutivo **nunca é preenchido**: é contorno com a tinta do token `destructive` (a voz `ruim` como token de tema: `#B8113A` no claro, `#FF8095` no escuro) e anel a 38% dela. Preenchimento na cor da marca é sempre o primário.
-- **Por quê.** Quando a marca e o destrutivo têm matiz próxima, confirmar e excluir preenchidos se confundem (com uma marca vermelha, mediram **1,32:1** entre si). A forma é o que separa, e nenhum ajuste de matiz desfaz isso.
-- **Confere.** `guarda:a-marca-nao-carrega-texto` (varredura de destrutivo preenchido).
+**Characteristics:**
+- Two official densities, chosen per app: **instrumento** (people who operate all day) and **site** (people who use it now and then) — see [Density](#density).
+- Depth through opaque surfaces — never through translucency.
+- Separation through air, tint steps and labels — almost never through lines.
+- Five-voice semantic color, reserved for saying *what does this ask of you?*.
+- The brand fills, tints and draws; it is never lettering.
 
 ---
 
-<a id="cor"></a>
-## 2. Cor
+<a id="brand"></a>
+## 1. Brand
 
-### COR-01 · Duas paletas, por decisão
-- **Regra.** Neutros e marca são **tokens de tema** (mudam entre claro e escuro). As vozes `ok`, `espera`, `ruim` e `alheio` são da **paleta fixa** (`emerald`, `amber`, `rose`, `violet`) com o par `dark:` escrito no mapa de vozes. A voz `neutro` é **token** (`muted-foreground`), nunca `zinc`/`gray` fixo.
-- **Por quê.** Verde, âmbar e rosa significam o mesmo nos dois temas; cinza precisa clarear no escuro. Cinza fixo esquecido sem o gêmeo `dark:` mede 1,72:1 no escuro e nenhum teste vê.
-- **Confere.** `guarda:o-carimbo-tem-forma` (matiz e vocabulário) · `tokens`.
+### MARCA-01 · The brand color is declared and doesn't yield to contrast
+- **Rule.** The brand color is the one the theme declares (`marca.cor` in `temas/<id>/tema.tokens.json`): a single color, the same in both themes, in the `marca` (draws) and `primary` (fills) roles. No contrast floor moves this value; when the floor and the brand disagree, the brand wins, and the accepted ratio is declared in the theme (`contrasteAceitoSobreAMarca`) and recorded in the test. Hover only changes the lightness, in the same hue (`marca.hover`, with the dark variant).
+- **Why.** Ink on the brand may measure below the 4.5 for normal text (above the 3:1 for graphical objects), and that is accepted. Darkening the brand to pay 4.5 produced a second color that the product owner did not recognize as the brand.
+- **Check.** `tokens` (the theme is validated: the hover hue; it does not enforce the ratio of ink on the brand).
 
-### COR-02 · Neutros frios
-- **Regra.** Toda a rampa neutra puxa para o azul (valores no frontmatter). O chão (`background`) não é branco puro; a superfície (`card`) é.
-- **Por quê.** Ao lado de uma marca quente, cinza morno vira tingido. O chão a 1,04 do branco dá ao cartão o degrau para se levantar sem virar painel cinza.
-- **Confere.** `tokens` (valores).
+### MARCA-02 · The brand doesn't write
+- **Rule.** The brand color is never a text color: no `text-primary`, no text in `--marca`. A link is **ink with an underline** (the `sublinhado-de-link` utility, CTRL-03); an active menu item is a `bg-primary/10` background with **ink** lettering; on the brand tint, you write in ink.
+- **Why.** Measured as text, the brand color can become indistinguishable from a voice (the error red, `rose`, came within **1.17:1** of a red brand). The separation between the two only survives if it comes from **shape**, not hue.
+- **Check.** `guard:a-marca-nao-carrega-texto`.
 
-### COR-03 · O matiz responde uma pergunta só: *o que isto pede de você?*
-- **Regra.** Toda cor de estado responde a mesma pergunta, em toda tela:
-  | voz | família | responde |
+### MARCA-03 · The gradient is the signature, and it lives in drawing
+- **Rule.** The brand gradient (the theme's three stops, `marca.gradiente`, at 118°) appears only in **drawing and fill** — progress indicator, hairline, symbol, highlight fill — never in text. The ends are at least **2:1** apart in luminance.
+- **Why.** Two raw brand colors can sit at almost the same luminance (1.04:1 has been measured): without the travel of light there is no gradient, just a flat color.
+- **Check.** `tokens` (ratio between the ends) · `guard:a-marca-nao-carrega-texto`.
+
+### MARCA-04 · Rasters in the brand color are made by a script
+- **Rule.** Favicon, PNG logo and any raster in the brand color are generated by a script from the tokens, with a `--conferir` mode that runs in the suite. Nothing is exported by hand. **Declared exception:** the brand's official file (the logo the brand owner publishes) is the source, as long as it lives in the theme with its origin declared (`logotipo.imagem.origem` and `logotipo.simbolo.origem` in `tema.json`). It goes in as it came, not redrawn from the tokens; the script only carries it to where it is used and checks it byte for byte. When the brand publishes only the positive of a drawing, the negative for the dark background is derived from the official file by a script, swapping only the neutral ink for white and keeping the alpha and the brand color; it is never redone by hand. Changing the brand color requires changing the official file in the same PR.
+- **Why.** Rasters don't read tokens: after a color change, the favicon and logos stayed in the old color for two days without any test noticing. The official logo is not the system's to redraw: redone from the tokens, it is no longer the brand. The brand color doesn't change without the logo changing with it, and the byte-for-byte check catches the copy that went stale. The scripted negative is the same drawing with the ink swapped: there is no redraw, and it follows the official file when that changes.
+- **Check.** `guard:o-raster-da-marca-sai-do-token` · the registry test that compares the embedded drawing with the theme file, byte for byte, and the negative with what the script derives from the official file.
+
+### MARCA-05 · Destructive is outline; filled is primary
+- **Rule.** The destructive button is **never filled**: it is an outline in the ink of the `destructive` token (the `ruim` voice as a theme token: `#B8113A` in light, `#FF8095` in dark) with a ring at 38% of it. A fill in the brand color is always the primary.
+- **Why.** When the brand and the destructive have close hues, filled confirm and delete buttons get mixed up (with a red brand, they measured **1.32:1** apart). Shape is what separates them, and no hue adjustment undoes that.
+- **Check.** `guard:a-marca-nao-carrega-texto` (scan for filled destructive).
+
+---
+
+<a id="color"></a>
+## 2. Color
+
+### COR-01 · Two palettes, by decision
+- **Rule.** Neutrals and brand are **theme tokens** (they change between light and dark). The `ok`, `espera`, `ruim` and `alheio` voices come from the **fixed palette** (`emerald`, `amber`, `rose`, `violet`) with the `dark:` pair written in the voice map. The `neutro` voice is a **token** (`muted-foreground`), never a fixed `zinc`/`gray`.
+- **Why.** Green, amber and rose mean the same in both themes; gray has to lighten in dark. A forgotten fixed gray without its `dark:` twin measures 1.72:1 in dark, and no test sees it.
+- **Check.** `guard:o-carimbo-tem-forma` (hue and vocabulary) · `tokens`.
+
+### COR-02 · Cool neutrals
+- **Rule.** The whole neutral ramp leans blue (values in the frontmatter). The floor (`background`) is not pure white; the surface (`card`) is.
+- **Why.** Next to a warm brand, a warm gray looks tinted. A floor at 1.04 from white gives the card the step it needs to lift without turning into a gray panel.
+- **Check.** `tokens` (values).
+
+### COR-03 · Hue answers a single question: *what does this ask of you?*
+- **Rule.** Every state color answers the same question, on every screen:
+  | voice | family | answers |
   |---|---|---|
-  | `ok` | emerald | **nada** — acabou e deu certo |
-  | `espera` | amber | **decisão sua** — alguém está bloqueando, e é você |
-  | `ruim` | rose | **conserto** — quebrou |
-  | `alheio` | violet | **nada, porque está com outra pessoa** — pendência de outro time |
-  | `neutro` | token | **nada ainda** — está andando, ou foi deliberadamente não feito |
-  Não existe segunda régua cromática em lugar nenhum; a cor de identidade declarada (COR-09) não é régua de estado e não responde esta pergunta.
-- **Por quê.** Duas linguagens de cor (estado de processo × veredito) se encontraram na mesma tela, com o mesmo verde querendo dizer duas coisas, e com classes copiadas à mão de um mapa para o outro.
-- **Confere.** `guarda:o-carimbo-tem-forma` · `crítica:consistência`.
+  | `ok` | emerald | **nothing** — it finished and it worked |
+  | `espera` | amber | **your decision** — someone is blocking, and it's you |
+  | `ruim` | rose | **a fix** — it broke |
+  | `alheio` | violet | **nothing, because it's with someone else** — pending on another team |
+  | `neutro` | token | **nothing yet** — it's moving, or it was deliberately not done |
+  There is no second color scale anywhere; the declared identity color (COR-09) is not a state scale and does not answer this question.
+- **Why.** Two color languages (process state × verdict) met on the same screen, with the same green meaning two things, and with classes copied by hand from one map to the other.
+- **Check.** `guard:o-carimbo-tem-forma` · `critique:consistency`.
 
-### COR-04 · Estado em curso não tem matiz; desfecho tem
-- **Regra.** Estado **em curso** (processando, enviando, gerando) é palavra em `neutro` com o indicador de progresso. **Desfecho** tem voz: concluído é `ok`, falhou é `ruim`, o que espera uma pessoa é `espera`. Cancelado e pulado ficam `neutro`: não pedem nada. Esperar uma janela que reabre sozinha também é `neutro`.
-- **Por quê.** "Rodando" não pede nada a quem lê; pintar o andamento cria uma sexta voz.
-- **Confere.** `crítica:consistência`.
+### COR-04 · An ongoing state has no hue; an outcome does
+- **Rule.** An **ongoing** state (processing, sending, generating) is a word in `neutro` with the progress indicator. An **outcome** has a voice: done is `ok`, failed is `ruim`, what waits for a person is `espera`. Cancelled and skipped stay `neutro`: they ask nothing. Waiting for a window that reopens by itself is also `neutro`.
+- **Why.** "Running" asks nothing of the reader; painting progress creates a sixth voice.
+- **Check.** `critique:consistency`.
 
-### COR-05 · O componente declara TOM, nunca classe de cor
-- **Regra.** Componente que mostra voz recebe `tom: Tom` (`'ok' | 'espera' | 'ruim' | 'neutro' | 'alheio'`, ou um recorte derivado com `Extract<Tom, …>`) e compõe a classe de **um arquivo só**, o idioma de cor, com cinco mapas: `COR_DO_TOM` (número ≥ 24px), `COR_DO_TOM_DENSO` (texto menor), `BADGE_DO_TOM` (texto sobre a tinta do carimbo), `TINTA_DO_TOM` (fundo de bloco), `PONTO_DO_TOM` (marcador de 6px) — e `FILETE_DO_TOM` para a barra vertical e `TEXTO_SOBRE_A_TINTA` para o texto sobre a tinta de bloco (o `BADGE_DO_TOM` deriva dele). Literal de paleta (`text-emerald-700`) fora desse arquivo é defeito, salvo exceção listada com motivo; a exceção declarada da base é o mapa de etapas do projeto, que o `PontoDaEtapa` recebe (`criarPontoDaEtapa`), num arquivo só e listado na configuração das guardas (COR-09). A cor do nível da prioridade não é voz: mora na própria `Prioridade` (`COR_DO_NIVEL`, COR-09), como peça do kit. Vocabulário próprio (`atencao`, `bom`, `erro`) é defeito.
-- **Por quê.** Foram medidos oito vocabulários de cor no mesmo produto e 40 pílulas em 22 construções antes do mapa único.
-- **Confere.** `guarda:o-carimbo-tem-forma`.
+### COR-05 · The component declares a TONE, never a color class
+- **Rule.** A component that shows a voice receives `tom: Tom` (`'ok' | 'espera' | 'ruim' | 'neutro' | 'alheio'`, or a subset derived with `Extract<Tom, …>`) and builds the class from **a single file**, the color idiom, with five maps: `COR_DO_TOM` (number ≥ 24px), `COR_DO_TOM_DENSO` (smaller text), `BADGE_DO_TOM` (text on the badge tint), `TINTA_DO_TOM` (block background), `PONTO_DO_TOM` (6px marker) — plus `FILETE_DO_TOM` for the vertical bar and `TEXTO_SOBRE_A_TINTA` for text on the block tint (`BADGE_DO_TOM` derives from it). A palette literal (`text-emerald-700`) outside that file is a defect, unless it is a listed exception with a reason; the base's declared exception is the project's stage map, which `PontoDaEtapa` receives (`criarPontoDaEtapa`), in a single file listed in the guards configuration (COR-09). The priority level color is not a voice: it lives in `Prioridade` itself (`COR_DO_NIVEL`, COR-09), as a kit component. A vocabulary of your own (`atencao`, `bom`, `erro`) is a defect.
+- **Why.** Eight color vocabularies were measured in the same product, and 40 pills in 22 constructions, before the single map.
+- **Check.** `guard:o-carimbo-tem-forma`.
 
-### COR-06 · Dois degraus de tinta para texto, e um terceiro para carimbo
-- **Regra.**
-  - Número de voz com **24px ou mais**: `COR_DO_TOM` (`{cor}-600` no claro, `{cor}-400` no escuro).
-  - **Qualquer texto menor**: `COR_DO_TOM_DENSO` (`{cor}-700` no claro — **`amber-800`** na voz `espera`, porque o 700 mede 4,32 sobre `accent` —, `{cor}-400` no escuro).
-  - Número grande que mora sobre o degrau `muted` usa o **denso**: ali o âmbar 600 cai a 2,87:1.
-  - Texto **dentro do carimbo** (sobre `bg-{cor}-500/15`): `BADGE_DO_TOM` (`{cor}-800` no claro, `{cor}-300` no escuro).
-  - O denso é mais escuro que o de número no claro e igual no escuro.
-- **Por quê.** No claro, `emerald-600` mede 3,77 e `amber-600` 3,19 sobre o cartão — só passam como texto grande. Dentro do carimbo, o `amber-700` cai a 4,48 (cartão) e 4,31 (chão), abaixo dos 4,5.
-- **Confere.** `guarda:os-tokens-pagam-o-piso` (ordem dos degraus) · `navegador` (as razões com a tinta composta).
+### COR-06 · Two ink steps for text, and a third for badges
+- **Rule.**
+  - A voice number **24px or larger**: `COR_DO_TOM` (`{color}-600` in light, `{color}-400` in dark).
+  - **Any smaller text**: `COR_DO_TOM_DENSO` (`{color}-700` in light — **`amber-800`** for the `espera` voice, because 700 measures 4.32 on `accent` —, `{color}-400` in dark).
+  - A large number that sits on the `muted` step uses the **dense** one: there, amber 600 drops to 2.87:1.
+  - Text **inside the badge** (on `bg-{color}-500/15`): `BADGE_DO_TOM` (`{color}-800` in light, `{color}-300` in dark).
+  - The dense step is darker than the number step in light and the same in dark.
+- **Why.** In light, `emerald-600` measures 3.77 and `amber-600` 3.19 on the card — they only pass as large text. Inside the badge, `amber-700` drops to 4.48 (card) and 4.31 (floor), below 4.5.
+- **Check.** `guard:os-tokens-pagam-o-piso` (order of the steps) · `browser` (the ratios with the composited tint).
 
-### COR-07 · O carimbo neutro tem tinta, com alfa fixado
-- **Regra.** O carimbo `neutro` é preenchido: `bg-foreground/[0.07]` com texto `muted-foreground` (claro) e `foreground-2` (escuro). O alfa é fixado em teste: subir a tinta exige medir de novo.
-- **Por quê.** Contorno vazio ao lado de chip preenchido é outra construção, e numa lista longa de estados a tela vira um varal de contornos. Com 7% a razão é 4,86 no claro (`muted-foreground`) e 4,90 no escuro no pior fundo (`foreground-2`; com `muted-foreground` cairia a 4,32), margem estreita.
-- **Confere.** `guarda:o-carimbo-tem-forma` (alfa) · `navegador`.
+### COR-07 · The neutral badge has a tint, with a fixed alpha
+- **Rule.** The `neutro` badge is filled: `bg-foreground/[0.07]` with `muted-foreground` text (light) and `foreground-2` (dark). The alpha is pinned in a test: raising the tint requires measuring again.
+- **Why.** An empty outline next to a filled chip is another construction, and in a long list of states the screen becomes a clothesline of outlines. At 7% the ratio is 4.86 in light (`muted-foreground`) and 4.90 in dark on the worst background (`foreground-2`; with `muted-foreground` it would drop to 4.32), a narrow margin.
+- **Check.** `guard:o-carimbo-tem-forma` (alpha) · `browser`.
 
-### COR-08 · Três canais, três perguntas
-- **Regra.** Cada canal visual responde uma pergunta e não empresta o canal do outro:
-  | canal | pergunta | como |
+### COR-08 · Three channels, three questions
+- **Rule.** Each visual channel answers one question and doesn't borrow another's channel:
+  | channel | question | how |
   |---|---|---|
-  | **tinta** (fundo e texto) | *o que isto pede de você?* | as cinco vozes |
-  | **forma** (glifo) | *que tipo de coisa é esta?* | um ícone por tipo, **sem matiz próprio** — herda a tinta do texto ao lado |
-  | **etapa** (ponto de 6px) | *onde no percurso?* | a cor **declarada** da etapa, só no `PontoDaEtapa`, sempre com o nome ao lado — nunca a marca, nunca uma voz |
-  A **marca** não responde pergunta de estado: ela é a assinatura (MARCA-03) e o primário.
-  As exceções declaradas são duas (COR-09): a `Prioridade`, cujo glifo e palavra levam a cor do nível (salvo a contagem zerada), com a tinta do carimbo na voz; e a cor da pessoa, no monograma em todo lugar que a represente e, na conversa entre pessoas, no nome de quem fala.
-  Proibido: glifo com matiz próprio fora dessas exceções; fundo tingido pela posição; glifo sem a palavra ao lado.
-- **Por quê.** Dar um matiz a cada categoria "porque a tela está cinza demais" abre uma segunda régua cromática no mesmo cartão.
-- **Confere.** `crítica:consistência`.
+  | **tint** (background and text) | *what does this ask of you?* | the five voices |
+  | **shape** (glyph) | *what kind of thing is this?* | one icon per kind, **with no hue of its own** — it inherits the ink of the text next to it |
+  | **stage** (6px dot) | *where in the journey?* | the stage's **declared** color, only in `PontoDaEtapa`, always with the name next to it — never the brand, never a voice |
+  The **brand** doesn't answer a state question: it is the signature (MARCA-03) and the primary.
+  There are two declared exceptions (COR-09): `Prioridade`, whose glyph and word carry the level color (except for the zeroed count), with the badge tint in the voice; and the person color, on the monogram everywhere that represents the person and, in a conversation between people, on the speaker's name.
+  Forbidden: a glyph with its own hue outside those exceptions; a background tinted by position; a glyph without the word next to it.
+- **Why.** Giving each category a hue "because the screen is too gray" opens a second color scale on the same card.
+- **Check.** `critique:consistency`.
 
-### COR-09 · Cor de identidade é declarada, num lugar só
-- **Regra.** Cor que identifica (etapa do percurso, categoria) é **token declarado por parada**, com o contraste medido ao lado, num mapa `Record<Tipo, …>` para o TypeScript cobrar o item novo — nunca rampa interpolada pela posição, nunca a marca, nunca uma voz emprestada. Cada identidade (a etapa, o nível da prioridade, a pessoa) tem **um lugar só** (a etapa vive só no ponto do `PontoDaEtapa`; o nível da prioridade, só na `Prioridade`; a pessoa, só no `Monograma` e no nome do `AutorDaConversa`) e nenhuma escreve texto, salvo o nível da prioridade e o nome de quem fala na conversa (a cor da pessoa, abaixo), que pinta a palavra e o glifo do carimbo neutro com o contraste de texto medido (4,5:1 sobre a tinta do carimbo, no cartão) e mora na própria peça (`COR_DO_NIVEL`), fora do idioma de cor das vozes. A cor do nível só existe dentro do carimbo neutro da `Prioridade`: na palavra, nas barras e no sublinhado da que abre, que é a tinta da palavra. Fora dele (texto solto, ponto, filete, linha, legenda), nunca. O zero de uma contagem (`zerada`) fica sem a cor. Onde a etapa e a voz dizem a mesma coisa (ninguém pegou, é a sua vez, acabou), a parada coincide com a voz (`neutro`, `espera`, `ok`).
-  A **cor da pessoa** é a outra exceção: o monograma leva a cor da pessoa **em todo lugar que a represente** (a linha, a pilha, o cartão, a conta, a escolha de pessoas, a conversa), para a mesma pessoa ser reconhecida de relance de uma região à outra. São 8 famílias sem dono (nenhuma voz, nem o vermelho e o laranja da prioridade, nem a marca), escolhidas pela chave estável da pessoa (o id, nunca o nome) dentro do próprio `Monograma`: quem chama passa a chave (`chave`, ou `id` nos dados da pessoa), nunca a cor. Sem id estável, quem chama diz que não tem (`null`), e o monograma fica neutro. A pessoa que não há segue no tracejado neutro. A cor é pista, não identificador: duas pessoas podem cair na mesma família, e o que as separa são as iniciais, o nome ao lado ou a dica, nunca a cor sozinha. O **nome** só ganha a cor na conversa entre pessoas, no cabeçalho do grupo de balões, onde ele é o único sinal de quem fala. Fora dela, o nome segue na tinta de texto, porque o monograma ao lado já responde *quem é*. As identidades se separam pela **forma**, não pela exclusividade da matiz: o `sky` também é do nível baixo da prioridade (lá, o carimbo com o glifo de barras), e o mapa de etapas do projeto pode usar as mesmas famílias (lá, o ponto de 6px com o nome); a pessoa é o círculo de 20px com as iniciais e o nome do autor. As 8 famílias são declaradas num lugar só, no `Monograma` (`CORES_DA_PESSOA`, `MONOGRAMA_DA_PESSOA`, `NOME_DA_PESSOA`, `corDaPessoa`). A cor pinta só o monograma (fundo opaco, iniciais a 6:1 sobre ele, em qualquer superfície) e o nome do autor na conversa (4,5:1 sobre `muted` e `card`). Nunca pinta o fundo da linha, do item de menu, do cartão ou do balão, nem a seleção, o foco, a borda, o filete, o carimbo ou o glifo.
-- **Por quê.** A rampa interpolada pela posição foi considerada e recusada: identidade com cor emprestada da marca ou de uma voz faz a mesma tinta dizer duas coisas. Numa conversa com várias pessoas do outro lado, o nome cinza obriga a ler cada cabeçalho; a cor no monograma e no nome responde "quem é" de relance, sem tingir a mensagem. Com a cor só na conversa, o nome de quem escreveu tinha cor e o monograma da mesma pessoa no quadro e na presença não tinha: a pista não atravessava a tela. Por isso a peça calcula a cor pela chave, e quem chama não pode esquecer de dizer se tem a chave. Fora do carimbo, a Alta e a voz `ruim` são o mesmo vermelho: ΔEok 0,04 no claro e 0,03 no escuro, contra o texto denso da voz. Dentro, a tinta neutra × rosada, o glifo e o texto (0,07 e 0,13) as separam. Trocar a família da Alta tiraria o 'alta = vermelho' sem ganho, porque as famílias livres já são da pessoa.
-- **Confere.** `crítica:consistência` · registro (cada peça que desenha a pessoa, com o mesmo id, dá a mesma família; sem chave, neutro; o `NOME_DA_PESSOA` só na conversa; a `zerada` sem `COR_DO_NIVEL`) · revisão de código.
+### COR-09 · An identity color is declared, in one place
+- **Rule.** A color that identifies (journey stage, category) is a **token declared per stop**, with the contrast measured next to it, in a `Record<Type, …>` map so TypeScript enforces the new item — never a ramp interpolated by position, never the brand, never a borrowed voice. Each identity (the stage, the priority level, the person) has **a single place** (the stage lives only in the `PontoDaEtapa` dot; the priority level, only in `Prioridade`; the person, only in `Monograma` and in the name in `AutorDaConversa`), and none of them writes text, except the priority level and the speaker's name in a conversation (the person color, below). The priority level paints the word and the glyph of the neutral badge with the measured text contrast (4.5:1 on the badge tint, on the card) and lives in the component itself (`COR_DO_NIVEL`), outside the voices' color idiom. The level color only exists inside the neutral badge of `Prioridade`: in the word, in the bars and in the underline of the one that opens, which is the ink of the word. Outside it (loose text, dot, hairline, row, caption), never. The zero of a count (`zerada`) has no color. Where the stage and the voice say the same thing (nobody picked it up, it's your turn, it's done), the stop matches the voice (`neutro`, `espera`, `ok`).
+  The **person color** is the other exception: the monogram carries the person's color **everywhere that represents them** (the row, the stack, the card, the account, the people picker, the conversation), so the same person is recognized at a glance from one region to another. There are 8 unowned families (no voice, not the red and orange of priority, not the brand), chosen by the person's stable key (the id, never the name) inside `Monograma` itself: the caller passes the key (`chave`, or `id` in the person data), never the color. Without a stable id, the caller says it has none (`null`), and the monogram stays neutral. A person who doesn't exist stays in the neutral dashed circle. The color is a hint, not an identifier: two people can fall in the same family, and what tells them apart is the initials, the name next to it or the tooltip, never the color alone. The **name** only gets the color in a conversation between people, in the header of the bubble group, where it is the only sign of who is speaking. Outside it, the name stays in the text ink, because the monogram next to it already answers *who is it*. Identities are told apart by **shape**, not by owning a hue: `sky` also belongs to the low priority level (there, the badge with the bars glyph), and the project's stage map may use the same families (there, the 6px dot with the name); the person is the 20px circle with the initials and the author's name. The 8 families are declared in a single place, in `Monograma` (`CORES_DA_PESSOA`, `MONOGRAMA_DA_PESSOA`, `NOME_DA_PESSOA`, `corDaPessoa`). The color paints only the monogram (opaque background, initials at 6:1 on it, on any surface) and the author's name in the conversation (4.5:1 on `muted` and `card`). It never paints the background of the row, menu item, card or bubble, nor the selection, focus, border, hairline, badge or glyph.
+- **Why.** A ramp interpolated by position was considered and rejected: an identity with a color borrowed from the brand or from a voice makes the same tint say two things. In a conversation with several people on the other side, a gray name forces you to read each header; the color on the monogram and the name answers "who is it" at a glance, without tinting the message. With the color only in the conversation, the writer's name had a color and the same person's monogram on the board and in presence didn't: the hint didn't cross the screen. That is why the component computes the color from the key, and the caller can't forget to say whether it has the key. Outside the badge, High and the `ruim` voice are the same red: ΔEok 0.04 in light and 0.03 in dark, against the voice's dense text. Inside it, the neutral × pink tint, the glyph and the text (0.07 and 0.13) separate them. Changing High's family would take away 'high = red' for no gain, because the free families already belong to the person.
+- **Check.** `critique:consistency` · registry (every component that draws the person, with the same id, gives the same family; without a key, neutral; `NOME_DA_PESSOA` only in the conversation; `zerada` without `COR_DO_NIVEL`) · code review.
 
-### COR-10 · O peso vem de posição e tamanho, nunca de saturação
-- **Regra.** Ausência e lacuna ganham peso por **posição, tamanho e movimento**, em `neutro`. Nunca se pinta uma lacuna de `ruim` para "chamar atenção".
-- **Por quê.** Lacuna em vermelho lê como defeito, e é a mentira que a tela existe para não contar.
-- **Confere.** `crítica:hierarquia`.
+### COR-10 · Weight comes from position and size, never from saturation
+- **Rule.** Absence and gaps get weight through **position, size and motion**, in `neutro`. A gap is never painted `ruim` to "call attention".
+- **Why.** A gap in red reads as a defect, and that is exactly the lie the screen exists not to tell.
+- **Check.** `critique:hierarchy`.
 
-### COR-11 · Contorno de controle paga 3:1; separação decorativa não deve nada
-- **Regra.** Dois tokens de linha com empregos diferentes: `input` é **contorno de controle** e paga **3:1** contra `background`, `card`, `muted` e `accent`, nos dois temas; `border` e `anel` são decorativos. A utilitária que desenha o contorno de controle usa `input`, nunca `anel`.
-- **Por quê.** O contorno de controle já foi `transparent` (doze campos invisíveis) e, depois, a utilitária gastava o token decorativo: todo botão `outline` branco sobre branco (1,23:1).
-- **Confere.** `tokens` (razão do `input`) · `guarda:os-tokens-pagam-o-piso`.
+### COR-11 · A control outline pays 3:1; decorative separation owes nothing
+- **Rule.** Two line tokens with different jobs: `input` is the **control outline** and pays **3:1** against `background`, `card`, `muted` and `accent`, in both themes; `border` and `anel` are decorative. The utility that draws the control outline uses `input`, never `anel`.
+- **Why.** The control outline was once `transparent` (twelve invisible fields) and, later, the utility spent the decorative token: every white `outline` button on white (1.23:1).
+- **Check.** `tokens` (ratio of `input`) · `guard:os-tokens-pagam-o-piso`.
 
-### COR-12 · Piso de contraste
-- **Regra.** Texto normal **4,5:1**; texto grande (≥ 24px, ou ≥ 18,66px com peso ≥ 700) **3:1**; ícone que carrega informação **3:1**; controle desabilitado é isento. Rampa de tinta medida no pior fundo: `foreground` ≥ 14, `foreground-2` ≥ 5,9, `muted-foreground` ≥ 4,6.
-- **Por quê.** Os dois piores defeitos do produto de origem eram invisíveis para centenas de testes verdes: só a medição pega.
-- **Confere.** `tokens` (pares opacos) · `navegador` (pares com alfa).
+### COR-12 · Contrast floor
+- **Rule.** Normal text **4.5:1**; large text (≥ 24px, or ≥ 18.66px with weight ≥ 700) **3:1**; an icon that carries information **3:1**; a disabled control is exempt. Ink ramp measured on the worst background: `foreground` ≥ 14, `foreground-2` ≥ 5.9, `muted-foreground` ≥ 4.6.
+- **Why.** The two worst defects of the source product were invisible to hundreds of green tests: only measurement catches them.
+- **Check.** `tokens` (opaque pairs) · `browser` (pairs with alpha).
 
-### COR-13 · Ícone isento de contraste só se for enfeite, e a isenção é cobrada
-- **Regra.** Ícone que é o **único sinal** de uma função (o chevron de um select) paga 3:1. Isenção só para enfeite, com `aria-hidden` e o alvo de clique mais próximo sendo o próprio elemento rotulado — e quem isenta escreve a condição que mata a isenção.
-- **Por quê.** O chevron do select media 2,33:1 no escuro e era o único sinal de que o retângulo abre uma lista.
-- **Confere.** `guarda` específica por isenção · `navegador`.
+### COR-13 · An icon is exempt from contrast only if it is decoration, and the exemption is enforced
+- **Rule.** An icon that is the **only sign** of a function (a select's chevron) pays 3:1. Exemption only for decoration, with `aria-hidden` and the nearest click target being the labeled element itself — and whoever exempts writes the condition that kills the exemption.
+- **Why.** The select chevron measured 2.33:1 in dark and was the only sign that the rectangle opens a list.
+- **Check.** A specific `guard` per exemption · `browser`.
 
-### COR-14 · Opacidade não dá hierarquia sobre fundo tingido
-- **Regra.** Sobre superfície tingida, hierarquia é tamanho, peso ou degrau de **token** — nunca `opacity`. E a cor de um bloco tingido se declara **uma vez, no contêiner**, para os filhos herdarem.
-- **Por quê.** `opacity: .82` sobre a tinta âmbar do claro derrubou a razão a 4,01; um rodapé acrescentado depois ficou cinza sobre âmbar porque ninguém o tingiu.
-- **Confere.** `navegador` · `crítica:consistência`.
+### COR-14 · Opacity doesn't create hierarchy on a tinted background
+- **Rule.** On a tinted surface, hierarchy is size, weight or a **token** step — never `opacity`. And the color of a tinted block is declared **once, on the container**, for the children to inherit.
+- **Why.** `opacity: .82` on the light amber tint dropped the ratio to 4.01; a footer added later stayed gray on amber because nobody tinted it.
+- **Check.** `browser` · `critique:consistency`.
 
-### COR-15 · O terminal não segue o tema
-- **Regra.** O valor cru colhido de fora (log, prova, saída de comando) mora na superfície `terminal` (`#09090B`, texto `terminal-foreground` `#F4F4F5`), **igual nos dois temas**, usada a 95% (`bg-terminal/95`). Nenhuma outra peça usa esses tokens.
-- **Por quê.** O valor cru precisa se separar do texto ao redor, inclusive dentro de um degrau de tinta; o par mede no mínimo 16,59 no claro e 17,99 no escuro sobre os quatro fundos.
-- **Confere.** `tokens` (piso e igualdade entre temas) · `guarda:os-tokens-pagam-o-piso`.
+### COR-15 · The terminal doesn't follow the theme
+- **Rule.** A raw value collected from outside (log, proof, command output) lives on the `terminal` surface (`#09090B`, `terminal-foreground` text `#F4F4F5`), **the same in both themes**, used at 95% (`bg-terminal/95`). No other component uses these tokens.
+- **Why.** The raw value needs to stand apart from the text around it, even inside a tint step; the pair measures at least 16.59 in light and 17.99 in dark on the four backgrounds.
+- **Check.** `tokens` (floor and equality between themes) · `guard:os-tokens-pagam-o-piso`.
 
 ---
 
-<a id="tipo"></a>
-## 3. Tipografia
+<a id="type"></a>
+## 3. Typography
 
-### TIPO-01 · Uma família, mono para medida
-- **Regra.** Fonte do produto: **a família do tema** (`fonte.familia` no `tema.json`), de preferência variável com eixo `wdth`, reserva `ui-sans-serif, system-ui, sans-serif`. Fonte de medida: a mono do sistema. Nenhuma segunda família.
-- **Por quê.** Uma família só, de altura-x generosa e legível em corpo pequeno, segura a hierarquia sem ruído; o eixo de largura dá uma terceira voz (rótulo condensado) sem fonte nova. Família sem o eixo gera com aviso, e o rótulo cai no peso.
-- **Confere.** `guarda` de fonte (a família computada no `<html>`) · `navegador`.
-- *Assumida, a confirmar:* a família de cada tema (o tema a declara; o sistema não escolhe).
+### TIPO-01 · One family, mono for measures
+- **Rule.** Product font: **the theme's family** (`fonte.familia` in `tema.json`), preferably variable with a `wdth` axis, fallback `ui-sans-serif, system-ui, sans-serif`. Measure font: the system mono. No second family.
+- **Why.** A single family, with a generous x-height and legible at small sizes, holds the hierarchy without noise; the width axis gives a third voice (condensed label) without a new font. A family without the axis generates with a warning, and the label falls back to weight.
+- **Check.** Font `guard` (the computed family on `<html>`) · `browser`.
+- *Assumed, to confirm:* each theme's family (the theme declares it; the system doesn't choose).
 
-### TIPO-02 · As vozes da família, e quem escolhe é o papel
-- **Regra.** Todo texto usa uma voz do frontmatter (classes `t-*`, na camada `components`), escolhida pelo **papel**:
-  | voz | papel |
+### TIPO-02 · The family's voices, chosen by role
+- **Rule.** All text uses a voice from the frontmatter (`t-*` classes, in the `components` layer), chosen by **role**:
+  | voice | role |
   |---|---|
-  | `t-display` | o título da página — um por tela (no Editor, o `h1` da barra vai em `t-titulo`, TIPO-04) |
-  | `t-titulo` | o nome de bloco, de cartão e de diálogo; em densidade site, também o nome do grupo de linhas e o nome da coluna do quadro |
-  | `t-peca` | o título de um assunto que é uma peça inteira, com o título dentro da superfície (`Bloco voz="peca"`) |
-  | `t-denso` | o corpo em densidade instrumento: célula, metadado, linha de lista |
-  | `t-rotulo` | nomeia um **conjunto** (seção dentro de um bloco, faixa, grupo de campos) — aparece uma vez, sozinho |
-  | `t-coluna` | nomeia um **valor** que se repete (cabeçalho de coluna, legenda de imagem, unidade) — mais leve que o rótulo |
-  | `t-campo` | o rótulo de campo em densidade **site** (frase de quem usa, sem caixa alta); em densidade instrumento, também o do formulário de quem **não é especialista** (entrar, a própria conta, o primeiro acesso) — a caixa alta do `t-rotulo` fica para o que nomeia figura e conjunto |
-  | `t-medida` | número que se compara (TIPO-03) |
-  Fora das vozes, só os tamanhos utilitários do frontmatter (`text-sm` para corpo em densidade site e, com peso 600, para o nome do grupo de linhas e da coluna do quadro em densidade instrumento; `text-controle font-medium leading-snug`, 13/500, para o título do item de quadro, que identifica o item sem pesar como nome de bloco; os tamanhos de controle do kit; `text-legenda`). `text-[15px]` e afins são defeito; voz escrita à mão (`text-xl font-bold tracking-tight` no lugar de `t-display`) também.
-- **Por quê.** O papel de cabeçalho de coluna nunca teve voz e era escrito à mão em 47 lugares, de 11 formas; um título de tela na voz anterior passou por uma varredura que só olhava um tipo de arquivo. O nome do grupo no mesmo corpo da linha (12px, só com o peso a mais) não se achava ao rolar uma lista de seis grupos.
-- **Confere.** `guarda:o-rotulo-tem-duas-vozes` · `guarda:o-titulo-da-pagina-e-um-so` · `guarda` de valor arbitrário (aviso na escrita; reprova no CI).
+  | `t-display` | the page title — one per screen (in the Editor, the bar's `h1` is in `t-titulo`, TIPO-04) |
+  | `t-titulo` | the name of a block, card or dialog; at site density, also the name of the row group and of the board column |
+  | `t-peca` | the title of a subject that is a whole component, with the title inside the surface (`Bloco voz="peca"`) |
+  | `t-denso` | the body at instrumento density: cell, metadata, list row |
+  | `t-rotulo` | names a **set** (section inside a block, band, group of fields) — appears once, on its own |
+  | `t-coluna` | names a **value** that repeats (column header, image caption, unit) — lighter than the label |
+  | `t-campo` | the field label at **site** density (the user's own phrasing, no uppercase); at instrumento density, also the label in forms for **non-specialists** (sign-in, one's own account, first access) — the uppercase of `t-rotulo` is kept for what names a figure or a set |
+  | `t-medida` | a number that gets compared (TIPO-03) |
+  Outside the voices, only the frontmatter's utility sizes (`text-sm` for the body at site density and, with weight 600, for the name of the row group and of the board column at instrumento density; `text-controle font-medium leading-snug`, 13/500, for the board item title, which identifies the item without weighing like a block name; the kit's control sizes; `text-legenda`). `text-[15px]` and the like are a defect; so is a voice written by hand (`text-xl font-bold tracking-tight` instead of `t-display`).
+- **Why.** The column header role never had a voice and was written by hand in 47 places, in 11 ways; a screen title in the previous voice got past a scan that only looked at one file type. The group name at the same size as the row (12px, with only the extra weight) couldn't be found while scrolling a list of six groups.
+- **Check.** `guard:o-rotulo-tem-duas-vozes` · `guard:o-titulo-da-pagina-e-um-so` · arbitrary value `guard` (warning on write; fails in CI).
 
-### TIPO-03 · Medida em mono
-- **Regra.** Todo número que alguém vai comparar com outro número — custo, quantidade, id, chave, delta — vai em `t-medida` (mono, algarismos tabulares).
-- **Por quê.** O olho alinha dígitos por largura fixa; em proporcional, duas linhas de números não se comparam.
-- **Confere.** `crítica:consistência`.
+### TIPO-03 · Measures in mono
+- **Rule.** Every number someone will compare with another number — cost, quantity, id, key, delta — is set in `t-medida` (mono, tabular figures).
+- **Why.** The eye aligns digits by fixed width; in proportional figures, two rows of numbers can't be compared.
+- **Check.** `critique:consistency`.
 
-### TIPO-04 · O título da página é um só, e é `h1`
-- **Regra.** Uma tela tem **um** título, `h1` na voz `t-display`, onde quer que a tela o monte (página ou componente). No Editor, o `h1` é o nome do objeto dentro da `BarraDoEditor`, na voz `t-titulo`. Título nunca é vazio nem um símbolo só: quando a parte distintiva do nome é vazia, ele ganha um nome.
-- **Por quê.** Dois títulos disputam a resposta a "onde estou"; um título de um caractere (`/`) cumpriu a letra de "não vazio" e não o espírito. No Editor, 23px numa barra de 44px disputariam o canvas (PRIN-02).
-- **Confere.** `guarda:o-titulo-da-pagina-e-um-so`.
+### TIPO-04 · The page title is a single one, and it is an `h1`
+- **Rule.** A screen has **one** title, an `h1` in the `t-display` voice, wherever the screen builds it (page or component). In the Editor, the `h1` is the object's name inside `BarraDoEditor`, in the `t-titulo` voice. A title is never empty or a single symbol: when the distinctive part of the name is empty, it gets a name.
+- **Why.** Two titles compete to answer "where am I"; a one-character title (`/`) met the letter of "not empty" and not its spirit. In the Editor, 23px on a 44px bar would compete with the canvas (PRIN-02).
+- **Check.** `guard:o-titulo-da-pagina-e-um-so`.
 
 ---
 
-<a id="densidade"></a>
-## 4. Densidade
+<a id="density"></a>
+## 4. Density
 
-Cada app declara a sua densidade no arquivo do projeto, `design/design-system.json` (`"densidade": "instrumento" | "site"`). Uma área de um app pode declarar a outra densidade — e então tudo o que se abre dali (diálogo, gaveta, aviso) herda a densidade dela.
+Each app declares its density in the project file, `design/design-system.json` (`"densidade": "instrumento" | "site"`). An area of an app may declare the other density — and then everything that opens from there (dialog, drawer, notice) inherits its density.
 
-### DENS-01 · Instrumento: o corpo é o `t-denso`
-- **Regra.** Em densidade **instrumento**, o corpo real é `t-denso` (12px); o ritmo é `flex` + `gap` em passos de 6 e 8px; `t-rotulo` e `t-coluna` organizam seções e colunas.
-- **Por quê.** Quem opera confere listas longas o dia todo, num notebook disputando a tela; o custo de rolar é maior que o de aproximar.
-- **Confere.** `crítica:densidade`.
+### DENS-01 · Instrumento: the body is `t-denso`
+- **Rule.** At **instrumento** density, the actual body is `t-denso` (12px); the rhythm is `flex` + `gap` in steps of 6 and 8px; `t-rotulo` and `t-coluna` organize sections and columns.
+- **Why.** People who operate check long lists all day, on a laptop competing for the screen; the cost of scrolling is higher than the cost of tightening.
+- **Check.** `critique:density`.
 
-### DENS-02 · Site: o corpo é o `text-sm`, e não há voz de sistema
-- **Regra.** Em densidade **site** (quem usa de vez em quando, inclusive o cliente):
-  - o texto corrido é `text-sm` (14px); `t-denso` e `text-legenda` só para metadado;
-  - **sem voz de sistema**: nada de `t-rotulo` nem `t-coluna` em diálogo ou aviso; rótulo de campo é `t-campo`; o título diz a situação nas palavras de quem usa;
-  - **uma decisão por vez**: diálogo de escolha com as saídas lado a lado no rodapé, primário à direita, e a consequência de cada saída numa frase acima dos botões;
-  - **mais ar, menos moldura**: nunca caixa dentro de diálogo;
-  - **o técnico fica na dobra** *Detalhes*, fechada;
-  - **coluna estreita não encolhe a letra**: mede-se em 1280px e decide-se o que sai.
-  Os tokens, a marca e as peças são os mesmos das duas densidades; muda o ritmo.
-- **Por quê.** O ritmo de painel diante de quem não confere listas o dia inteiro lê como ferramenta interna, não como produto.
-- **Confere.** `crítica:cara-de-site` (o eixo extra do crítico, só em densidade site).
+### DENS-02 · Site: the body is `text-sm`, and there is no system voice
+- **Rule.** At **site** density (people who use it now and then, the client included):
+  - running text is `text-sm` (14px); `t-denso` and `text-legenda` only for metadata;
+  - **no system voice**: no `t-rotulo` or `t-coluna` in a dialog or notice; a field label is `t-campo`; the title states the situation in the user's words;
+  - **one decision at a time**: a choice dialog with the exits side by side in the footer, primary on the right, and the consequence of each exit in a sentence above the buttons;
+  - **more air, less framing**: never a box inside a dialog;
+  - **the technical part stays in the fold** *Detalhes*, closed;
+  - **a narrow column doesn't shrink the type**: measure at 1280px and decide what goes.
+  The tokens, the brand and the components are the same in both densities; the rhythm changes.
+- **Why.** A dashboard rhythm in front of people who don't check lists all day reads as an internal tool, not as a product.
+- **Check.** `critique:site-feel` (the critic's extra axis, only at site density).
 
 ---
 
 <a id="layout"></a>
-## 5. Layout e ritmo
+## 5. Layout and rhythm
 
-### LAY-01 · O casco não rola; o conteúdo rola
-- **Regra.** Raiz `h-screen overflow-hidden`. Dentro da página, o **topo fica parado** e quem rola é a **região do arquétipo**, pela peça de rolagem do kit (`RolagemDoPainel`); o `<main>` rola só como reserva, quando a janela fica mais baixa que o mínimo da página. Barra lateral de **224px** que recolhe para **64px**; recolhe sozinha em tela estreita (< 768px) e em telas declaradas densas, e a largura só anima no gesto do botão (troca de tela e F5 mudam de uma vez). Abaixo de 768px, a barra aberta passa **por cima** do conteúdo, na camada de gaveta (LAY-05). O estado guardado no navegador é lido **depois** da hidratação; antes dela, um script no `<head>` do layout raiz (no Vite, no `index.html`) marca o `<html>` com a preferência, e a barra se desenha pelo CSS a partir dessa marca — sem pulo no F5.
-- **Por quê.** Ler o estado antes da hidratação faz servidor e cliente discordarem, e o React descarta a árvore; lê-lo só depois, sem a marca, faz a barra nascer larga e encolher no F5. O topo que rola junto leva embora o título e o primário quando a lista desce.
-- **Confere.** Bloco do casco (registro) · `crítica:consistência`.
+### LAY-01 · The shell doesn't scroll; the content does
+- **Rule.** Root `h-screen overflow-hidden`. Inside the page, the **top stays still** and what scrolls is the **archetype region**, through the kit's scroll component (`RolagemDoPainel`); `<main>` scrolls only as a fallback, when the window is shorter than the page minimum. A **224px** sidebar that collapses to **64px**; it collapses by itself on a narrow screen (< 768px) and on screens declared dense, and the width only animates on the button gesture (a screen change and F5 change it at once). Below 768px, the open sidebar goes **over** the content, in the drawer layer (LAY-05). The state saved in the browser is read **after** hydration; before it, a script in the root layout's `<head>` (in Vite, in `index.html`) marks `<html>` with the preference, and the sidebar is drawn by CSS from that mark — no jump on F5.
+- **Why.** Reading the state before hydration makes server and client disagree, and React discards the tree; reading it only afterwards, without the mark, makes the sidebar start wide and shrink on F5. A top that scrolls along takes the title and the primary away when the list goes down.
+- **Check.** Shell block (registry) · `critique:consistency`.
 
-### LAY-02 · Largura de página
-- **Regra.** Container de página `mx-auto w-full max-w-[100rem]` (1600px). Formulário longo vai a `max-w-3xl`, alinhado à esquerda do casco; página de leitura pública, `max-w-5xl`. Exceção nova é declarada no projeto, com motivo.
-- **Por quê.** Campo espalhado em 1600px é pior de preencher; linha de leitura longa demais cansa.
-- **Confere.** `crítica:densidade`.
+### LAY-02 · Page width
+- **Rule.** Page container `mx-auto w-full max-w-[100rem]` (1600px). A long form goes to `max-w-3xl`, aligned to the left of the shell; a public reading page, `max-w-5xl`. A new exception is declared in the project, with a reason.
+- **Why.** Fields spread over 1600px are harder to fill in; a reading line that is too long is tiring.
+- **Check.** `critique:density`.
 
-### LAY-03 · Ritmo por gap, e o de fora é o dobro do de dentro
-- **Regra.** `flex` + `gap`, quase nunca `space-y`. **O espaço entre blocos é ≥ 2× o espaço dentro do bloco** (padrão: `gap-6` fora, `gap-3` dentro; dentro de linha, `gap-2`/`gap-1.5`). Padding lateral do casco: 24px. A paleta do vão estrutural tem mais um valor: **`gap-12` entre peças sem tinta dentro de um diálogo**, onde o ar faz o corte que a superfície faria. **O pai direto de subseções (`Dobra gatilho="titulo"`) não leva `gap`**: a subseção já traz o ar de cima (16px) e o de baixo (8px), e o `gap` no pai dobra o vão e descola a subseção do assunto.
-- **Por quê.** `gap-4` fora com `gap-3` dentro mediu 1,33 e foi a causa de "as seções se confundem". Num diálogo sem tinta entre as peças, o `gap-6` deixava dois formulários lidos como um; e as subseções, com o `gap` do pai somado ao ar delas, ficavam mais perto da seguinte que do próprio título.
-- **Confere.** `guarda:composicao-tem-grau` · `crítica:hierarquia`.
+### LAY-03 · Rhythm through gap, and the outer gap is twice the inner one
+- **Rule.** `flex` + `gap`, almost never `space-y`. **The space between blocks is ≥ 2× the space inside a block** (default: `gap-6` outside, `gap-3` inside; inside a row, `gap-2`/`gap-1.5`). Shell side padding: 24px. The structural gap palette has one more value: **`gap-12` between untinted components inside a dialog**, where air makes the cut a surface would make. **The direct parent of subsections (`Dobra gatilho="titulo"`) has no `gap`**: the subsection already brings the air above (16px) and below (8px), and a `gap` on the parent doubles the gap and detaches the subsection from its subject.
+- **Why.** `gap-4` outside with `gap-3` inside measured 1.33 and was the cause of "the sections blend together". In a dialog with no tint between components, `gap-6` made two forms read as one; and the subsections, with the parent's `gap` added to their own air, ended up closer to the next one than to their own title.
+- **Check.** `guard:composicao-tem-grau` · `critique:hierarchy`.
 
-### LAY-04 · Responsivo: desktop e notebook primeiro
-- **Regra.** O alvo é 1280–1600px; **1280px é o pior caso que se mede**. `xl:` é o breakpoint estrutural; `sm:` ajusta o que empilha. Densidade site que atende celular declara o caminho estreito no projeto.
-- **Por quê.** Quem usa os apps opera em notebook dividindo a tela com outra ferramenta.
-- **Confere.** `crítica:densidade` (a crítica é feita a 1280px).
+### LAY-04 · Responsive: desktop and laptop first
+- **Rule.** The target is 1280–1600px; **1280px is the worst case that gets measured**. `xl:` is the structural breakpoint; `sm:` adjusts what stacks. Site density that serves phones declares the narrow path in the project.
+- **Why.** People who use the apps work on a laptop, sharing the screen with another tool.
+- **Check.** `critique:density` (the critique is done at 1280px).
 
-### LAY-05 · Empilhamento declarado
-- **Regra.** Camadas: fundo 0 · `main` 10 · barra lateral 20 · cabeçalho grudado 30 · gaveta 40 · sobreposições 50. O que precisa passar por cima da barra lateral sai por **portal**, não por `z` maior.
-- **Por quê.** O `main` abre contexto de empilhamento; `z` maior dentro dele não passa da barra.
-- **Confere.** Revisão de código · `navegador`.
+### LAY-05 · Declared stacking
+- **Rule.** Layers: floor 0 · `main` 10 · sidebar 20 · sticky header 30 · drawer 40 · overlays 50. What needs to go over the sidebar leaves through a **portal**, not through a higher `z`.
+- **Why.** `main` opens a stacking context; a higher `z` inside it doesn't get past the sidebar.
+- **Check.** Code review · `browser`.
 
-### LAY-06 · Largura de leitura e respiro de rolagem são token
-- **Regra.** Texto corrido vai a `max-w-medida` (78ch). O respiro de uma coluna que rola vem da peça de rolagem do kit, em uma de três densidades (`padrao` `px-5 pb-6`, `compacta` `px-4 pb-5`, `solta` só `pb-6`), nunca de padding à mão.
-- **Por quê.** Linha de leitura longa demais cansa; padding de coluna escrito à mão diverge entre colunas vizinhas.
-- **Confere.** `crítica:densidade` · `guarda` de valor arbitrário.
-
----
-
-<a id="superficie"></a>
-## 6. Superfície e profundidade
-
-### SUP-01 · Três alturas, e só três
-- **Regra.** **Chão** (a página: `background`, nada mais) · **peça** (cartão, painel, tabela, bloco: `card` opaca + `superficie` de sombra) · **flutuante** (diálogo, menu, dica, aviso, item arrastado: `card` + `superficie-flutuante`). `superficie-alta` só para hover e seleção de peça. Não existe peça dentro de peça.
-- **Por quê.** Graus a mais de superfície foram retirados no mesmo dia em que nasceram: a hierarquia ficava ilegível.
-- **Confere.** `guarda:conteudo-mora-em-superficie` · `crítica:ruído`.
-
-### SUP-02 · Nada de vidro
-- **Regra.** Nenhuma translucidez como profundidade: sem `backdrop-blur`, sem fundo com alfa como superfície, sem bisel.
-- **Por quê.** O vidro sobre halos foi o sistema anterior, e saiu inteiro: a leitura dependia do que estava atrás.
-- **Confere.** `guarda:nada-de-vidro`.
-
-### SUP-03 · A separação é o ar
-- **Regra.** O que separa assunto de assunto é, nesta ordem: **vão** entre peças · **degrau de tinta** dentro da peça (`bg-muted`, raio de agrupador, sem contorno) · **ar mais rótulo** entre seções. **Numa lista, a linha se separa da vizinha pelo ar:** a célula guarda o ar de cima e de baixo (`lista`, no frontmatter), e a linha cresce com o conteúdo, nunca o espreme. **Na `Table`, a peça desenha um filete-guia** entre linhas vizinhas do mesmo corpo: 1px no token `border`, no meio desse ar, do x do texto da primeira célula (dentro do grupo, o recuo) até 12px antes do fim; nunca depois da última linha do corpo ou do grupo, nunca entre o topo do grupo e a primeira linha; some na linha acesa (hover e foco) e na de cima dela. **O cabeçalho da `Table` fecha numa régua** de 1px `border` de ponta a ponta, que gruda com ele, sem fundo. **O grupo de linhas se separa pelo degrau**, com o vão antes dele maior que o ar depois: o topo pertence às linhas de baixo. O vão grande só vem depois de grupo aberto; entre grupos fechados fica o espaço curto, para a lista toda fechada continuar um índice. Nunca zebra, nunca filete entre grupos nem entre seções, nunca contorno de coluna, nunca fundo no cabeçalho, nunca contêiner com borda própria em volta da tabela; linha de lista escrita pela tela (`divide-y`, `border-b` na linha) é defeito, porque o filete é da peça. A linha de 1px sobrevive só no anel da própria peça, no filete e na régua da `Table` e no que é diagrama. O degrau mede **pelo menos 1,10:1 contra o cartão**, e o `border` **entre 1,15 e 1,30:1**, nos dois temas.
-- **Por quê.** Linha demais vira grade, e grade é planilha: por isso o filete é um traço só, horizontal, recuado até o texto, e nunca vertical. Mas o ar separa uma linha da vizinha sem levar o olho do nome a um valor do outro lado da tabela: numa lista larga, com centenas de pixels de vazio entre as colunas, a linha se perdia no caminho, e o cabeçalho grudado sem fronteira deixava o corpo rolar por baixo sem limite. O filete é guia de leitura, não divisória: a pertença continua do ar e do degrau, e ele fica abaixo do degrau no peso (1/48 da área). Abaixo de 1,15:1 a guia some; acima de 1,30 disputa com o degrau. Numa lista de seis grupos e 36 linhas de duas linhas, a célula de 40px deixava 4px entre os textos vizinhos e o grupo encostava na primeira linha: a lista virou um bloco só, sem filete nenhum faltando. No escuro, o degrau media 1,057:1 contra o cartão, metade do claro (1,110), e o grupo sumia. Zebra seria uma segunda tinta disputando com o degrau a mesma pergunta.
-- **Confere.** `crítica:ruído` · `guarda:composicao-tem-grau` · `tokens` (`muted` × `card` ≥ 1,10; `border` × `card` entre 1,15 e 1,30; nos dois temas) · `navegador` (a lista grande e a tabela do ateliê, nos dois temas e nas duas densidades: ar entre textos de linhas vizinhas ≥ 12px; filetes por corpo = linhas − 1, começando no x do texto; nenhum na linha acesa; a régua gruda com o cabeçalho).
-
-### SUP-04 · Toda superfície se declara
-- **Regra.** Quem monta superfície emite **`data-superficie`** — inclusive a que não vem do kit. O conteúdo de toda página mora numa superfície; faixa de destaque e ação primária podem ficar fora de propósito.
-- **Por quê.** A âncora anterior era nome de classe; quando a classe saiu, a regex passou a casar qualquer tag e as duas guardas aprovavam tudo, caladas.
-- **Confere.** `guarda:conteudo-mora-em-superficie`.
-
-### SUP-05 · Controle sem sombra
-- **Regra.** Botão, campo, seletor e carimbo levam o **anel por dentro** e nada mais. Sombra é de peça.
-- **Por quê.** Sombra em controle pequeno faz a barra inteira parecer levitando.
-- **Confere.** `crítica:ruído` · `guarda` de sombra em controle.
-
-### SUP-06 · Anel só para foco, e numa escala só
-- **Regra.** `ring` é foco, nunca elevação. Foco = anel de **2px na cor da marca, com deslocamento de 2px**, igual em botão, campo e item; o elemento não muda de tamanho ao focar.
-- **Por quê.** Duas escalas de anel para a mesma ideia é o defeito puro.
-- **Confere.** `guarda` de anel (classes de foco do kit) · `navegador`.
-
-### SUP-07 · O que flutua cabe na tela
-- **Regra.** Todo flutuante ancorado (menu, submenu, seletor, popover, cartão de hover, dica) troca de lado quando falta espaço, para a **8px da borda** da janela (`collisionPadding`) e limita a altura ao espaço visível (`max-h-(--radix-…-available-height)`), rolando por dentro (`overflow-y-auto`). Nunca se desliga a troca de lado (`avoidCollisions={false}`). As peças do kit já cumprem; quem monta o primitivo direto cumpre à mão.
-- **Por quê.** Um menu longo que sempre abre para baixo, aberto perto do fim da tela, corta a lista: as últimas linhas ficam fora da janela e não se clicam. Os testes em jsdom não medem layout, e o defeito só aparece na tela de quem usa.
-- **Confere.** `guarda:o-que-flutua-cabe-na-tela` · `navegador` (o menu longo perto da borda de baixo, no ateliê).
+### LAY-06 · Reading width and scroll padding are tokens
+- **Rule.** Running text goes to `max-w-medida` (78ch). The padding of a scrolling column comes from the kit's scroll component, in one of three densities (`padrao` `px-5 pb-6`, `compacta` `px-4 pb-5`, `solta` only `pb-6`), never from hand-written padding.
+- **Why.** A reading line that is too long is tiring; column padding written by hand diverges between neighboring columns.
+- **Check.** `critique:density` · arbitrary value `guard`.
 
 ---
 
-<a id="forma"></a>
-## 7. Forma
+<a id="surface"></a>
+## 6. Surface and depth
 
-### FORMA-01 · O raio sobe com o tamanho da superfície
-- **Regra.** Um raio por classe de peça, do frontmatter `rounded`: **container** 16px (cartão de tela, painel, tabela, diálogo) · **cartão de quadro e de lista** 14px (`rounded-cartao`: menor que o painel que o contém) · **agrupador** 12px (popover, menu, degrau de tinta) · **dica** 10px · **controle** 7px (botão default e lg, campo, select) · **`rounded-md`** (carimbo, botão `sm`) · **caixa de marcação** 5px · **pílula** (botão de ícone, contador, alça, trilha de progresso). Raio fora dessa escala é defeito.
-- **Por quê.** Raio por classe de peça mantém a família visual entre telas que nunca foram desenhadas juntas.
-- **Confere.** `tokens` · `guarda` de valor arbitrário.
+### SUP-01 · Three heights, and only three
+- **Rule.** **Floor** (the page: `background`, nothing else) · **component** (card, panel, table, block: opaque `card` + the `superficie` shadow) · **floating** (dialog, menu, tooltip, notice, dragged item: `card` + `superficie-flutuante`). `superficie-alta` only for hover and component selection. There is no component inside a component.
+- **Why.** Extra surface levels were removed on the same day they were born: the hierarchy became unreadable.
+- **Check.** `guard:conteudo-mora-em-superficie` · `critique:noise`.
 
-### FORMA-02 · A tracejada é ausência, e só
-- **Regra.** `border-dashed` só para **ausência**: placeholder, coluna vazia, caixa sem conteúdo. Nunca "novo", "em edição" ou "atenção".
-- **Por quê.** Usar a tracejada para agrupar o que pede ação foi um defeito real: a forma já tinha dono.
-- **Confere.** `crítica:consistência` · `guarda` de tracejada.
+### SUP-02 · No glass
+- **Rule.** No translucency as depth: no `backdrop-blur`, no background with alpha as a surface, no bevel.
+- **Why.** Glass over halos was the previous system, and it went away entirely: legibility depended on what was behind.
+- **Check.** `guard:nada-de-vidro`.
 
-### FORMA-03 · Borda não é o padrão
-- **Regra.** Peça se separa por sombra; assunto, por ar. Contorno sobra para o **controle** (`border-input`) e para o que é **diagrama**. Card sem `border`.
-- **Por quê.** Ver SUP-03.
-- **Confere.** `crítica:ruído`.
+### SUP-03 · Separation is air
+- **Rule.** What separates one subject from another is, in this order: a **gap** between components · a **tint step** inside the component (`bg-muted`, grouping radius, no outline) · **air plus a label** between sections. **In a list, a row is separated from its neighbor by air:** the cell keeps the air above and below (`lista`, in the frontmatter), and the row grows with the content, never squeezes it. **In `Table`, the component draws a guide hairline** between neighboring rows of the same body: 1px in the `border` token, in the middle of that air, from the x of the first cell's text (inside a group, the indent) to 12px before the end; never after the last row of the body or the group, never between the group top and the first row; it disappears on the lit row (hover and focus) and on the row above it. **The `Table` header closes on a rule line** of 1px `border`, edge to edge, that sticks with it, no background. **A row group is separated by the step**, with the gap before it larger than the air after it: the top belongs to the rows below. The large gap only comes after an open group; between closed groups the space stays short, so the fully closed list remains an index. Never zebra striping, never a hairline between groups or between sections, never a column outline, never a background on the header, never a container with its own border around the table; a list line written by the screen (`divide-y`, `border-b` on the row) is a defect, because the hairline belongs to the component. The 1px line survives only in the component's own ring, in the `Table`'s hairline and rule line, and in what is a diagram. The step measures **at least 1.10:1 against the card**, and `border` **between 1.15 and 1.30:1**, in both themes.
+- **Why.** Too many lines become a grid, and a grid is a spreadsheet: that is why the hairline is a single stroke, horizontal, indented to the text, and never vertical. But air separates one row from its neighbor without carrying the eye from the name to a value on the other side of the table: in a wide list, with hundreds of pixels of empty space between columns, the row got lost on the way, and the sticky header without a boundary let the body scroll under it with no limit. The hairline is a reading guide, not a divider: belonging still comes from air and the step, and it sits below the step in weight (1/48 of the area). Below 1.15:1 the guide disappears; above 1.30 it competes with the step. In a list of six groups and 36 two-line rows, the 40px cell left 4px between neighboring texts and the group touched the first row: the list became a single block, with no hairline missing. In dark, the step measured 1.057:1 against the card, half of light (1.110), and the group disappeared. Zebra striping would be a second tint competing with the step for the same question.
+- **Check.** `critique:noise` · `guard:composicao-tem-grau` · `tokens` (`muted` × `card` ≥ 1.10; `border` × `card` between 1.15 and 1.30; in both themes) · `browser` (the large list and the table in the atelier, in both themes and both densities: air between texts of neighboring rows ≥ 12px; hairlines per body = rows − 1, starting at the x of the text; none on the lit row; the rule line sticks with the header).
 
----
+### SUP-04 · Every surface declares itself
+- **Rule.** Whatever builds a surface emits **`data-superficie`** — including one that doesn't come from the kit. Every page's content lives on a surface; a highlight band and the primary action may stay outside on purpose.
+- **Why.** The previous anchor was a class name; when the class went away, the regex started matching any tag and both guards passed everything, silently.
+- **Check.** `guard:conteudo-mora-em-superficie`.
 
-<a id="controle"></a>
-## 8. Controles
+### SUP-05 · Controls have no shadow
+- **Rule.** Button, field, picker and badge carry the **inner ring** and nothing else. Shadow belongs to components.
+- **Why.** A shadow on a small control makes the whole bar look like it's levitating.
+- **Check.** `critique:noise` · control shadow `guard`.
 
-### CTRL-01 · A escala do kit
-- **Regra.** Botão `sm` 26px · `default` 30px · `lg` 36px · `icon` 30px redondo; campo e select 30px, raio 7. O `default` tem a altura do campo. Altura de controle **não se escreve à mão** (`h-8`, `h-[34px]`): usa-se a variante ou `h-ctrl`. Campo nativo que não pode ser o `Input` usa a função de classe do campo, nunca uma cópia da lista.
-- **Por quê.** Botão e campo em linha alinham sem classe à mão; quem escreve altura à mão fica fora do próximo degrau.
-- **Confere.** `guarda` de altura de controle · `tokens`.
+### SUP-06 · Ring only for focus, and on a single scale
+- **Rule.** `ring` is focus, never elevation. Focus = a **2px ring in the brand color, with a 2px offset**, the same on button, field and item; the element doesn't change size on focus.
+- **Why.** Two ring scales for the same idea is the defect in its purest form.
+- **Check.** Ring `guard` (the kit's focus classes) · `browser`.
 
-### CTRL-02 · A tela de Entrada tem o botão grande
-- **Regra.** Na tela de **Entrada** (ver ANATOMIA, arquétipo Entrada) o botão que conclui é `xl` (44px), os campos `xl` (40px), e nada é `sm`. Dentro do casco, o primário segue `lg`. Toda tela de Entrada entra na lista da guarda.
-- **Por quê.** Um passo só, feito de vez em quando, pede alvo grande.
-- **Confere.** `guarda:a-tela-de-entrada-tem-o-botao-grande`.
-
-### CTRL-03 · As variantes de botão
-- **Regra.**
-  - **primary**: preenchimento `primary`, texto branco, sem sombra; hover pelo `primary-hover`.
-  - **destrutivo**: contorno (MARCA-05).
-  - **outline/secondary**: superfície de cartão com o anel de controle; hover vai ao `accent`.
-  - **ghost**: transparente até o hover.
-  - **link**: tinta com sublinhado em linha cheia a 50% da tinta, a 2,5px do texto, que fecha no hover; sem cor de marca. O sublinhado é o utilitário `sublinhado-de-link` do `@wicomm/tokens`, em toda peça do registro que sublinha (botão, conversa, bloco, carimbo que abre — o `ChipQueAbre` e a `Prioridade` com `onAbrir` —, trilha) — nunca uma cópia das classes. O pontilhado é só da ajuda no texto.
-  - **ajuda no texto** (`AjudaNoTexto`, não é botão): pontilhado a 35% da tinta que **não** fecha no hover (o utilitário `sublinhado-de-ajuda`), `cursor-help`, abre a dica no hover e no foco — o link leva a algum lugar; a ajuda só diz.
-  - **dividido** (primário com alternativas): as duas metades com o mesmo preenchimento e altura, separadas por 1px de ar; com o primário bloqueado **ou em curso**, o `▾` passa a `secondary` sem mudar de altura nem de cantos, e o estado fica fora do preenchimento, colado ao `▾`.
-- **Por quê.** O peso cresce com a gravidade (ver ANATOMIA, PESO-02).
-- **Confere.** Registro (as variantes existem só no `button` do kit; o sublinhado, só nos dois utilitários do pacote de tokens: `registro.test` reprova `underline` e `decoration-dotted` escritos à mão numa peça) · `crítica:ação primária`.
-
-### CTRL-04 · Campo
-- **Regra.** Mesma altura e raio do botão, superfície de cartão, contorno `input`. Foco = o anel de SUP-06. Desabilitado: `cursor-not-allowed` e 45% de opacidade. Campo que grava tem `<label>`, não placeholder.
-- **Por quê.** Placeholder some quando a pessoa começa a digitar, e com ele o que o campo pede.
-- **Confere.** Revisão · `navegador` (a guarda de submissão cobre a chave de erro e o desfecho, não o `id`/`htmlFor`; guarda própria a escrever na fatia de guardas).
-
-### CTRL-05 · O carimbo tem uma forma só
-- **Regra.** Um casco só para todo carimbo: `inline-flex items-center gap-[5px] rounded-md px-2 py-[3px] text-[11px] font-[650] leading-[1.4] [font-stretch:96%]`, tinta chapada da voz, **sem contorno, sem desfoque, sem bisel**. `ChipDeEstado` diz um **estado** e declara `tom`; `Badge` diz um **valor**, sempre na tinta neutra, e é neutro ou de marca (`variant="marca"`, explícito; o padrão é neutro). O carimbo de estado `neutro` — o `ChipDeEstado` e o `ChipQueAbre` — abre com o **ponto de 6px na tinta do próprio texto**; o em curso tem o giro no lugar dele, e as vozes com matiz não levam ponto. O `Badge` nunca tem ponto; o `Badge` de marca abre com o **filete da marca** (2×10px, no gradiente da marca, MARCA-03) e escreve em `foreground`; o neutro não tem marcador. Tinta da cor da marca em carimbo é defeito: a tinta do carimbo é voz (COR-08). Numa coluna de estados, o alinhamento é o do casco, não o da palavra (o ponto e o giro empurram a palavra). Monograma (iniciais) é quadrado de 16px ou círculo de 20px. Raio, padding, tamanho e tinta **não são escolha de quem usa**.
-- **Por quê.** 40 pílulas em 22 construções, com o mesmo estado em `text-[10px]` numa tela e `text-[11px]` na outra. O estado neutro e o valor neutro têm a mesma tinta no mesmo casco: lado a lado (o estado no topo, os valores logo abaixo), o estado se lia como mais um valor. As vozes com matiz já se separam do `Badge` neutro pela tinta, e ponto nelas seria marcador repetido. Já o `Badge` na tinta da marca e o carimbo de uma voz de matiz próxima se confundem (com uma marca vermelha, o de marca e o `ruim` mediram ΔE2000 0,75–2,7 no escuro e 4–6 no claro com a tinta composta), e só a letra os separava: o selo de marca falava com a tinta do erro. Como a marca e a voz (MARCA-02), a separação é de forma — o selo sai da tinta da marca, e o que o separa do estado é o traço da marca dentro do carimbo — forma e lugar: a 2px o gradiente se lê como traço da marca, e o ponto do estado neutro é redondo e na cor do texto. A barra da voz (`FILETE_DO_TOM`) nunca entra num carimbo, para o traço ser só da marca. Na tinta neutra, as duas tintas ficam a ΔE76 13–18 nos dois temas, e o texto do de marca paga 13,2:1 no pior fundo; o filete, decorativo (a palavra carrega o sentido), fica entre 2,3 e 5,4:1 conforme a ponta.
-- **Confere.** `guarda:o-carimbo-tem-forma` · registro (o ponto do neutro, o `Badge` sem ponto e o filete só no de marca, em teste) · `navegador` (no ateliê: o de marca ao lado do `ruim` e do estado neutro, nos três fundos) · `crítica:consistência`.
-
-### CTRL-06 · Troca de vista tem uma forma
-- **Regra.** Aba de tela e barra de modos são o mesmo controle (`seletor-de-vista`) em duas densidades (`abas` 30px, `modos` 24px): trilha de tinta (`bg-foreground/[0.08]`) e pílula levantada (`bg-card` + sombra baixa) que desliza; **o estado vai no TEXTO** (`foreground-2` → `foreground` + peso 650). Botões `secondary`/`ghost` alternados num grupo são defeito.
-- **Por quê.** A pílula contra a trilha mede 1,23:1; quem carrega o estado precisa ser o texto (6,44 → 17,90). Foram medidos 17 menus, 11 do mesmo padrão escritos à mão em quatro cascas.
-- **Confere.** `guarda:a-troca-de-vista-tem-uma-forma`.
-
-### CTRL-07 · Nenhum botão tem reticências
-- **Regra.** Nem o rótulo que abre um passo a mais (*Editar componente*, não *Editar componente…*), nem o andamento (*Publicando*, não *Publicando…*). Vale para botão do kit, nativo, item de menu e de abas, `aria-label`, `title` e constante de rótulo.
-- **Por quê.** O botão desabilitado e o gerúndio já dizem que está rodando; as reticências viram ruído em toda barra.
-- **Confere.** `guarda:nenhum-botao-tem-reticencias`.
-
-### CTRL-08 · Item de navegação
-- **Regra.** Item de **40px** com ícone de 18px **e rótulo ao lado**. Ativo: `bg-primary/10` com texto em tinta. Barra recolhida: o rótulo vira dica — o único lugar em que hover como pista se justifica.
-- **Por quê.** Ícone sozinho é adivinhação; a marca não escreve (MARCA-02).
-- **Confere.** Bloco do casco (registro) · `crítica:consistência`.
-
-### CTRL-09 · Ícones
-- **Regra.** Uma biblioteca: **`lucide-react`**. Ícone de função tem rótulo ao lado (ou `aria-label` quando é botão de ícone com dica). Tamanhos: 14, 16 e 18px; traço padrão da biblioteca. O ícone de IA é a única peça com degradê próprio (`IconeDaIa`), fora da marca e das vozes; usar degradê em outro ícone pede ADR.
-- **Por quê.** Duas bibliotecas de ícone dão dois traços e duas métricas na mesma barra.
-- **Confere.** `guarda:icone-de-uma-biblioteca` (aviso na escrita; reprova no CI).
-- *Assumida, a confirmar:* os tamanhos 14/16/18 como tokens.
+### SUP-07 · What floats fits on the screen
+- **Rule.** Every anchored floating element (menu, submenu, picker, popover, hover card, tooltip) flips side when space runs out, **8px from the window edge** (`collisionPadding`), and limits its height to the visible space (`max-h-(--radix-…-available-height)`), scrolling inside (`overflow-y-auto`). Flipping is never turned off (`avoidCollisions={false}`). The kit's components already comply; whoever uses the primitive directly complies by hand.
+- **Why.** A long menu that always opens downward, opened near the bottom of the screen, cuts off the list: the last rows are outside the window and can't be clicked. Tests in jsdom don't measure layout, and the defect only shows up on the user's screen.
+- **Check.** `guard:o-que-flutua-cabe-na-tela` · `browser` (the long menu near the bottom edge, in the atelier).
 
 ---
 
-<a id="movimento"></a>
-## 9. Movimento
+<a id="shape"></a>
+## 7. Shape
 
-### MOV-01 · Movimento por token
-- **Regra.** Duração e curva saem dos tokens do frontmatter (`duration-modal-abre`, `duration-menu-abre`, `duration-painel`, `ease-abre`…), nunca `duration-200` solto. O que entra desacelera (`ease-abre`), o que sai acelera (`ease-fecha`), e sair é mais curto que entrar — exceção escrita: `painel` abre e fecha em 200ms, porque uma etapa sai enquanto a outra entra. Atrasos de abrir no passar do mouse (`espiada-abre`/`espiada-fecha`) também são token. Escala inicial: 0,97 no modal, 0,98 no menu.
-- **Por quê.** Durações soltas divergem de peça para peça e o sistema perde o ritmo.
-- **Confere.** `guarda:o-movimento-tem-escape` (duração solta no kit e em código novo).
+### FORMA-01 · The radius grows with the size of the surface
+- **Rule.** One radius per component class, from the `rounded` frontmatter: **container** 16px (screen card, panel, table, dialog) · **board card and list card** 14px (`rounded-cartao`: smaller than the panel that holds it) · **grouping** 12px (popover, menu, tint step) · **tooltip** 10px · **control** 7px (default and lg button, field, select) · **`rounded-md`** (badge, `sm` button) · **checkbox** 5px · **pill** (icon button, counter, handle, progress track). A radius outside this scale is a defect.
+- **Why.** A radius per component class keeps the visual family across screens that were never designed together.
+- **Check.** `tokens` · arbitrary value `guard`.
 
-### MOV-02 · Toda animação tem escape
-- **Regra.** `animate-*` leva `motion-reduce:animate-none`; `transition*` (menos `transition-colors`) leva `motion-reduce:transition-none`, na mesma string. **Com variante** (`data-[state=open]:animate-in`, `hover:`), o escape é `motion-reduce:!animate-none` / `motion-reduce:!transition-none`.
-- **Por quê.** A variante tem especificidade 0,2,0 e o escape simples 0,1,0: sem o `!`, o escape perde e a animação roda para quem pediu movimento reduzido.
-- **Confere.** `guarda:o-movimento-tem-escape`.
+### FORMA-02 · Dashed means absence, and only that
+- **Rule.** `border-dashed` only for **absence**: placeholder, empty column, box with no content. Never "new", "editing" or "attention".
+- **Why.** Using the dashed line to group what asks for action was a real defect: the shape already had an owner.
+- **Check.** `critique:consistency` · dashed `guard`.
 
-### MOV-03 · O que entra se move; o que sai some
-- **Regra.** Transição nova entra só na chegada (`animate-in fade-in-0`), sem animação de saída. Mudança de estado só troca a cor (`duration-cor`). O que aparece no hover/foco usa `duration-revela`. Véu de carregamento só aparece se a espera passar de 120ms (`delay-veu`), **também com movimento reduzido: o escape tira o esmaecer, não a espera**.
-- **Por quê.** Animação de saída atrasa a resposta ao gesto que a pessoa já fez.
-- **Confere.** `crítica:ruído` · `guarda:o-movimento-tem-escape`.
-
----
-
-<a id="medir"></a>
-## 10. Como se mede
-
-### MED-01 · Cor e tipo se conferem no navegador, no ateliê
-- **Regra.** Toda afirmação sobre cor computada, contraste com alfa ou fonte aplicada é conferida **no navegador**, no ateliê do projeto (`/atelie`), nos dois temas lado a lado, com cada peça marcada por `data-vitrine="<nome>"`. Mede-se com as **transições paradas** e depois de **reiniciar o servidor de desenvolvimento** quando a config do Tailwind mudou.
-- **Por quê.** jsdom não calcula CSS. Trocar o tema põe a página em transição e o navegador congela o que está fora da tela na cor antiga; classe nova da config não existe até reiniciar, e o que se mede é a ausência dela.
-- **Confere.** O crítico pede a medição do ateliê quando a mudança é de cor ou tipo.
+### FORMA-03 · Border is not the default
+- **Rule.** A component is separated by shadow; a subject, by air. Outlines are left for **controls** (`border-input`) and for what is a **diagram**. Cards have no `border`.
+- **Why.** See SUP-03.
+- **Check.** `critique:noise`.
 
 ---
 
-## Índice das regras
+<a id="controls"></a>
+## 8. Controls
 
-| Código | Regra | Confere |
+### CTRL-01 · The kit scale
+- **Rule.** Button `sm` 26px · `default` 30px · `lg` 36px · `icon` 30px round; field and select 30px, radius 7. `default` has the field's height. Control height is **not written by hand** (`h-8`, `h-[34px]`): use the variant or `h-ctrl`. A native field that can't be the `Input` uses the field's class function, never a copy of the list.
+- **Why.** Button and field in a row line up without a hand-written class; whoever writes the height by hand is left out of the next step.
+- **Check.** Control height `guard` · `tokens`.
+
+### CTRL-02 · The Entry screen has the large button
+- **Rule.** On the **Entry** screen (see ANATOMY, the Entry archetype) the button that completes is `xl` (44px), the fields `xl` (40px), and nothing is `sm`. Inside the shell, the primary stays `lg`. Every Entry screen goes on the guard's list.
+- **Why.** A single step, done now and then, calls for a large target.
+- **Check.** `guard:a-tela-de-entrada-tem-o-botao-grande`.
+
+### CTRL-03 · The button variants
+- **Rule.**
+  - **primary**: `primary` fill, white text, no shadow; hover through `primary-hover`.
+  - **destructive**: outline (MARCA-05).
+  - **outline/secondary**: card surface with the control ring; hover goes to `accent`.
+  - **ghost**: transparent until hover.
+  - **link**: ink with a solid underline at 50% of the ink, 2.5px from the text, that closes on hover; no brand color. The underline is the `sublinhado-de-link` utility from `@wicomm/tokens`, on every registry component that underlines (button, conversation, block, the badge that opens — `ChipQueAbre` and `Prioridade` with `onAbrir` —, breadcrumb) — never a copy of the classes. Dotted belongs only to inline help.
+  - **inline help** (`AjudaNoTexto`, not a button): dotted at 35% of the ink that does **not** close on hover (the `sublinhado-de-ajuda` utility), `cursor-help`, opens the tooltip on hover and on focus — a link takes you somewhere; help only tells.
+  - **split** (primary with alternatives): both halves with the same fill and height, separated by a 1px gap; with the primary blocked **or in progress**, the `▾` turns `secondary` without changing height or corners, and the state stays outside the fill, next to the `▾`.
+- **Why.** Weight grows with severity (see ANATOMY, PESO-02).
+- **Check.** Registry (the variants exist only in the kit's `button`; the underline, only in the two utilities of the tokens package: `registro.test` fails `underline` and `decoration-dotted` written by hand in a component) · `critique:primary action`.
+
+### CTRL-04 · Field
+- **Rule.** Same height and radius as the button, card surface, `input` outline. Focus = the SUP-06 ring. Disabled: `cursor-not-allowed` and 45% opacity. A field that saves has a `<label>`, not a placeholder.
+- **Why.** The placeholder disappears when the person starts typing, and with it what the field asks for.
+- **Check.** Review · `browser` (the submission guard covers the error key and the outcome, not `id`/`htmlFor`; a dedicated guard is to be written in the guards slice).
+
+### CTRL-05 · The badge has a single shape
+- **Rule.** A single shell for every badge: `inline-flex items-center gap-[5px] rounded-md px-2 py-[3px] text-[11px] font-[650] leading-[1.4] [font-stretch:96%]`, flat tint of the voice, **no outline, no blur, no bevel**. `ChipDeEstado` states a **state** and declares `tom`; `Badge` states a **value**, always in the neutral tint, and is either neutral or brand (`variant="marca"`, explicit; the default is neutral). The `neutro` state badge — `ChipDeEstado` and `ChipQueAbre` — opens with the **6px dot in its own text ink**; the ongoing one has the spinner in its place, and the voices with a hue have no dot. `Badge` never has a dot; the brand `Badge` opens with the **brand hairline** (2×10px, in the brand gradient, MARCA-03) and writes in `foreground`; the neutral one has no marker. A brand-color tint on a badge is a defect: the badge tint is a voice (COR-08). In a column of states, alignment follows the shell, not the word (the dot and the spinner push the word). A monogram (initials) is a 16px square or a 20px circle. Radius, padding, size and tint **are not the user's choice**.
+- **Why.** 40 pills in 22 constructions, with the same state at `text-[10px]` on one screen and `text-[11px]` on another. The neutral state and the neutral value have the same tint in the same shell: side by side (the state at the top, the values right below), the state read as just another value. The voices with a hue already stand apart from the neutral `Badge` by their tint, and a dot on them would be a repeated marker. A `Badge` in the brand tint and the badge of a voice with a close hue, however, get mixed up (with a red brand, the brand one and `ruim` measured ΔE2000 0.75–2.7 in dark and 4–6 in light with the composited tint), and only the lettering separated them: the brand seal spoke with the error's tint. As with the brand and the voice (MARCA-02), the separation is by shape — the seal leaves the brand tint, and what separates it from the state is the brand stroke inside the badge — shape and place: at 2px the gradient reads as a brand stroke, and the neutral state's dot is round and in the text color. The voice bar (`FILETE_DO_TOM`) never goes into a badge, so the stroke belongs only to the brand. In the neutral tint, the two tints sit ΔE76 13–18 apart in both themes, and the brand one's text pays 13.2:1 on the worst background; the hairline, decorative (the word carries the meaning), sits between 2.3 and 5.4:1 depending on the end.
+- **Check.** `guard:o-carimbo-tem-forma` · registry (the neutral one's dot, `Badge` without a dot and the hairline only on the brand one, in tests) · `browser` (in the atelier: the brand one next to `ruim` and the neutral state, on the three backgrounds) · `critique:consistency`.
+
+### CTRL-06 · Switching views has one shape
+- **Rule.** Screen tabs and the mode bar are the same control (`seletor-de-vista`) in two densities (`abas` 30px, `modos` 24px): a tinted track (`bg-foreground/[0.08]`) and a raised pill (`bg-card` + low shadow) that slides; **the state goes in the TEXT** (`foreground-2` → `foreground` + weight 650). Alternating `secondary`/`ghost` buttons in a group are a defect.
+- **Why.** The pill against the track measures 1.23:1; whatever carries the state has to be the text (6.44 → 17.90). 17 menus were measured, 11 of the same pattern written by hand in four shells.
+- **Check.** `guard:a-troca-de-vista-tem-uma-forma`.
+
+### CTRL-07 · No button has an ellipsis
+- **Rule.** Neither the label that opens one more step (*Editar componente*, not *Editar componente…*), nor the progress label (*Publicando*, not *Publicando…*). It applies to kit buttons, native buttons, menu and tab items, `aria-label`, `title` and label constants.
+- **Why.** The disabled button and the gerund already say it's running; the ellipsis turns into noise on every bar.
+- **Check.** `guard:nenhum-botao-tem-reticencias`.
+
+### CTRL-08 · Navigation item
+- **Rule.** A **40px** item with an 18px icon **and the label next to it**. Active: `bg-primary/10` with ink text. Collapsed sidebar: the label becomes a tooltip — the only place where hover as a hint is justified.
+- **Why.** An icon on its own is guesswork; the brand doesn't write (MARCA-02).
+- **Check.** Shell block (registry) · `critique:consistency`.
+
+### CTRL-09 · Icons
+- **Rule.** One library: **`lucide-react`**. A function icon has a label next to it (or `aria-label` when it is an icon button with a tooltip). Sizes: 14, 16 and 18px; the library's default stroke. The AI icon is the only component with its own gradient (`IconeDaIa`), outside the brand and the voices; using a gradient on another icon requires an ADR.
+- **Why.** Two icon libraries give two strokes and two metrics on the same bar.
+- **Check.** `guard:icone-de-uma-biblioteca` (warning on write; fails in CI).
+- *Assumed, to confirm:* sizes 14/16/18 as tokens.
+
+---
+
+<a id="motion"></a>
+## 9. Motion
+
+### MOV-01 · Motion through tokens
+- **Rule.** Duration and curve come from the frontmatter tokens (`duration-modal-abre`, `duration-menu-abre`, `duration-painel`, `ease-abre`…), never a loose `duration-200`. What enters decelerates (`ease-abre`), what leaves accelerates (`ease-fecha`), and leaving is shorter than entering — written exception: `painel` opens and closes in 200ms, because one step leaves while the other enters. Delays for opening on hover (`espiada-abre`/`espiada-fecha`) are also tokens. Initial scale: 0.97 on the modal, 0.98 on the menu.
+- **Why.** Loose durations diverge from component to component and the system loses its rhythm.
+- **Check.** `guard:o-movimento-tem-escape` (loose duration in the kit and in new code).
+
+### MOV-02 · Every animation has an escape
+- **Rule.** `animate-*` carries `motion-reduce:animate-none`; `transition*` (except `transition-colors`) carries `motion-reduce:transition-none`, in the same string. **With a variant** (`data-[state=open]:animate-in`, `hover:`), the escape is `motion-reduce:!animate-none` / `motion-reduce:!transition-none`.
+- **Why.** The variant has a specificity of 0,2,0 and the plain escape 0,1,0: without the `!`, the escape loses and the animation runs for people who asked for reduced motion.
+- **Check.** `guard:o-movimento-tem-escape`.
+
+### MOV-03 · What enters moves; what leaves disappears
+- **Rule.** A new transition plays only on arrival (`animate-in fade-in-0`), with no exit animation. A state change only swaps the color (`duration-cor`). What appears on hover/focus uses `duration-revela`. A loading veil only appears if the wait goes past 120ms (`delay-veu`), **also with reduced motion: the escape removes the fade, not the wait**.
+- **Why.** An exit animation delays the response to the gesture the person has already made.
+- **Check.** `critique:noise` · `guard:o-movimento-tem-escape`.
+
+---
+
+<a id="measure"></a>
+## 10. How it is measured
+
+### MED-01 · Color and type are checked in the browser, in the atelier
+- **Rule.** Every claim about computed color, contrast with alpha or applied font is checked **in the browser**, in the project's atelier (`/atelie`), with both themes side by side and each component marked with `data-vitrine="<name>"`. Measure with **transitions stopped** and after **restarting the dev server** when the Tailwind config changed.
+- **Why.** jsdom doesn't compute CSS. Switching the theme puts the page in transition and the browser freezes what is off screen in the old color; a new class from the config doesn't exist until the restart, and what gets measured is its absence.
+- **Check.** The critic asks for the atelier measurement when the change is about color or type.
+
+---
+
+## Rule index
+
+| Code | Rule | Check |
 |---|---|---|
-| MARCA-01 | A cor da marca é declarada | tokens |
-| MARCA-02 | A marca não escreve | guarda |
-| MARCA-03 | O gradiente vive em desenho | tokens, guarda |
-| MARCA-04 | Raster da marca nasce de script (o arquivo oficial da marca, com origem, é a exceção; o negativo dele sai por script) | guarda |
-| MARCA-05 | Destrutivo é contorno | guarda |
-| COR-01 | Duas paletas | guarda, tokens |
-| COR-02 | Neutros frios | tokens |
-| COR-03 | O matiz responde uma pergunta | guarda, crítica |
-| COR-04 | Em curso não tem matiz | crítica |
-| COR-05 | Componente declara tom | guarda |
-| COR-06 | Dois degraus e o do carimbo | guarda, navegador |
-| COR-07 | Carimbo neutro com alfa fixado | guarda, navegador |
-| COR-08 | Três canais | crítica |
-| COR-09 | Identidade declarada, num lugar só | crítica |
-| COR-10 | Peso sem saturação | crítica |
-| COR-11 | Contorno de controle a 3:1 | tokens, guarda |
-| COR-12 | Piso de contraste | tokens, navegador |
-| COR-13 | Isenção de ícone cobrada | guarda, navegador |
-| COR-14 | Opacidade não dá hierarquia | navegador, crítica |
-| COR-15 | O terminal não segue o tema | tokens, guarda |
-| TIPO-01 | Uma família, mono para medida | guarda, navegador |
-| TIPO-02 | As vozes da família | guarda |
-| TIPO-03 | Medida em mono | crítica |
-| TIPO-04 | Um título por página, `h1` | guarda |
-| DENS-01 | Instrumento | crítica |
-| DENS-02 | Site | crítica |
-| LAY-01 | O casco não rola | registro, crítica |
-| LAY-02 | Largura de página | crítica |
-| LAY-03 | Fora ≥ 2× dentro; `gap-12` no diálogo; subseção sem `gap` no pai | guarda, crítica |
-| LAY-04 | 1280px é o pior caso | crítica |
-| LAY-05 | Empilhamento declarado | revisão, navegador |
-| LAY-06 | Largura de leitura e respiro | crítica, guarda |
-| SUP-01 | Três alturas | guarda, crítica |
-| SUP-02 | Nada de vidro | guarda |
-| SUP-03 | A separação é o ar | crítica, guarda, tokens, navegador |
-| SUP-04 | Superfície se declara | guarda |
-| SUP-05 | Controle sem sombra | crítica, guarda |
-| SUP-06 | Anel só para foco | guarda, navegador |
-| SUP-07 | O que flutua cabe na tela | guarda, navegador |
-| FORMA-01 | O raio sobe com a superfície | tokens, guarda |
-| FORMA-02 | Tracejada é ausência | crítica, guarda |
-| FORMA-03 | Borda não é o padrão | crítica |
-| CTRL-01 | A escala do kit | guarda, tokens |
-| CTRL-02 | Entrada tem o botão grande | guarda |
-| CTRL-03 | Variantes de botão | registro, crítica |
-| CTRL-04 | Campo | revisão, navegador |
-| CTRL-05 | Carimbo com uma forma | guarda |
-| CTRL-06 | Troca de vista com uma forma | guarda |
-| CTRL-07 | Nenhum botão com reticências | guarda |
-| CTRL-08 | Item de navegação | registro, crítica |
-| CTRL-09 | Ícones | guarda |
-| MOV-01 | Movimento por token | guarda |
-| MOV-02 | Toda animação tem escape | guarda |
-| MOV-03 | Entra se move, sai some | crítica, guarda |
-| MED-01 | Mede-se no navegador | crítica |
+| MARCA-01 | The brand color is declared | tokens |
+| MARCA-02 | The brand doesn't write | guard |
+| MARCA-03 | The gradient lives in drawing | tokens, guard |
+| MARCA-04 | Brand rasters come from a script (the brand's official file, with its origin, is the exception; its negative comes from a script) | guard |
+| MARCA-05 | Destructive is outline | guard |
+| COR-01 | Two palettes | guard, tokens |
+| COR-02 | Cool neutrals | tokens |
+| COR-03 | Hue answers one question | guard, critique |
+| COR-04 | Ongoing has no hue | critique |
+| COR-05 | The component declares a tone | guard |
+| COR-06 | Two steps, and the badge's | guard, browser |
+| COR-07 | Neutral badge with a fixed alpha | guard, browser |
+| COR-08 | Three channels | critique |
+| COR-09 | Identity declared, in one place | critique |
+| COR-10 | Weight without saturation | critique |
+| COR-11 | Control outline at 3:1 | tokens, guard |
+| COR-12 | Contrast floor | tokens, browser |
+| COR-13 | Icon exemption enforced | guard, browser |
+| COR-14 | Opacity doesn't create hierarchy | browser, critique |
+| COR-15 | The terminal doesn't follow the theme | tokens, guard |
+| TIPO-01 | One family, mono for measures | guard, browser |
+| TIPO-02 | The family's voices | guard |
+| TIPO-03 | Measures in mono | critique |
+| TIPO-04 | One title per page, `h1` | guard |
+| DENS-01 | Instrumento | critique |
+| DENS-02 | Site | critique |
+| LAY-01 | The shell doesn't scroll | registry, critique |
+| LAY-02 | Page width | critique |
+| LAY-03 | Outside ≥ 2× inside; `gap-12` in the dialog; no `gap` on the subsections' parent | guard, critique |
+| LAY-04 | 1280px is the worst case | critique |
+| LAY-05 | Declared stacking | review, browser |
+| LAY-06 | Reading width and padding | critique, guard |
+| SUP-01 | Three heights | guard, critique |
+| SUP-02 | No glass | guard |
+| SUP-03 | Separation is air | critique, guard, tokens, browser |
+| SUP-04 | A surface declares itself | guard |
+| SUP-05 | Controls have no shadow | critique, guard |
+| SUP-06 | Ring only for focus | guard, browser |
+| SUP-07 | What floats fits on the screen | guard, browser |
+| FORMA-01 | The radius grows with the surface | tokens, guard |
+| FORMA-02 | Dashed is absence | critique, guard |
+| FORMA-03 | Border is not the default | critique |
+| CTRL-01 | The kit scale | guard, tokens |
+| CTRL-02 | Entry has the large button | guard |
+| CTRL-03 | Button variants | registry, critique |
+| CTRL-04 | Field | review, browser |
+| CTRL-05 | Badge with one shape | guard |
+| CTRL-06 | View switching with one shape | guard |
+| CTRL-07 | No button with an ellipsis | guard |
+| CTRL-08 | Navigation item | registry, critique |
+| CTRL-09 | Icons | guard |
+| MOV-01 | Motion through tokens | guard |
+| MOV-02 | Every animation has an escape | guard |
+| MOV-03 | Enters moves, leaves disappears | critique, guard |
+| MED-01 | Measured in the browser | critique |
