@@ -19,13 +19,22 @@ export const readSubset = (root) => readJson(join(root, '.claude-plugin/marketpl
 export const readCodexPlugins = (root) => readJson(join(root, '.agents/plugins/marketplace.json')).plugins.map((p) => p.name);
 
 const vendorName = (url) => url.replace(/\.git$/, '').split('/').slice(-2).join('-');
+// Vendor dirs from the old manual setup whose links we may still remove: superpowers moved to a Codex plugin.
+const MIGRATED = ['obra-superpowers'];
+
+// A symlink target (absolute or relative to ~/.agents/skills) is ours when it points inside a vendor dir this script manages.
+export function managedLink(home, subset, target) {
+  const full = resolve(home, '.agents/skills', target);
+  return [...subset.map((s) => vendorName(s.url)), ...MIGRATED]
+    .some((dir) => full.startsWith(join(home, '.agents/vendor', dir) + sep));
+}
 
 // state: { home, source, codexPlugins: string[], subset: {url,path,skills}[], vendors: string[],
 //          links: { [name]: string (symlink target) | null (anything that is not a symlink) } }
 export function codexPlan({ home, source, codexPlugins, subset, vendors, links }) {
   const vendorRoot = join(home, '.agents/vendor');
   const skillsDir = join(home, '.agents/skills');
-  const inVendor = (target) => resolve(skillsDir, target).startsWith(vendorRoot + sep);
+  const ours = (target) => target !== null && managedLink(home, subset, target);
   const steps = [{ kind: 'marketplace', target: source }];
   for (const name of codexPlugins) steps.push({ kind: 'plugin', target: `${name}@${MARKETPLACE}` });
 
@@ -40,12 +49,12 @@ export function codexPlan({ home, source, codexPlugins, subset, vendors, links }
   }
   for (const [name, from] of wanted) {
     const current = links[name];
-    if (current === undefined || (current !== null && inVendor(current) && resolve(skillsDir, current) !== from)) {
+    if (current === undefined || (ours(current) && resolve(skillsDir, current) !== from)) {
       steps.push({ kind: 'link', target: join(skillsDir, name), from });
     }
   }
   for (const [name, current] of Object.entries(links)) {
-    if (current !== null && inVendor(current) && !wanted.has(name)) steps.push({ kind: 'unlink', target: join(skillsDir, name) });
+    if (ours(current) && !wanted.has(name)) steps.push({ kind: 'unlink', target: join(skillsDir, name) });
   }
   return steps;
 }
@@ -79,6 +88,10 @@ function main(argv) {
   }
   const i = argv.indexOf('--source');
   const source = i > -1 ? argv[i + 1] : DEFAULT_SOURCE;
+  if (!source || source.startsWith('--')) {
+    console.error('usage: codex.mjs install|update [--source <owner/repo|local path>]');
+    return 2;
+  }
   for (const bin of ['git', 'codex']) {
     try { execFileSync(bin, ['--version'], { stdio: 'ignore' }); } catch {
       console.error(`${bin} not found`);
@@ -89,37 +102,53 @@ function main(argv) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
   const state = readState(home, source, root);
   for (const step of codexPlan(state)) {
-    if (step.kind === 'marketplace') {
-      // A local marketplace is read live; `upgrade` only works for git ones.
-      if (mode === 'install') run('codex', ['plugin', 'marketplace', 'add', source]);
-      else if (!existsSync(source)) run('codex', ['plugin', 'marketplace', 'upgrade', MARKETPLACE]);
-    } else if (step.kind === 'plugin') {
-      run('codex', ['plugin', 'add', step.target]); // re-adding installs the marketplace's current version
-    } else if (step.kind === 'clone') {
-      mkdirSync(dirname(step.target), { recursive: true });
-      run('git', ['clone', '--depth', '1', '--filter=blob:none', '--sparse', step.url, step.target]);
-      run('git', ['-C', step.target, 'sparse-checkout', 'set', step.path]);
-    } else if (step.kind === 'pull') {
-      run('git', ['-C', step.target, 'pull', '--ff-only']);
-    } else if (step.kind === 'link') {
-      mkdirSync(dirname(step.target), { recursive: true });
-      if (state.links[basename(step.target)] !== undefined) unlinkSync(step.target); // plan only relinks vendor symlinks
-      console.log(`link ${step.target} -> ${step.from}`);
-      symlinkSync(step.from, step.target);
-    } else if (step.kind === 'unlink') {
-      console.log(`unlink ${step.target}`);
-      unlinkSync(step.target);
+    try {
+      runStep(step, mode, source, state);
+    } catch (e) {
+      console.error(`failed: ${step.kind} ${step.target}: ${e.message}`);
+      return 1;
     }
   }
   for (const { skills } of state.subset) {
     for (const name of skills.map((s) => basename(s))) {
       const current = state.links[name];
-      if (current === null || (current && !resolve(home, '.agents/skills', current).startsWith(join(home, '.agents/vendor') + sep))) {
+      if (current !== undefined && !(current !== null && managedLink(home, state.subset, current))) {
         console.warn(`skip ${name}: ~/.agents/skills/${name} is not ours (remove it to get the toolkit's version)`);
       }
     }
   }
   return 0;
+}
+
+function runStep(step, mode, source, state) {
+  if (step.kind === 'marketplace') {
+    // A local marketplace is read live; `upgrade` only works for git ones.
+    if (mode === 'install') run('codex', ['plugin', 'marketplace', 'add', source]);
+    else if (!existsSync(source)) run('codex', ['plugin', 'marketplace', 'upgrade', MARKETPLACE]);
+  } else if (step.kind === 'plugin') {
+    run('codex', ['plugin', 'add', step.target]); // re-adding installs the marketplace's current version
+  } else if (step.kind === 'clone') {
+    mkdirSync(dirname(step.target), { recursive: true });
+    run('git', ['clone', '--depth', '1', '--filter=blob:none', '--sparse', step.url, step.target]);
+    run('git', ['-C', step.target, 'sparse-checkout', 'set', step.path]);
+  } else if (step.kind === 'pull') {
+    run('git', ['-C', step.target, 'pull', '--ff-only']);
+  } else if (step.kind === 'link') {
+    // A clone cut short before `sparse-checkout set` leaves the dir but not the skill; pull won't fix it.
+    if (!existsSync(step.from)) {
+      const vendorRoot = join(state.home, '.agents/vendor');
+      const dir = join(vendorRoot, step.from.slice(vendorRoot.length + 1).split(sep)[0]);
+      console.warn(`missing in vendor: ${step.from} — delete ${dir} and run again`);
+      return;
+    }
+    mkdirSync(dirname(step.target), { recursive: true });
+    if (state.links[basename(step.target)] !== undefined) unlinkSync(step.target); // plan only relinks vendor symlinks
+    console.log(`link ${step.target} -> ${step.from}`);
+    symlinkSync(step.from, step.target);
+  } else if (step.kind === 'unlink') {
+    console.log(`unlink ${step.target}`);
+    unlinkSync(step.target);
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));

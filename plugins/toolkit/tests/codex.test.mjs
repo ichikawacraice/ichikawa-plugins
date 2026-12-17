@@ -56,12 +56,26 @@ test('a vendor link that left the subset is unlinked; a vendor link with a stale
     ...base,
     links: {
       brainstorming: '/h/.agents/vendor/obra-superpowers/skills/brainstorming',
-      grilling: '/h/.agents/vendor/old/grilling',
+      'writing-plans': '../vendor/obra-superpowers/skills/writing-plans',
+      grilling: '/h/.agents/vendor/mattpocock-skills/old/grilling',
     },
   });
   assert.ok(steps.some((s) => s.kind === 'unlink' && s.target === '/h/.agents/skills/brainstorming'));
+  assert.ok(steps.some((s) => s.kind === 'unlink' && s.target === '/h/.agents/skills/writing-plans'), 'relative target');
   assert.ok(steps.some((s) => s.kind === 'link' && s.target === '/h/.agents/skills/grilling'));
   assert.ok(!steps.some((s) => s.kind === 'unlink' && s.target.endsWith('/grilling')));
+});
+
+test('a link into a vendor dir the script does not manage stays, even if it left the subset or is a subset name', () => {
+  const steps = codexPlan({ ...base, links: { x: '/h/.agents/vendor/someone-else/x', grilling: '/h/.agents/vendor/someone-else/grilling' } });
+  assert.ok(!steps.some((s) => /\/(x|grilling)$/.test(s.target)));
+});
+
+test('main rejects --source without a value', () => {
+  let err;
+  try { execFileSync(process.execPath, [SCRIPT, 'install', '--source'], { stdio: 'pipe' }); } catch (e) { err = e; }
+  assert.equal(err?.status, 2);
+  assert.match(String(err.stderr), /usage/);
 });
 
 test('main without git on PATH exits 1 with "git not found"', () => {
