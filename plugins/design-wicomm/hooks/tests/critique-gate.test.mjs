@@ -2,13 +2,14 @@
 // ui-critic saw them. It must never trap a session. Every case runs the script end to end in temporary repositories.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '..', 'critique-gate.mjs');
+const HOOKS = join(dirname(fileURLToPath(import.meta.url)), '..', 'hooks.json');
 
 const temporaries = [];
 after(() => temporaries.forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -27,13 +28,21 @@ const home = folder('home');
 const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: join(home, '.claude') };
 
 /** A clone with `origin/HEAD`, the project file and a committed screen. `origin: false` gives a repo without a remote; `bloqueio: null` leaves the key out. */
-function project({ bloqueio = true, origin = true } = {}) {
+function project({ bloqueio = true, origin = true, develop = false } = {}) {
   const seed = folder('seed');
   git(seed, 'init', '-q', '-b', 'main');
   write(seed, 'design/design-system.json', JSON.stringify(bloqueio === null ? { pasta: 'web' } : { pasta: 'web', bloqueio }));
   write(seed, 'web/A.tsx', 'export const A = 1;\n');
   git(seed, 'add', '.');
   git(seed, 'commit', '-q', '-m', 'seed');
+  if (develop) {
+    // unreleased work on the trunk: a screen commit that `main` (origin/HEAD) does not have
+    git(seed, 'switch', '-q', '-c', 'develop');
+    write(seed, 'web/D.tsx', 'export const D = 1;\n');
+    git(seed, 'add', '.');
+    git(seed, 'commit', '-q', '-m', 'develop work');
+    git(seed, 'switch', '-q', 'main');
+  }
   if (!origin) return seed;
   const work = join(folder('work'), 'w');
   execFileSync('git', ['clone', '-q', seed, work]);
@@ -70,6 +79,39 @@ describe('critique-gate — Stop waits for the critic once', () => {
     const p = project();
     write(p, 'web/A.tsx', 'export const A = 2;\n');
     holds(stop(p));
+  });
+  it('a develop trunk is the base, even when origin/HEAD points at main', () => {
+    const p = project({ develop: true });
+    assert.equal(git(p, 'rev-parse', '--abbrev-ref', 'origin/HEAD').trim(), 'origin/main');
+    git(p, 'switch', '-q', '-c', 'feature', 'origin/develop');
+    passes(stop(p)); // develop's screen commit is not this session's work
+    write(p, 'web/D.tsx', 'export const D = 2;\n');
+    holds(stop(p));
+  });
+  it('a repo with only origin/main still holds', () => {
+    const p = project();
+    git(p, 'remote', 'set-head', 'origin', '-d');
+    write(p, 'web/A.tsx', 'export const A = 2;\n');
+    holds(stop(p));
+  });
+  it('the state keeps the other worktrees and a broken state is never overwritten', () => {
+    const p = project();
+    const file = join(git(p, 'rev-parse', '--path-format=absolute', '--git-common-dir').trim(), 'design-wicomm-critique.json');
+    writeFileSync(file, JSON.stringify({ '/another/worktree': { critiqued: 'x' } }));
+    write(p, 'web/A.tsx', 'export const A = 2;\n');
+    passes(critic(p));
+    const state = JSON.parse(readFileSync(file, 'utf-8'));
+    assert.deepEqual(state['/another/worktree'], { critiqued: 'x' });
+    assert.match(state[p].critiqued, /^[0-9a-f]{64}$/);
+    writeFileSync(file, '{ torn');
+    passes(critic(p));
+    assert.equal(readFileSync(file, 'utf-8'), '{ torn');
+  });
+  it('hooks.json registers the gate on PostToolUse (Agent|Task) and on Stop', () => {
+    const hooks = JSON.parse(readFileSync(HOOKS, 'utf-8')).hooks;
+    const runsGate = (entries) => entries.some((e) => e.hooks.some((h) => h.command.includes('hooks/critique-gate.mjs')));
+    assert.ok(runsGate(hooks.PostToolUse.filter((e) => e.matcher === 'Agent|Task')));
+    assert.ok(runsGate(hooks.Stop));
   });
   it('Stop passes on stop_hook_active', () => {
     const p = project();
