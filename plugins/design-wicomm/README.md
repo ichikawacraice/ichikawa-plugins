@@ -40,4 +40,4 @@ node --test 'hooks/tests/*.test.mjs' 'scripts/tests/*.test.mjs'
 node evals/cases.mjs --check   # eval folders match the list
 ```
 
-The `@wicomm/tokens` and `@wicomm/guardas` packages and the registry live in the atelier repository (`ichikawacraice/wicomm-atelie`); the copies the scripts load (`scripts/lib/`, `scripts/data/tokens-wicomm.json`) have no automatic check here: when the package changes, copy them again by hand.
+The `@wicomm/tokens` and `@wicomm/guardas` packages and the registry live in the atelier repository (`ichikawacraice/wicomm-atelie`); the copies the scripts load (`scripts/lib/`, `scripts/data/tokens-wicomm.json`) are checked by `scripts/tests/atelier-copy.test.mjs` against the atelier commit pinned in `scripts/data/atelier.json` (together with `base/`, `theme/` and the logos). To follow the atelier, copy the files and move `commit`.
