@@ -39,8 +39,30 @@ const strip = (v, keys) =>
   : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !keys.includes(k)).map(([k, x]) => [k, strip(x, keys)]))
   : v;
 
-test('the pinned commit is on the atelier main', () => {
-  execFileSync('git', ['-C', root(), 'merge-base', '--is-ancestor', commit, 'origin/main'], { stdio: 'pipe' });
+const missing = (dir, why) =>
+  new Error(`Cannot use the atelier checkout in ${dir}. Set WICOMM_ATELIE to a checkout of ichikawacraice/wicomm-atelie, or run: git -C ${dir} fetch origin main. (${why})`);
+
+// Same error contract as fromAtelier: a missing checkout explains itself, a commit off main says what to move.
+function assertPinnedOnMain() {
+  const dir = root();
+  try {
+    execFileSync('git', ['-C', dir, 'merge-base', '--is-ancestor', commit, 'origin/main'], { stdio: 'pipe' });
+  } catch (e) {
+    if (e.status === 1) throw new Error(`the pinned commit ${commit} is not on the atelier origin/main: move \`commit\` in scripts/data/atelier.json`);
+    throw missing(dir, String(e.stderr ?? e.message).trim());
+  }
+}
+
+test('the pinned commit is on the atelier main', () => assertPinnedOnMain());
+
+test('explains a missing atelier on the ancestor check too', () => {
+  const before = process.env.WICOMM_ATELIE;
+  process.env.WICOMM_ATELIE = '/nonexistent';
+  try {
+    assert.throws(assertPinnedOnMain, (e) => e.message.includes('WICOMM_ATELIE') && e.message.includes('git -C /nonexistent fetch origin main'));
+  } finally {
+    if (before === undefined) delete process.env.WICOMM_ATELIE; else process.env.WICOMM_ATELIE = before;
+  }
 });
 
 for (const f of ['DESIGN', 'ANATOMY', 'CONVENTIONS']) {
