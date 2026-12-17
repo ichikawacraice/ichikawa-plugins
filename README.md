@@ -255,6 +255,8 @@ Any plugin gets a button with a `bar.json` at its root: `id`, `label`, `command`
 
 ### The base everything follows
 
+Base 1.0.0, with the `#FF004B` brand, copied from the atelier (the plugin pins the commit and a test checks the copy).
+
 | Document | What it defines |
 |---|---|
 | [`DESIGN.md`](plugins/design-wicomm/base/DESIGN.md) | **How it looks:** brand, color (the hue answers *"what does this ask of you?"*), typography, density, layout and rhythm, motion. |

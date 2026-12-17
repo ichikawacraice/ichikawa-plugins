@@ -33,8 +33,8 @@ describe('measure-contrast (6): the COR-12 matrix and COR-11 without importing a
     assert.deepEqual(m.light.worst['--foreground'], { ratio: 13.01, floor: 14, passes: false, background: '--accent' });
     assert.deepEqual(m.light.transparent, ['--input']);
     assert.ok(m.light.rows.filter((l) => l.rule === 'COR-11').every((l) => !l.passes), 'a transparent outline does not pass');
-    assert.deepEqual(m.light.brand, { primary: '#FF012E', same: false, fromTheme: '#F30B42', theme: 'Wicomm' });
-    assert.match(toMarkdown(m), /the one of theme Wicomm is #F30B42/);
+    assert.deepEqual(m.light.brand, { primary: '#FF012E', same: false, fromTheme: '#FF004B', theme: 'Wicomm' });
+    assert.match(toMarkdown(m), /the one of theme Wicomm is #FF004B/);
   });
   it('the brand and the accepted ratio come from the theme: another theme measures its own brand, on its own floor', () => {
     const other = measureTheme(OTHER);

@@ -1,6 +1,6 @@
 ---
 name: design-system
-version: 0.32.0
+version: 1.0.0
 description: The front-end engineering conventions of the system's React apps — what the code does so the design direction and the anatomy stay true.
 ---
 
@@ -42,6 +42,11 @@ description: The front-end engineering conventions of the system's React apps �
 - **Rule.** An element that gets hidden (by the `hidden` attribute or class) doesn't carry a display utility (`flex`, `grid`, `block`, not even with a screen prefix, `md:grid`) in the same class. The component hides a **wrapper** that has only the `id` and `hidden`, and the caller's class goes on an inner element. The test passes a `className` with a responsive display and asserts the wrapper is hidden (`toHaveClass("hidden")` or the attribute), because jsdom doesn't apply CSS and `toBeVisible` passes with the body in view.
 - **Why.** The class beats the attribute: `[hidden]` is a low-weight browser rule, and Tailwind's `flex` overrides it. The closed body of a collapsible block stayed open, with the test green. Putting `hidden` last in `cn` isn't enough: `tailwind-merge` only discards the unprefixed display, and `md:grid` reopens the body from 768px.
 - **Check.** Code review · the collapsing component's test.
+
+### CONV-28 · The palette steps the kit uses are pinned
+- **Rule.** Every palette step a kit component uses (`emerald-700`, `amber-800`…) is pinned in `@theme` with the Tailwind v3 hex (`--color-<tone>-<step>`), and `@wicomm/tokens` ships it. A test locks it: a step used and not pinned, or pinned with another hex, fails. A project doesn't redeclare a pinned step.
+- **Why.** Tailwind v4 writes its palette in oklch, close to the v3 hex but not the same color: the contrast of each voice (COR-06) was measured on values that would no longer be on the screen, and no test would notice.
+- **Check.** `tokens` (the pinned palette uses the v3 hex and covers every step the registry uses).
 
 <a id="state"></a>
 ## 2. Screen state
@@ -222,6 +227,7 @@ Contrast, the focus ring and the motion escape are already DESIGN rules (COR-11,
 | CONV-04 | No loose values | hook, guard |
 | CONV-05 | The scale reads the content box | review |
 | CONV-27 | `hidden` without a display class | review, tests |
+| CONV-28 | The palette is pinned in v3 hex | tokens |
 | CONV-06 | View state in the URL, no server | guard |
 | CONV-07 | Visible async action | guard |
 | CONV-08 | Effect at once, refusal undoes | audit, review |
