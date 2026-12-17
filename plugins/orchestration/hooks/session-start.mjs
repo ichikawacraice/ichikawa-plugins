@@ -40,7 +40,7 @@ const DECLARES_AFFECTED = /afetad|affected|vitest related|--changed|test:changed
 
 /**
  * A project with a test script in the root `package.json` and a `CLAUDE.md` that doesn't declare the affected-tests
- * command: the line that sends the session to `orchestration:lean-tests` before running tests. `null` otherwise.
+ * command: the line that sends the session to `toolkit:lean-tests` before running tests. `null` otherwise.
  */
 export function testsNotice(cwd) {
   const root = repoRoot(cwd);
@@ -51,7 +51,7 @@ export function testsNotice(cwd) {
   if (typeof test !== 'string' || NO_TEST.test(test)) return null;
   const instructions = readOrEmpty(join(root, 'CLAUDE.md')) + readOrEmpty(join(root, '.claude', 'CLAUDE.md'));
   if (DECLARES_AFFECTED.test(instructions)) return null;
-  return "This project has tests, but its `CLAUDE.md` doesn't declare the affected-tests command: before running the whole suite during the work, follow the Diagnosis in `orchestration:lean-tests` and propose to the operator the step that fits (and the `CLAUDE.md` lines).";
+  return "This project has tests, but its `CLAUDE.md` doesn't declare the affected-tests command: before running the whole suite during the work, follow the Diagnosis in `toolkit:lean-tests` and propose to the operator the step that fits (and the `CLAUDE.md` lines).";
 }
 
 /**

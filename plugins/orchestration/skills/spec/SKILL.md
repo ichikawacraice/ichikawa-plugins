@@ -7,7 +7,7 @@ description: Maintains the specs of a project that already works with them — o
 
 # Spec
 
-A spec is a contract: where a component's behavior is decided, before the code. This skill is **optional** — it only applies in a project that already uses specs. Without a specs folder, the design lives in `docs/plans/` (`orchestration:brainstorming`, `orchestration:plan`) and the structural decision in an ADR (`orchestration:adr`); don't open a collection of specs on your own.
+A spec is a contract: where a component's behavior is decided, before the code. This skill is **optional** — it only applies in a project that already uses specs. Without a specs folder, the design lives in `docs/plans/` (`superpowers:brainstorming`, `superpowers:writing-plans`) and the structural decision in an ADR (`mattpocock-skills:domain-modeling`); don't open a collection of specs on your own.
 
 **The rule that governs everything:** a divergence between what the spec says and what the code does is a bug, and it gets fixed **in the same session** — fixing the code or the spec, never leaving the two to disagree until tomorrow.
 
@@ -40,7 +40,7 @@ When status and nuance share the field, invented states show up ("Partially impl
 
 ## Spec and plan
 
-The spec says **what** and **why**, and lives as long as the component does. The plan says **how** and **in what order**, and goes stale once the branch is in. A new requirement is born in the spec (or in the plan's design, in a project without specs); an implementation step is born in the plan. A plan that contradicts the spec: the spec rules, and the contradiction becomes a recorded `Decision:` (`orchestration:execute-plan`).
+The spec says **what** and **why**, and lives as long as the component does. The plan says **how** and **in what order**, and goes stale once the branch is in. A new requirement is born in the spec (or in the plan's design, in a project without specs); an implementation step is born in the plan. A plan that contradicts the spec: the spec rules, and the contradiction becomes a recorded `Decision:` (`superpowers:subagent-driven-development`).
 
 ## Legacy project: extracting the spec from the code
 

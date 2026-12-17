@@ -32,8 +32,8 @@ export function reminder(prompt) {
   const text = String(prompt ?? '').trim();
   if (!text || text.startsWith('/') || AUTOMATIC.test(text)) return null;
   const lines = [];
-  if (BUG.test(text)) lines.push('The request looks like a bug: call `orchestration:debug` with the Skill tool before touching the code.');
-  if (NEW.test(text)) lines.push('A request for something new or vague: call `orchestration:brainstorming` with the Skill tool before the plan (skip only if the request already decides everything, and say so).');
+  if (BUG.test(text)) lines.push('The request looks like a bug: call `superpowers:systematic-debugging` with the Skill tool before touching the code.');
+  if (NEW.test(text)) lines.push('A request for something new or vague: call `superpowers:brainstorming` with the Skill tool before the plan (skip only if the request already decides everything, and say so).');
   return lines.length ? lines.join('\n') : null;
 }
 

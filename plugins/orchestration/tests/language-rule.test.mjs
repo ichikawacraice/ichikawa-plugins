@@ -17,7 +17,6 @@ const REPORT_ONLY = [
   'plugins/orchestration/agents/explorer.md', // read-only search
   'plugins/orchestration/agents/reviewer.md', // read-only review
   'plugins/orchestration/skills/away/SKILL.md', // toggles away mode in ~/.claude/ichikawa; no artifact
-  'plugins/orchestration/skills/verify-before-done/SKILL.md', // reports command output
   'plugins/security/agents/mapper.md', // read-only surface map
   'plugins/security/agents/reviewer.md', // read-only findings
   'plugins/security/agents/variants.md', // read-only variant hunt

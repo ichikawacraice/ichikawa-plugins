@@ -16,7 +16,7 @@ function repo({ pkg, claude } = {}) {
 
 test("testsNotice asks for the affected-tests command only in a project with tests and a CLAUDE.md that doesn't declare it", () => {
   const without = repo({ pkg: { scripts: { test: 'vitest run' } }, claude: '# Project\\nnpm test runs everything' });
-  assert.match(testsNotice(join(without, 'src', 'deep')), /orchestration:lean-tests/);
+  assert.match(testsNotice(join(without, 'src', 'deep')), /toolkit:lean-tests/);
   assert.equal(testsNotice(repo({ pkg: { scripts: { test: 'vitest run' } }, claude: '- Affected tests: `pnpm test:affected`' })), null);
   assert.equal(testsNotice(repo({ pkg: { scripts: { test: 'echo "Error: no test specified" && exit 1' } } })), null);
   assert.equal(testsNotice(repo({ pkg: { scripts: { build: 'tsc' } } })), null);

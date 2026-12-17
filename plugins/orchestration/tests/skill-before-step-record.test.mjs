@@ -24,7 +24,11 @@ test('rules and owner say to call through the Skill tool, without the summary ar
   assert.match(read('plugins/orchestration/rules.md'), /Skill tool/);
   const owner = read('plugins/orchestration/skills/owner/SKILL.md');
   assert.match(owner, /Skill tool/);
-  assert.doesNotMatch(owner, /`orchestration:plan` →/);
+  assert.doesNotMatch(owner, /`superpowers:writing-plans` →/);
+  // writing-plans defaults to docs/superpowers/plans/: the owner hands it the path the hooks and Inari read.
+  assert.match(owner, /superpowers:writing-plans/);
+  assert.match(owner, /docs\/plans\//);
+  assert.doesNotMatch(owner, /orchestration:(?:plan|execute-plan|debug|tdd|verify-before-done|finish-branch|review|ui-tests|adr)\b/);
 });
 
 test('README cites both hooks', () => {
