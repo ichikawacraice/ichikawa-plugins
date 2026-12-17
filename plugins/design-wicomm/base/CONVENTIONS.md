@@ -1,6 +1,6 @@
 ---
 name: design-system
-version: 1.0.0
+version: 1.2.0
 description: The front-end engineering conventions of the system's React apps — what the code does so the design direction and the anatomy stay true.
 ---
 
@@ -59,7 +59,7 @@ description: The front-end engineering conventions of the system's React apps �
 ### CONV-07 · An async action has a visible state and survives F5
 - **Rule.** See ANATOMY, EST-03. In code: the run's state lives on the server (database or file), never in a module variable; the screen observes **the action** (its own id and state), never a side effect of it; it revalidates on `visibilitychange`; whoever enqueues work observes what it enqueued.
 - **Why.** A module variable evaporates on recompile; observing a side effect leaves the screen spinning when the action failed without an effect.
-- **Check.** A per-project `guard` (whoever triggers observes).
+- **Check.** `guard:quem-dispara-observa` (per project: the `dispara` and `observa` lists).
 
 ### CONV-08 · The effect shows at once, and a refusal undoes it
 - **Rule.** A gesture that saves may show its effect at once (optimistic); if the server refuses, the screen **undoes** it and states the reason in the gesture's block. An optimistic effect with no refusal path is a defect.
@@ -90,7 +90,7 @@ description: The front-end engineering conventions of the system's React apps �
 ### CONV-11 · Interface text cites no document or internal identifier
 - **Rule.** See ANATOMY, MSG-05. It also applies to logs, state details and errors that originate on the server and reach the screen. A database field name (`item_id`) is not interface text either.
 - **Why.** A markup guard proves the text cites no document; it doesn't prove it's readable — and green shouldn't be read as if it proved that.
-- **Check.** `guard:o-texto-da-tela-nao-cita-documento` · copy review.
+- **Check.** `guard:o-texto-da-tela-nao-cita-documento` (with `citacoes`, the project adds its own internal ids, such as roadmap items) · copy review.
 
 ### CONV-12 · The screen's glossary may differ from the code's, and the mismatch is declared
 - **Rule.** When the word the person sees differs from the name in the code (table, route, type), the project writes the pair in its `CLAUDE.md` or `PRODUCT.md`. Interface text uses the screen's glossary; code uses the database's.

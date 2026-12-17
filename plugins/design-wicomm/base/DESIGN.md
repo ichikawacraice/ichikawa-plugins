@@ -1,6 +1,6 @@
 ---
 name: design-system
-version: 1.0.0
+version: 1.2.0
 description: The design direction of the system's React apps — how a screen looks, with the rule, the measured why and how each rule is checked.
 colors:
   marca: "from the theme (temas/<id>/tema.tokens.json, slot marca): color, hover, on, tint and gradient, in both themes"
@@ -270,12 +270,12 @@ The system is **reserved**: color says little, and when it speaks it answers a s
 ### COR-11 · A control outline pays 3:1; decorative separation owes nothing
 - **Rule.** Two line tokens with different jobs: `input` is the **control outline** and pays **3:1** against `background`, `card`, `muted` and `accent`, in both themes; `border` and `anel` are decorative. The utility that draws the control outline uses `input`, never `anel`.
 - **Why.** The control outline was once `transparent` (twelve invisible fields) and, later, the utility spent the decorative token: every white `outline` button on white (1.23:1).
-- **Check.** `tokens` (ratio of `input`) · `guard:os-tokens-pagam-o-piso`.
+- **Check.** `tokens` (ratio of `input` on `background`, `card`, `muted`, `accent` and `chao`) · `guard:os-tokens-pagam-o-piso`.
 
 ### COR-12 · Contrast floor
 - **Rule.** Normal text **4.5:1**; large text (≥ 24px, or ≥ 18.66px with weight ≥ 700) **3:1**; an icon that carries information **3:1**; a disabled control is exempt. Ink ramp measured on the worst background: `foreground` ≥ 14, `foreground-2` ≥ 5.9, `muted-foreground` ≥ 4.6.
 - **Why.** The two worst defects of the source product were invisible to hundreds of green tests: only measurement catches them.
-- **Check.** `tokens` (opaque pairs) · `browser` (pairs with alpha).
+- **Check.** `tokens` (opaque pairs: the field outline, the dot and the dense text of each voice, the badge text, and the seal glyph on its composited tint) · `guard:os-tokens-pagam-o-piso` · `guard:o-selo-paga-o-piso` · `browser` (pairs with alpha).
 
 ### COR-13 · An icon is exempt from contrast only if it is decoration, and the exemption is enforced
 - **Rule.** An icon that is the **only sign** of a function (a select's chevron) pays 3:1. Exemption only for decoration, with `aria-hidden` and the nearest click target being the labeled element itself — and whoever exempts writes the condition that kills the exemption.
@@ -398,7 +398,7 @@ Each app declares its density in the project file, `design/design-system.json` (
 ### SUP-01 · Three heights, and only three
 - **Rule.** **Floor** (the page: `background`, nothing else; inside a window, `chao`, SUP-08) · **component** (card, panel, table, block, meter: opaque `card` + the 1px `border` outline, **no shadow** — the `superficie` utility) · **floating** (dialog, menu, tooltip, notice, dragged item: `card` + `superficie-flutuante`). **A shadow only on what lifts or floats:** the dragged board item (`sombra-do-item`), what sticks over the scrolling content (`--superficie-sombra`), the view picker's pill (CTRL-06) and the floating layer. `superficie-alta` only for hover and component selection. There is no component inside a component.
 - **Why.** Extra surface levels were removed on the same day they were born: the hierarchy became unreadable. A shadow on every component made everything look clickable and draggable; the outline separates without promising a gesture, and leaves the shadow to say *this lifts*.
-- **Check.** `guard:conteudo-mora-em-superficie` · `tokens` (the `superficie` utility is `card` + 1px `border`, with no `box-shadow`) · `critique:noise`.
+- **Check.** `guard:conteudo-mora-em-superficie` · `guard:a-mesa-nao-desenha-camada-a-mao` (a layer over the screen, `fixed inset-0`, comes from the kit, never by hand in screen code) · `tokens` (the `superficie` utility is `card` + 1px `border`, with no `box-shadow`) · `critique:noise`.
 
 ### SUP-02 · No glass
 - **Rule.** No translucency as depth: no `backdrop-blur`, no background with alpha as a surface, no bevel.
@@ -428,12 +428,12 @@ Each app declares its density in the project file, `design/design-system.json` (
 ### SUP-07 · What floats fits on the screen
 - **Rule.** Every anchored floating element (menu, submenu, picker, popover, hover card, tooltip) flips side when space runs out, **8px from the window edge** (`collisionPadding`), and limits its height to the visible space (`max-h-(--radix-…-available-height)`), scrolling inside (`overflow-y-auto`). Flipping is never turned off (`avoidCollisions={false}`). The kit's components already comply; whoever uses the primitive directly complies by hand.
 - **Why.** A long menu that always opens downward, opened near the bottom of the screen, cuts off the list: the last rows are outside the window and can't be clicked. Tests in jsdom don't measure layout, and the defect only shows up on the user's screen.
-- **Check.** `guard:o-que-flutua-cabe-na-tela` · `browser` (the long menu near the bottom edge, in the atelier).
+- **Check.** `guard:o-que-flutua-cabe-na-tela` · `guard:a-mesa-nao-desenha-camada-a-mao` (a hand-drawn layer neither traps focus nor closes on Esc) · `browser` (the long menu near the bottom edge, in the atelier).
 
 ### SUP-08 · Every page has the same floor; `chao` lives only in a window
 - **Rule.** Every page has the same background (`background`), whatever its archetype. The `chao` token lives **only inside a window** (dialog, side panel), under its components: a window with a field, or with two or more subjects, is floor + components (DENS-02). A page never paints itself `chao`, `muted` or another floor color.
 - **Why.** Pages with different floors read as different products, and a page painted in the window's floor took away the step that lifts the window. The window floor exists to lift the white components of a form; on a page, `background` already does it.
-- **Check.** `critique:consistency` · `tokens` (`card` × `chao` ≥ 1.09, SUP-03).
+- **Check.** `guard:toda-pagina-tem-o-mesmo-fundo` (a full-height container paints only `bg-background`; `bg-chao` only in a file that mounts or declares a window piece) · `critique:consistency` · `tokens` (`card` × `chao` ≥ 1.09, SUP-03).
 
 ---
 
@@ -490,7 +490,7 @@ Each app declares its density in the project file, `design/design-system.json` (
 ### CTRL-05 · The badge has a single shape
 - **Rule.** A single shell for every badge: `inline-flex items-center gap-[5px] rounded-md px-2 py-[3px] text-[11px] font-[650] leading-[1.4] [font-stretch:96%]`, flat tint of the voice, **no outline, no blur, no bevel**. `ChipDeEstado` states a **state** and declares `tom`; `Badge` states a **value**, always in the neutral tint, and is either neutral or brand (`variant="marca"`, explicit; the default is neutral). The `neutro` state badge — `ChipDeEstado` and `ChipQueAbre` — opens with the **6px dot in its own text ink**; the ongoing one has the spinner in its place, and the voices with a hue have no dot. `Badge` never has a dot; the brand `Badge` opens with the **brand hairline** (2×10px, in the brand gradient, MARCA-03) and writes in `foreground`; the neutral one has no marker. A brand-color tint on a badge is a defect: the badge tint is a voice (COR-08). In a column of states, alignment follows the shell, not the word (the dot and the spinner push the word). A monogram (initials) is a 16px square or a 20px circle. Radius, padding, size and tint **are not the user's choice**.
 - **Why.** 40 pills in 22 constructions, with the same state at `text-[10px]` on one screen and `text-[11px]` on another. The neutral state and the neutral value have the same tint in the same shell: side by side (the state at the top, the values right below), the state read as just another value. The voices with a hue already stand apart from the neutral `Badge` by their tint, and a dot on them would be a repeated marker. A `Badge` in the brand tint and the badge of a voice with a close hue, however, get mixed up (with a red brand, the brand one and `ruim` measured ΔE2000 0.75–2.7 in dark and 4–6 in light with the composited tint), and only the lettering separated them: the brand seal spoke with the error's tint. As with the brand and the voice (MARCA-02), the separation is by shape — the seal leaves the brand tint, and what separates it from the state is the brand stroke inside the badge — shape and place: at 2px the gradient reads as a brand stroke, and the neutral state's dot is round and in the text color. The voice bar (`FILETE_DO_TOM`) never goes into a badge, so the stroke belongs only to the brand. In the neutral tint, the two tints sit ΔE76 13–18 apart in both themes, and the brand one's text pays 13.2:1 on the worst background; the hairline, decorative (the word carries the meaning), sits between 2.3 and 5.4:1 depending on the end.
-- **Check.** `guard:o-carimbo-tem-forma` · registry (the neutral one's dot, `Badge` without a dot and the hairline only on the brand one, in tests) · `browser` (in the atelier: the brand one next to `ruim` and the neutral state, on the three backgrounds) · `critique:consistency`.
+- **Check.** `guard:o-carimbo-tem-forma` · `guard:estado-e-sempre-chip` (a state word painted with a voice reaches the screen only in `ChipDeEstado` or `Estado`) · registry (the neutral one's dot, `Badge` without a dot and the hairline only on the brand one, in tests) · `browser` (in the atelier: the brand one next to `ruim` and the neutral state, on the three backgrounds) · `critique:consistency`.
 
 ### CTRL-06 · Switching views has one shape
 - **Rule.** Screen tabs and the mode bar are the same control (`seletor-de-vista`) in two densities (`abas` 30px, `modos` 24px): a tinted track (`bg-foreground/[0.08]`) and a raised pill (`bg-card` + low shadow) that slides; **the state goes in the TEXT** (`foreground-2` → `foreground` + weight 650). Alternating `secondary`/`ghost` buttons in a group are a defect.
@@ -565,7 +565,7 @@ Each app declares its density in the project file, `design/design-system.json` (
 | COR-09 | Identity declared, in one place | critique |
 | COR-10 | Weight without saturation | critique |
 | COR-11 | Control outline at 3:1 | tokens, guard |
-| COR-12 | Contrast floor | tokens, browser |
+| COR-12 | Contrast floor | tokens, guard, browser |
 | COR-13 | Icon exemption enforced | guard, browser |
 | COR-14 | Opacity doesn't create hierarchy | browser, critique |
 | COR-15 | The terminal doesn't follow the theme | tokens, guard |
@@ -588,7 +588,7 @@ Each app declares its density in the project file, `design/design-system.json` (
 | SUP-05 | Controls have no shadow | critique, guard |
 | SUP-06 | Ring only for focus | guard, browser |
 | SUP-07 | What floats fits on the screen | guard, browser |
-| SUP-08 | The same floor on every page; `chao` only in a window | critique, tokens |
+| SUP-08 | The same floor on every page; `chao` only in a window | guard, critique, tokens |
 | FORMA-01 | The radius grows with the surface | tokens, guard |
 | FORMA-02 | Dashed is absence | critique, guard |
 | FORMA-03 | Border for the shell, controls and diagrams | critique |
