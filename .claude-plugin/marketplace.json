@@ -38,13 +38,6 @@
       "description": "Our process skills (lean-tests, ui-tests, safe-migrations, click-audit, performance, technical-seo, delivery-flow, google-cloud) plus the official and community skill packs they depend on."
     },
     {
-      "name": "superpowers",
-      "source": {
-        "source": "github",
-        "repo": "obra/superpowers"
-      }
-    },
-    {
       "name": "mattpocock-skills",
       "source": {
         "source": "git-subdir",
@@ -73,7 +66,8 @@
       "strict": false,
       "skills": [
         "./composition-patterns",
-        "./react-best-practices"
+        "./react-best-practices",
+        "./web-design-guidelines"
       ]
     },
     {
