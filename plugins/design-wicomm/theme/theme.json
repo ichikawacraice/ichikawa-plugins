@@ -24,5 +24,8 @@
   "contrasteAceitoSobreAMarca": 3.92,
   "registro": {
     "prefixo": "@wicomm"
+  },
+  "espera": {
+    "spinner": null
   }
 }

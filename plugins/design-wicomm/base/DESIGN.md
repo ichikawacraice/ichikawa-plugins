@@ -1,6 +1,6 @@
 ---
 name: design-system
-version: 1.2.0
+version: 1.8.0
 description: The design direction of the system's React apps — how a screen looks, with the rule, the measured why and how each rule is checked.
 colors:
   marca: "from the theme (temas/<id>/tema.tokens.json, slot marca): color, hover, on, tint and gradient, in both themes"
@@ -40,6 +40,22 @@ colors:
     border: "#252B36"
     input: "#737A8A"
     anel: "rgba(255, 255, 255, .10)"
+  barra:
+    claro:
+      barra: "#0A0A0B"
+      barra-foreground: "#FFFFFF"
+      barra-foreground-2: "#C9CDD6"
+      barra-contorno: "#6B7285"
+      barra-realce: "#21252F"
+      barra-filete: "rgba(255, 255, 255, .08)"
+    escuro:
+      barra: "#0A0A0B"
+      barra-foreground: "#F2F4F8"
+      barra-foreground-2: "#C9CDD6"
+      barra-contorno: "#7F8697"
+      barra-realce: "#21252F"
+      barra-filete: "rgba(255, 255, 255, .10)"
+    primario-hover: "the theme's hover (marca.hover), in both themes"
   vozes:
     ok: emerald
     espera: amber
@@ -66,7 +82,7 @@ typography:
     text-sm: "14px — body at site density; name of the row group at instrumento density"
     text-peca: "18px / 26px — the size of t-peca, for a component title outside the voice"
     controle: "13px (default button and field), 12px (sm), 14px (lg)"
-    text-legenda: "11px — tag, caption, badge"
+    text-legenda: "11px — tag, caption"
 rounded:
   container: "16px (rounded-2xl) — screen card, panel, table, dialog"
   cartao: "14px (rounded-cartao) — board card and list card"
@@ -74,9 +90,9 @@ rounded:
   agrupador: "12px (rounded-xl) — popover, menu, open select, tint step"
   dica: "10px (rounded-lg = --radius) — tooltip"
   ctrl: "8px (rounded-ctrl) — default and lg button, field, select"
-  md: "rounded-md — badge, sm button (8px from the config; the source code claims 6px: measure in the atelier)"
+  md: "rounded-md — sm button (8px from the config; the source code claims 6px: measure in the atelier)"
   marcacao: "5px — checkbox"
-  full: "9999px — icon button, counter, handle"
+  full: "9999px — icon button, counter, handle, badge"
 largura:
   medida: "78ch (max-w-medida) — running text"
   pagina: "1600px (max-w-[100rem])"
@@ -319,7 +335,7 @@ The system is **reserved**: color says little, and when it speaks it answers a s
   | `t-medida` | 12, mono | a number that gets compared (TIPO-03) |
   Outside the voices, only the frontmatter's utility sizes (`text-peca`, the size of `t-peca`; `text-sm` for the body at site density and, with weight 600, for the name of the row group and of the board column at instrumento density; `text-controle font-medium leading-snug`, 13/500, for the board item title, which identifies the item without weighing like a block name; the kit's control sizes; `text-legenda`). `text-[15px]` and the like are a defect; so is a voice written by hand (`text-xl font-bold tracking-tight` instead of `t-display`).
 - **Why.** The column header role never had a voice and was written by hand in 47 places, in 11 ways; a screen title in the previous voice got past a scan that only looked at one file type. The group name at the same size as the row (12px, with only the extra weight) couldn't be found while scrolling a list of six groups. With the screen title at 23, the component title at 16 and the block title at 15, the three barely told apart, and the person didn't find the sentence that answers the screen: hence the 32/18 steps and a voice for the answer.
-- **Check.** `guard:o-rotulo-tem-duas-vozes` · `guard:o-titulo-da-pagina-e-um-so` · arbitrary value `guard` (warning on write; fails in CI) · `critique:hierarchy` (at most one `t-resposta` per screen).
+- **Check.** `guard:o-rotulo-tem-duas-vozes` · `guard:o-titulo-da-pagina-e-um-so` · `guard:o-titulo-do-cartao-e-a-faixa` (the `t-peca` voice, or `VOZ_DO_TITULO_DA_PECA`, written outside the kit) · arbitrary value `guard` (warning on write; fails in CI) · `critique:hierarchy` (at most one `t-resposta` per screen).
 
 ### TIPO-03 · Measures in mono
 - **Rule.** Every number someone will compare with another number — cost, quantity, id, key, delta — is set in `t-medida` (mono, tabular figures).
@@ -327,7 +343,7 @@ The system is **reserved**: color says little, and when it speaks it answers a s
 - **Check.** `critique:consistency`.
 
 ### TIPO-04 · The page title is a single one, and it is an `h1`
-- **Rule.** A screen has **one** title, an `h1` in the `t-display` voice, wherever the screen builds it (page or component). In the Editor, the `h1` is the object's name inside `BarraDoEditor`, in the `t-titulo` voice. A title is never empty or a single symbol: when the distinctive part of the name is empty, it gets a name.
+- **Rule.** A screen has **one** title, an `h1` in the `t-display` voice, wherever the screen builds it (page or component). In the Editor, the `h1` is the object's name inside `BarraDoEditor` (`NomeDoEditor`, in `ondeEstou`), in the `t-titulo` voice. A title is never empty or a single symbol: when the distinctive part of the name is empty, it gets a name.
 - **Why.** Two titles compete to answer "where am I"; a one-character title (`/`) met the letter of "not empty" and not its spirit. In the Editor, 32px on a 44px bar would compete with the canvas (PRIN-02).
 - **Check.** `guard:o-titulo-da-pagina-e-um-so`.
 
@@ -386,7 +402,7 @@ Each app declares its density in the project file, `design/design-system.json` (
 - **Check.** Code review · `browser`.
 
 ### LAY-06 · Reading width and scroll padding are tokens
-- **Rule.** Running text goes to `max-w-medida` (78ch). The padding of a scrolling column comes from the kit's scroll component, in one of three densities (`padrao` `px-5 pb-6`, `compacta` `px-4 pb-5`, `solta` only `pb-6`), never from hand-written padding.
+- **Rule.** Running text goes to `max-w-medida` (78ch). The padding of a scrolling column comes from the kit's scroll component, in one of five densities (`padrao` `px-5 pb-6`, `compacta` `px-4 pb-5`, `solta` only `pb-6`, `inteira` `px-5 pt-5 pb-6` for a reading column with no panel top above it, `miolo` `px-7 pt-5 pb-10` for the wide reading body), never from hand-written padding.
 - **Why.** A reading line that is too long is tiring; column padding written by hand diverges between neighboring columns.
 - **Check.** `critique:density` · arbitrary value `guard`.
 
@@ -396,9 +412,9 @@ Each app declares its density in the project file, `design/design-system.json` (
 ## 6. Surface and depth
 
 ### SUP-01 · Three heights, and only three
-- **Rule.** **Floor** (the page: `background`, nothing else; inside a window, `chao`, SUP-08) · **component** (card, panel, table, block, meter: opaque `card` + the 1px `border` outline, **no shadow** — the `superficie` utility) · **floating** (dialog, menu, tooltip, notice, dragged item: `card` + `superficie-flutuante`). **A shadow only on what lifts or floats:** the dragged board item (`sombra-do-item`), what sticks over the scrolling content (`--superficie-sombra`), the view picker's pill (CTRL-06) and the floating layer. `superficie-alta` only for hover and component selection. There is no component inside a component.
+- **Rule.** **Floor** (the page: `background`, nothing else; inside a window, `chao`, SUP-08) · **component** (card, panel, table, block, meter: opaque `card` + the 1px `border` outline, **no shadow** — the `superficie` utility) · **floating** (dialog, menu, notice, dragged item: `card` + `superficie-flutuante`); the **tooltip** floats on the dark bar instead (`data-tema="barra"`: `bg-barra`, `shadow-barra`, the `barra-filete` ring), the same black in both themes. **A shadow only on what lifts or floats:** the dragged board item (`sombra-do-item`), what sticks over the scrolling content (`--superficie-sombra`), the view picker's pill (CTRL-06) and the floating layer. `superficie-alta` only for hover and component selection. There is no component inside a component.
 - **Why.** Extra surface levels were removed on the same day they were born: the hierarchy became unreadable. A shadow on every component made everything look clickable and draggable; the outline separates without promising a gesture, and leaves the shadow to say *this lifts*.
-- **Check.** `guard:conteudo-mora-em-superficie` · `guard:a-mesa-nao-desenha-camada-a-mao` (a layer over the screen, `fixed inset-0`, comes from the kit, never by hand in screen code) · `tokens` (the `superficie` utility is `card` + 1px `border`, with no `box-shadow`) · `critique:noise`.
+- **Check.** `guard:conteudo-mora-em-superficie` · `guard:a-casca-de-conteudo-tem-contorno` (outside the kit, a raw `superficie-alta` with no variant, a `shadow-*` on a shell, or `superficie` with `border-0`) · `guard:a-mesa-nao-desenha-camada-a-mao` (a layer over the screen, `fixed inset-0`, comes from the kit, never by hand in screen code) · `tokens` (the `superficie` utility is `card` + 1px `border`, with no `box-shadow`; every bar pair pays its floor in both themes, and the `[data-tema="barra"]` scope comes after `.dark`) · `critique:noise`.
 
 ### SUP-02 · No glass
 - **Rule.** No translucency as depth: no `backdrop-blur`, no background with alpha as a surface, no bevel.
@@ -428,7 +444,7 @@ Each app declares its density in the project file, `design/design-system.json` (
 ### SUP-07 · What floats fits on the screen
 - **Rule.** Every anchored floating element (menu, submenu, picker, popover, hover card, tooltip) flips side when space runs out, **8px from the window edge** (`collisionPadding`), and limits its height to the visible space (`max-h-(--radix-…-available-height)`), scrolling inside (`overflow-y-auto`). Flipping is never turned off (`avoidCollisions={false}`). The kit's components already comply; whoever uses the primitive directly complies by hand.
 - **Why.** A long menu that always opens downward, opened near the bottom of the screen, cuts off the list: the last rows are outside the window and can't be clicked. Tests in jsdom don't measure layout, and the defect only shows up on the user's screen.
-- **Check.** `guard:o-que-flutua-cabe-na-tela` · `guard:a-mesa-nao-desenha-camada-a-mao` (a hand-drawn layer neither traps focus nor closes on Esc) · `browser` (the long menu near the bottom edge, in the atelier).
+- **Check.** `guard:o-que-flutua-cabe-na-tela` · `guard:a-mesa-nao-desenha-camada-a-mao` (a hand-drawn layer neither traps focus nor closes on Esc; the kit's scrim is `Veu`) · `browser` (the long menu near the bottom edge, in the atelier).
 
 ### SUP-08 · Every page has the same floor; `chao` lives only in a window
 - **Rule.** Every page has the same background (`background`), whatever its archetype. The `chao` token lives **only inside a window** (dialog, side panel), under its components: a window with a field, or with two or more subjects, is floor + components (DENS-02). A page never paints itself `chao`, `muted` or another floor color.
@@ -441,7 +457,7 @@ Each app declares its density in the project file, `design/design-system.json` (
 ## 7. Shape
 
 ### FORMA-01 · The radius grows with the size of the surface
-- **Rule.** One radius per component class, from the `rounded` frontmatter: **container** 16px (screen card, panel, table, dialog) · **board card and list card** 14px (`rounded-cartao`: smaller than the panel that holds it) · **board item** 12px (`rounded-item`) · **grouping** 12px (popover, menu, tint step) · **tooltip** 10px · **control** 8px (`rounded-ctrl`: default and lg button, field, select) · **`rounded-md`** (badge, `sm` button) · **checkbox** 5px · **pill** (icon button, counter, handle, progress track). A radius outside this scale is a defect.
+- **Rule.** One radius per component class, from the `rounded` frontmatter: **container** 16px (screen card, panel, table, dialog) · **board card and list card** 14px (`rounded-cartao`: smaller than the panel that holds it) · **board item** 12px (`rounded-item`) · **grouping** 12px (popover, menu, tint step) · **tooltip** 10px · **control** 8px (`rounded-ctrl`: default and lg button, field, select) · **`rounded-md`** (`sm` button) · **checkbox** 5px · **pill** (badge, icon button, counter, handle, progress track). A radius outside this scale is a defect.
 - **Why.** A radius per component class keeps the visual family across screens that were never designed together. The control's 7 matched neither the 4px grid nor the 40px field, and every bar mixed 7 and 8 by hand.
 - **Check.** `tokens` · arbitrary value `guard` (`rounded-[7px]` included).
 
@@ -485,15 +501,15 @@ Each app declares its density in the project file, `design/design-system.json` (
 ### CTRL-04 · Field
 - **Rule.** **Outside a form** (filter, table, bar): the button's height and radius (30px, 8), on `card`. **Inside a form: `xl` (40px), on `muted` while empty and on `card` once filled**, so the empty field reads as a slot on the white component. Always the `input` outline. Focus = the SUP-06 ring. Disabled: `cursor-not-allowed` and 45% opacity. A field that saves has a `<label>`, not a placeholder.
 - **Why.** The placeholder disappears when the person starts typing, and with it what the field asks for. In a form, the 30px field next to a section separated only by air made the screen look abandoned, and the person couldn't see at a glance what was still to fill.
-- **Check.** Review · `browser` (the submission guard covers the error key and the outcome, not `id`/`htmlFor`; a dedicated guard is to be written in the guards slice).
+- **Check.** Review · `browser` (the submission guard covers the error key and the outcome, not `id`/`htmlFor`) · registry (`a-escala-dos-controles`: empty field on `muted`, filled on `card`, `xl` in a form).
 
 ### CTRL-05 · The badge has a single shape
-- **Rule.** A single shell for every badge: `inline-flex items-center gap-[5px] rounded-md px-2 py-[3px] text-[11px] font-[650] leading-[1.4] [font-stretch:96%]`, flat tint of the voice, **no outline, no blur, no bevel**. `ChipDeEstado` states a **state** and declares `tom`; `Badge` states a **value**, always in the neutral tint, and is either neutral or brand (`variant="marca"`, explicit; the default is neutral). The `neutro` state badge — `ChipDeEstado` and `ChipQueAbre` — opens with the **6px dot in its own text ink**; the ongoing one has the spinner in its place, and the voices with a hue have no dot. `Badge` never has a dot; the brand `Badge` opens with the **brand hairline** (2×10px, in the brand gradient, MARCA-03) and writes in `foreground`; the neutral one has no marker. A brand-color tint on a badge is a defect: the badge tint is a voice (COR-08). In a column of states, alignment follows the shell, not the word (the dot and the spinner push the word). A monogram (initials) is a 16px square or a 20px circle. Radius, padding, size and tint **are not the user's choice**.
-- **Why.** 40 pills in 22 constructions, with the same state at `text-[10px]` on one screen and `text-[11px]` on another. The neutral state and the neutral value have the same tint in the same shell: side by side (the state at the top, the values right below), the state read as just another value. The voices with a hue already stand apart from the neutral `Badge` by their tint, and a dot on them would be a repeated marker. A `Badge` in the brand tint and the badge of a voice with a close hue, however, get mixed up (with a red brand, the brand one and `ruim` measured ΔE2000 0.75–2.7 in dark and 4–6 in light with the composited tint), and only the lettering separated them: the brand seal spoke with the error's tint. As with the brand and the voice (MARCA-02), the separation is by shape — the seal leaves the brand tint, and what separates it from the state is the brand stroke inside the badge — shape and place: at 2px the gradient reads as a brand stroke, and the neutral state's dot is round and in the text color. The voice bar (`FILETE_DO_TOM`) never goes into a badge, so the stroke belongs only to the brand. In the neutral tint, the two tints sit ΔE76 13–18 apart in both themes, and the brand one's text pays 13.2:1 on the worst background; the hairline, decorative (the word carries the meaning), sits between 2.3 and 5.4:1 depending on the end.
-- **Check.** `guard:o-carimbo-tem-forma` · `guard:estado-e-sempre-chip` (a state word painted with a voice reaches the screen only in `ChipDeEstado` or `Estado`) · registry (the neutral one's dot, `Badge` without a dot and the hairline only on the brand one, in tests) · `browser` (in the atelier: the brand one next to `ruim` and the neutral state, on the three backgrounds) · `critique:consistency`.
+- **Rule.** A single shell for every badge: `inline-flex items-center gap-[5px] rounded-full px-2 py-0.5 text-xs font-semibold leading-[1.4]` (`CASCO_DO_CHIP`), flat tint of the voice, **no outline, no blur, no bevel**. `ChipDeEstado` states a **state** and declares `tom`; `Badge` states a **value**, always in the neutral tint, and is either neutral or brand (`variant="marca"`, explicit; the default is neutral). The `neutro` state badge — `ChipDeEstado` and `ChipQueAbre` — opens with the **6px dot in its own text ink**; the ongoing one (`emCurso`) has the `Spinner` in the dot's place, `aviso` has no badge at all (COR-03), and the voices with a hue have no dot. `Badge` never has a dot; the brand `Badge` opens with the **brand hairline** (2×10px, in the brand gradient, MARCA-03) and writes in `foreground`; the neutral one has no marker. A brand-color tint on a badge is a defect: the badge tint is a voice (COR-08). In a column of states, alignment follows the shell, not the word (the dot and the spinner push the word). A monogram (initials) is a 16px square or a 20px circle. Radius, padding, size and tint **are not the user's choice**.
+- **Why.** 40 pills in 22 constructions, with the same state at `text-[10px]` on one screen and `text-[11px]` on another. The shell is the pill, by measurement: the 6px rectangle and the pill side by side (on the same screen, from two kits) read as two systems, and the 12px pill is the one the screens already carry. The neutral state and the neutral value have the same tint in the same shell: side by side (the state at the top, the values right below), the state read as just another value. The voices with a hue already stand apart from the neutral `Badge` by their tint, and a dot on them would be a repeated marker. A `Badge` in the brand tint and the badge of a voice with a close hue, however, get mixed up (with a red brand, the brand one and `ruim` measured ΔE2000 0.75–2.7 in dark and 4–6 in light with the composited tint), and only the lettering separated them: the brand seal spoke with the error's tint. As with the brand and the voice (MARCA-02), the separation is by shape — the seal leaves the brand tint, and what separates it from the state is the brand stroke inside the badge — shape and place: at 2px the gradient reads as a brand stroke, and the neutral state's dot is round and in the text color. The voice bar (`FILETE_DO_TOM`) never goes into a badge, so the stroke belongs only to the brand. In the neutral tint, the two tints sit ΔE76 13–18 apart in both themes, and the brand one's text pays 13.2:1 on the worst background; the hairline, decorative (the word carries the meaning), sits between 2.3 and 5.4:1 depending on the end.
+- **Check.** `guard:o-carimbo-tem-forma` · `guard:estado-e-sempre-chip` (a state word painted with a voice reaches the screen only in `ChipDeEstado` or `Estado`) · registry (the shell string in `o-selo.dom.test`, the spinner in the ongoing one's dot, the neutral one's dot, `Badge` without a dot and the hairline only on the brand one, in tests) · `browser` (in the atelier: the brand one next to `ruim` and the neutral state, on the three backgrounds) · `critique:consistency`.
 
 ### CTRL-06 · Switching views has one shape
-- **Rule.** Screen tabs and the mode bar are the same control (`seletor-de-vista`) in two densities (`abas` 30px, `modos` 24px): a tinted track (`bg-foreground/[0.08]`) and a raised pill (`bg-card` + low shadow) that slides; **the state goes in the TEXT** (`foreground-2` → `foreground` + weight 650). Alternating `secondary`/`ghost` buttons in a group are a defect.
+- **Rule.** Screen tabs and the mode bar are the same control (`seletor-de-vista`) in three densities (`abas` 30px, `modos` 24px, `formulario` 34px for a choice inside a form): a tinted track (`bg-foreground/[0.08]`) and a raised pill (`bg-card` + low shadow) that slides; **the state goes in the TEXT** (`foreground-2` → `foreground` + weight 650). Alternating `secondary`/`ghost` buttons in a group are a defect.
 - **Why.** The pill against the track measures 1.23:1; whatever carries the state has to be the text (6.44 → 17.90). 17 menus were measured, 11 of the same pattern written by hand in four shells.
 - **Check.** `guard:a-troca-de-vista-tem-uma-forma`.
 

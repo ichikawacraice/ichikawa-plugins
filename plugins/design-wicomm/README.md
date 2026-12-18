@@ -16,7 +16,7 @@ A client app or anything outside the company doesn't enable this plugin: the Wic
 
 | Piece | What it does |
 |---|---|
-| [`base/`](base/) | The norm: `DESIGN.md` (how it looks), `ANATOMY.md` (what goes where), `CONVENTIONS.md` (how the code holds up both). Rules cited by code (`COR-03`, `CONV-19`). Base 1.2.0, copied from the atelier at the commit pinned in `scripts/data/atelier.json` and checked by `atelier-copy.test.mjs`. |
+| [`base/`](base/) | The norm: `DESIGN.md` (how it looks), `ANATOMY.md` (what goes where), `CONVENTIONS.md` (how the code holds up both). Rules cited by code (`COR-03`, `CONV-19`). Base 1.8.0, copied from the atelier at the commit pinned in `scripts/data/atelier.json` and checked by `atelier-copy.test.mjs`. |
 | [`theme/`](theme/) | The Wicomm theme: brand color (`#FF004B`, hover `#E60043`) in both themes, gradient, Archivo font, logo, `@wicomm` prefix. The `apply-theme` skill copies it to `design/theme/`. |
 | `designer` agent | Architecture review **before the code, only for a new screen** (or redesign). Doesn't write screens. |
 | `ui-critic` agent | Score on six axes (seven at site density), at most 5 problems, threshold 24/30 (28/35). **Mandatory on a new screen; optional on adjustments.** |
