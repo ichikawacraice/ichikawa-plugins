@@ -1,4 +1,4 @@
-// The loose-value warning at write time (CONV-04, PRIN-06, MOV-01, CTRL-09). Run: npm test at the repository root.
+// The loose-value warning at write time (CONV-04, PRIN-06, MOV-01, CTRL-09, EST-01). Run: npm test at the repository root.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -92,6 +92,23 @@ describe('decide — screen files only, warning only', () => {
     assert.match(d.hookSpecificOutput.permissionDecisionReason, /h-\[34px\].*PRIN-06/);
     assert.match(d.hookSpecificOutput.permissionDecisionReason, /bloqueio/);
     assert.equal(decide(ev('/r/web/src/Screen.tsx', '<div className="h-9" />'), ctx({ bloqueio: true })), null, 'a clean screen passes');
+  });
+  it('a raw <img> (EST-01) warns in a screen, by tag and by call, but not <Imagem> nor in the kit or a permitted component', () => {
+    for (const t of ['<img src={u} alt="" />', '<img\n  src={u}', "createElement('img', p)", 'jsx("img", p)']) {
+      assert.match(decide(ev('/r/web/src/Screen.tsx', t), ctx()).hookSpecificOutput.additionalContext, /<img>.*EST-01/, t);
+    }
+    for (const t of ['<Imagem src={u} alt="" />', '<imgui-host />', 'const img = 1']) assert.equal(decide(ev('/r/web/src/Screen.tsx', t), ctx()), null, t);
+    const project = { guardas: { kit: 'web/src/components/ui', componentes: 'web/src/components', regras: { 'imagem-em-todo-lugar': { permitidos: ['logo.tsx'] } } } };
+    assert.equal(decide(ev('/r/web/src/components/ui/imagem.tsx', '<img src={u} alt="" />'), ctx(project)), null, 'the kit draws the img');
+    assert.equal(decide(ev('/r/web/src/components/logo.tsx', '<img src="/logo.svg" alt="" />'), ctx(project)), null, 'permitted');
+    assert.notEqual(decide(ev('/r/web/src/components/other.tsx', '<img src={u} alt="" />'), ctx(project)), null);
+  });
+  it('without guardas keys, the default kit folders are exempt', () => {
+    const CFG = { visual: ['src/**/*.tsx', 'components/**/*.tsx'] };
+    const c = { root: () => '/r', config: () => CFG, project: () => ({}) };
+    assert.equal(decide(ev('/r/src/components/ui/imagem.tsx', '<img />'), c), null);
+    assert.equal(decide(ev('/r/components/ui/imagem.tsx', '<img />'), c), null);
+    assert.notEqual(decide(ev('/r/src/app/page.tsx', '<img />'), c), null);
   });
   it('more than 8 findings: shows 8 and counts the rest', () => {
     const many = Array.from({ length: 11 }, (_, i) => `h-[${i + 10}px]`).join(' ');
