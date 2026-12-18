@@ -1,6 +1,6 @@
 ---
 name: design-system
-version: 1.2.0
+version: 1.8.0
 description: The front-end engineering conventions of the system's React apps — what the code does so the design direction and the anatomy stay true.
 ---
 

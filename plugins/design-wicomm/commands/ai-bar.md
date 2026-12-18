@@ -7,7 +7,7 @@ argument-hint: "[this app's id: artemis, empiria, izanagi, octo, prometheus, tal
 
 Install the Wicomm AI bar in this app, from the `@wicomm` registry, without redesigning anything (ANATOMY, CASCO-05). This app's id as given: `$ARGUMENTS` (empty = infer it from the repository name and confirm with me).
 
-1. **Check first.** The app is Next with the App Router and already uses the registry: `components.json` with `"registries": { "@wicomm": "https://wicomm-atelie.vercel.app/r/v0.1.0/{name}.json" }`. Without that, run `/design-wicomm:new` first (new project) or its step 1. The id must be on the registry's list (`artemis`, `empiria`, `izanagi`, `octo`, `prometheus`, `talos`); a new AI goes into the atelier theme first (`temas/wicomm/ias/` in `wicomm-atelie`, with its figure), not into the app.
+1. **Check first.** The app is Next with the App Router and already uses the registry: `components.json` with `"registries": { "@wicomm": "https://wicomm-atelie.vercel.app/r/v0.2.0/{name}.json" }`. Without that, run `/design-wicomm:new` first (new project) or its step 1. The id must be on the registry's list (`artemis`, `empiria`, `izanagi`, `octo`, `prometheus`, `talos`); a new AI goes into the atelier theme first (`temas/wicomm/ias/` in `wicomm-atelie`, with its figure), not into the app.
 2. **Install:** `npx -y shadcn@4.21.5 add @wicomm/barra-das-ias --yes`. It writes `components/barra-das-ias.tsx`, `lib/ias-da-wicomm.ts`, `lib/barra-das-ias-no-next.tsx` and `lib/barra-aberta-no-servidor.ts`, and brings the logo and the monogram.
 3. **Wire it into the root layout** (`app/layout.tsx`, an `async` server component): wrap all the content of `<body>`, the shell included, with
    ```tsx
