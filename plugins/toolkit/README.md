@@ -3,6 +3,7 @@
 Our process skills. The skill packs they rely on come with [`skill-packs`](../skill-packs/README.md), the one plugin to install.
 
 - Ours (`skills/`): `lean-tests`, `ui-tests`, `safe-migrations`, `click-audit`, `performance`, `technical-seo`, `delivery-flow`, `google-cloud`.
+- Hook (`hooks/session-start.mjs`, Claude Code only): after a summary, lists the skills the session had called so it calls again the ones Claude Code didn't re-attach; at every start, warns when the project's `MEMORY.md` passes the 200 lines or 25 KB Claude Code loads.
 - Packs that `skill-packs` brings, nothing copied here:
   - from each author's own marketplace, the same plugin id anyone else installs: superpowers, supabase, skill-creator, claude-md-management, chrome-devtools-mcp (`claude-plugins-official`); modern-web-guidance (`googlechrome`); impeccable (`impeccable`); ponytail (`ponytail`); Trail of Bits `differential-review`, `fp-check`, `sharp-edges`, `static-analysis`, `supply-chain-risk-auditor`, `insecure-defaults` (`trailofbits`);
   - subsets this marketplace cuts from the upstream repo, because upstream ships no plugin with only these skills: mattpocock-skills, vercel-skills, shadcn, tailwind-design-system. Licenses: `docs/third-party.md`.
