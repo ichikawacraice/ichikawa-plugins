@@ -1,6 +1,6 @@
 {
   "name": "skill-packs",
-  "description": "One install for the whole kit: toolkit plus the official and community skill packs (superpowers, impeccable, Matt Pocock, Vercel, shadcn, Tailwind, modern-web-guidance, Chrome DevTools, ponytail, Trail of Bits). Ships no skill of its own.",
+  "description": "One install for the whole kit: toolkit plus the official and community skill packs (superpowers, impeccable, Matt Pocock, Vercel, shadcn, Tailwind, modern-web-guidance, Chrome DevTools, Trail of Bits). Ships no skill of its own.",
   "author": {
     "name": "Ichikawa"
   },
@@ -22,7 +22,6 @@
     "tailwind-design-system",
     "modern-web-guidance@googlechrome",
     "impeccable@impeccable",
-    "ponytail@ponytail",
     "differential-review@trailofbits",
     "fp-check@trailofbits",
     "sharp-edges@trailofbits",
