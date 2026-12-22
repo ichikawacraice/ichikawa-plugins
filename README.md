@@ -208,6 +208,8 @@ Most warn or ask first. These block: the wait loop with no deadline, the message
 - from the authors' own marketplaces, so the plugin id is the one anyone else installs (a project that already enables `impeccable@impeccable` gets no second copy): `modern-web-guidance` (`googlechrome`), `impeccable` (`impeccable`), `ponytail` (`ponytail`);
 - Trail of Bits (`trailofbits` marketplace; CC BY-SA 4.0, so referenced, not copied): `differential-review`, `fp-check`, `sharp-edges`, `static-analysis`, `supply-chain-risk-auditor`, `insecure-defaults`.
 
+**Hook (`session-start`).** After the conversation is summarized, lists the skills the session had called and tells it to call again the ones whose instructions are gone (Claude Code re-attaches only part of them: in Izanagi, 4 of 7). At every start, warns when the project's `MEMORY.md` passes what Claude Code loads (200 lines or 25 KB). Read-only; on Claude Code only.
+
 **Install (Claude Code).** See [Install and update](#install-and-update). Turn on marketplace auto-update (`/plugin` > Marketplaces > `ichikawa-plugins` > Enable auto-update, and the same for the five upstream marketplaces) so the packs follow upstream.
 
 **Install (Codex).** Codex has no plugin dependencies or skill subsets, so a script does the same job from a clone of this repo:
