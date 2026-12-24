@@ -1,10 +1,18 @@
 {
-  "description": "After a summary, lists the skills the session had called so it calls them again; at every start, warns when MEMORY.md passes what Claude Code loads",
+  "description": "After a summary, lists the skills the session had called so it calls them again; at every start, warns when MEMORY.md passes what Claude Code loads; when a PR opens, names the skills the changed files call for and the session did not call",
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
           { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.mjs\"", "timeout": 15 }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "if": "Bash(gh pr create *)", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/pr-skills.mjs\"", "timeout": 15 }
         ]
       }
     ]

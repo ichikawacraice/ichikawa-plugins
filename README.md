@@ -210,6 +210,8 @@ Most warn or ask first. These block: the wait loop with no deadline, the message
 
 **Hook (`session-start`).** After the conversation is summarized, lists the skills the session had called and tells it to call again the ones whose instructions are gone (Claude Code re-attaches only part of them: in Izanagi, 4 of 7). At every start, warns when the project's `MEMORY.md` passes what Claude Code loads (200 lines or 25 KB). Read-only; on Claude Code only.
 
+**Hook (`pr-skills`).** When the session opens a PR, names the skills the changed files call for and the session did not call (verification for code, `ui-tests` for a screen, `safe-migrations` for a migration). It only warns: the PR opens anyway.
+
 **Install (Claude Code).** See [Install and update](#install-and-update). Turn on marketplace auto-update (`/plugin` > Marketplaces > `ichikawa-plugins` > Enable auto-update, and the same for the four upstream marketplaces) so the packs follow upstream.
 
 **Install (Codex).** Codex has no plugin dependencies or skill subsets, so a script does the same job from a clone of this repo:
