@@ -31,12 +31,18 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms))
 // The only door to the network: a method other than GET/OPTIONS doesn't go out, and no credential goes along.
 export async function request(url, method = 'GET', { maxBytes = MAX_FILE_BYTES, follow = true } = {}) {
   if (!METHODS.has(method)) throw new Error(`GET and OPTIONS only on the store (requested: ${method})`)
-  const r = await fetch(url, {
+  const send = () => fetch(url, {
     method,
     redirect: follow ? 'follow' : 'manual',
     credentials: 'omit',
     headers: { 'user-agent': USER_AGENT, accept: '*/*' },
     signal: AbortSignal.timeout(MAX_TIME_MS),
+  })
+  // gitleaks runs synchronously: past ~5 s the server has closed the kept connection and the next request fails on it.
+  // Without the second try an open API came out as `failed` and its critical finding was lost.
+  const r = await send().catch((error) => {
+    if (error.name === 'TimeoutError') throw error
+    return send()
   })
   const chunks = []
   let bytes = 0
