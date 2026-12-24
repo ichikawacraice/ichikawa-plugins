@@ -54,6 +54,27 @@ test('request refuses any method other than GET and OPTIONS', async () => {
   await assert.rejects(request('http://127.0.0.1:1/', 'POST'), /GET and OPTIONS only/)
 })
 
+test('request tries once more when the connection drops, and gives up on the second drop', async () => {
+  let drops = 1
+  let hits = 0
+  const server = createServer((req, res) => {
+    hits++
+    if (drops-- > 0) return req.socket.destroy()
+    res.end('ok')
+  })
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
+  const url = `http://127.0.0.1:${server.address().port}/`
+  try {
+    assert.equal((await request(url)).status, 200)
+    drops = 9
+    hits = 0
+    await assert.rejects(request(url))
+    assert.equal(hits, 2)
+  } finally {
+    server.close()
+  }
+})
+
 test("in published JS, an enum constant and a build hash aren't secrets; an asset isn't an API", () => {
   assert.ok(looksLikeIdentifierOrHash('forgotPassword'))
   assert.ok(looksLikeIdentifierOrHash('a'.repeat(64)))
