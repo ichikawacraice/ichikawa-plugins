@@ -1,6 +1,18 @@
 # ichikawa-plugins
 
-The plugin kit (toolkit, skill-packs, security, design-wicomm). Helper skills only: no orchestration and no Claude Code hooks, because the kit has to work the same on the machine and in a claude.ai thread (the operator's request on 27/12/2026). `develop` is the trunk; `main` is what machines install.
+The plugin kit (toolkit, skill-packs, security, design-wicomm). `develop` is the trunk; `main` is what machines install.
+
+## What the kit is and isn't
+
+Helper skills that work the same on the machine and in a claude.ai thread (the operator's request on 27/12/2026):
+
+- **Don't recreate** orchestration, a question queue, away mode or an Inari integration: claude.ai projects do that.
+- **No Claude Code hooks.** What is essential lives in a skill or in `CLAUDE.md`.
+- **No skill is mandatory** for a commit or a PR.
+- **No top-level `bin/`** in a plugin: claude.ai refuses it (`claude plugin validate plugins/<plugin>` warns).
+- **Everything runs on Linux.** What only serves the Mac says so.
+- **A new pack** in `skill-packs` comes in with its benefit stated in the PR.
+- **Every PR says what changes for Izanagi, DrWise and Squadmind,** the projects that can't break.
 
 ## Release after every PR
 
@@ -17,8 +29,6 @@ node --test plugins/security/scripts/tests/*.test.mjs
 Green: `git push origin <develop sha>:refs/heads/main`, then `claude plugin marketplace update ichikawa-plugins` and `claude plugin update <plugin>@ichikawa-plugins` for each plugin that changed. A session opened before the release only picks up the new version when restarted.
 
 A change under `plugins/toolkit/` also bumps `version` (patch) in `plugins/toolkit/.codex-plugin/plugin.json`, otherwise Codex keeps the old copy.
-
-No plugin may have a top-level `bin/`: claude.ai refuses it (`claude plugin validate plugins/<plugin>` warns).
 
 ## Tests (step 0 of `toolkit:lean-tests`)
 
