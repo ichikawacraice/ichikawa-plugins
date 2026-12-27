@@ -82,7 +82,7 @@ CLICK-NN [CRITICAL|HIGH|MEDIUM|LOW] · <pattern N>
   Fix:         <specific>
 ```
 
-"Read in the code" is a hypothesis until reproduced. Each confirmed defect gets a DOM test that reproduces it, seen red before the fix (`mattpocock-skills:tdd`; for where the test lives, `ui-tests`). A cause that doesn't show up in the reading: `systematic-debugging`.
+"Read in the code" is a hypothesis until reproduced. Each confirmed defect gets a DOM test that reproduces it, seen red before the fix (`mattpocock-skills:tdd`; for where the test lives, `ui-tests`). A cause that doesn't show up in the reading: `mattpocock-skills:diagnosing-bugs`.
 
 ## Scope
 
