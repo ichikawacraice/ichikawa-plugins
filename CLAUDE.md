@@ -1,6 +1,6 @@
 # ichikawa-plugins
 
-The plugin kit (orchestration, toolkit, skill-packs, prompt-bar, design-wicomm, security). `develop` is the trunk; `main` is what machines install.
+The plugin kit (toolkit, skill-packs, security, design-wicomm). Helper skills only: no orchestration and no Claude Code hooks, because the kit has to work the same on the machine and in a claude.ai thread (the operator's request on 27/12/2026). `develop` is the trunk; `main` is what machines install.
 
 ## Release after every PR
 
@@ -9,38 +9,36 @@ In this repository the release goes out **right after each PR merged into `devel
 Follow the `toolkit:delivery-flow` skill. The full gate (there is no CI in this repository), with the output shown:
 
 ```bash
-node --test plugins/orchestration/tests/*.test.mjs
 node --test plugins/toolkit/tests/*.test.mjs
-node --test plugins/design-wicomm/hooks/tests/*.test.mjs plugins/design-wicomm/scripts/tests/*.test.mjs
+node --test plugins/design-wicomm/scripts/tests/*.test.mjs
 node --test plugins/security/scripts/tests/*.test.mjs
-claude plugin test plugins/prompt-bar
 ```
 
 Green: `git push origin <develop sha>:refs/heads/main`, then `claude plugin marketplace update ichikawa-plugins` and `claude plugin update <plugin>@ichikawa-plugins` for each plugin that changed. A session opened before the release only picks up the new version when restarted.
 
 A change under `plugins/toolkit/` also bumps `version` (patch) in `plugins/toolkit/.codex-plugin/plugin.json`, otherwise Codex keeps the old copy.
 
-The release that renames plugins (orquestracao→orchestration, barra→prompt-bar, seguranca→security, stack removed) is not covered by `claude plugin update`: uninstall the old ones and install the new ones (see the README migration section).
+No plugin may have a top-level `bin/`: claude.ai refuses it (`claude plugin validate plugins/<plugin>` warns).
 
 ## Tests (step 0 of `toolkit:lean-tests`)
 
-The whole gate takes ~6 s (measured on 05/12/2026, one run, the commands in sequence, after `contas` left). Below ~1 min a selector isn't worth it: **affected tests = the whole gate**. Move up to step 1 (selection per plugin) when it goes past ~2 min.
+The whole gate takes a few seconds. Below ~1 min a selector isn't worth it: **affected tests = the whole gate**. Move up to step 1 (selection per plugin) when it goes past ~2 min.
 
-- One file: `node --test <file>`; prompt-bar only runs whole: `claude plugin test plugins/prompt-bar`.
+- One file: `node --test <file>`.
 - Affected tests: the gate commands above.
-- Typecheck: none; prompt-bar is TS and `claude plugin test` doesn't check types.
+- Typecheck: none, there is no TypeScript.
 - Release gate: the same commands, before the push to `main`.
 - Blind spot: none while "affected" is the whole gate. Tests read docs and skills by path (`readFileSync`), so whoever builds step 1 treats a change in `docs/` and `skills/` as affecting the owning plugin.
-- A test server asks for port 0 and reads the one the system gave; drawing a port collides between sessions and lands on 5060, which `fetch` refuses (the guard is in `plugins/orchestration/tests/test-guards.test.mjs`).
-- Language: every skill, agent and command that produces files carries the Language rule, and `PT-BR` appears only where it names the product locale (the guard is in `plugins/orchestration/tests/language-rule.test.mjs`).
+- In a cloud container, 8 tests of `atelier-copy.test.mjs` fail for lack of a `wicomm-atelie` checkout (`WICOMM_ATELIE`) and 3 of security are skipped without gitleaks and semgrep: environment, not code. Run them on a machine that has both when the change touches `base/`, `theme/`, `scripts/lib/`, `scripts/data/` or the scanners.
+- A test server asks for port 0 and reads the one the system gave; drawing a port collides between sessions and lands on 5060, which `fetch` refuses (the guard is in `plugins/toolkit/tests/test-guards.test.mjs`).
+- Language: every skill, agent and command that produces files carries the Language rule, and `PT-BR` appears only where it names the product locale (the guard is in `plugins/toolkit/tests/language-rule.test.mjs`).
 
 ## Docs ship with the code
 
-A change the operator sees (button, screen, route, state file, command, color with meaning) updates the docs **in the same PR**, not later (the operator's request on 15/11/2026: the README fell two PRs behind the Panel):
+A change the operator sees (skill, agent, command, install step) updates the docs **in the same PR**, not later (the operator's request on 15/11/2026: the README fell two PRs behind the Panel):
 
-- The root `README.md`: each plugin's section and the image captions.
+- The root `README.md`: each plugin's section.
 - `plugins/<plugin>/README.md` of the plugin that changed.
-- `docs/contracts.md` when a file in `~/.claude/ichikawa`, a command, the `bar.json` contract or the question and prefix format changes.
-- `docs/images/` goes stale with the screen: if the change is visible in them, say in the PR that the images are stale.
+- `docs/third-party.md` when an adapted text or a dependency comes in or leaves.
 
-Before committing, `grep` the READMEs and `docs/contracts.md` for the name of what changed (button label, route, class) and fix what was left behind. The PR body lists the docs touched, or says "docs: nothing to change" with the reason.
+Before committing, `grep` the READMEs and `docs/` for the name of what changed and fix what was left behind. The PR body lists the docs touched, or says "docs: nothing to change" with the reason.

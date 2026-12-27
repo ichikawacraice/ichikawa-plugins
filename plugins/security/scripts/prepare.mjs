@@ -38,7 +38,7 @@ export function has(cmd) {
   return spawnSync(cmd, ['--version'], { stdio: 'ignore' }).error?.code !== 'ENOENT'
 }
 
-export const NO_GITLEAKS = 'skipped: gitleaks not installed (brew install gitleaks; on Windows, winget install --id Gitleaks.Gitleaks -e); the review goes on with the reviewer only'
+export const NO_GITLEAKS = 'skipped: gitleaks not installed; the review goes on with the reviewer only'
 
 // Each diff line with its file, kind (' ', '+', '-') and line in the file (new for ' ' and '+', old for '-').
 export function readDiff(text) {
@@ -106,7 +106,7 @@ export function redact(text, findings) {
 }
 
 export function trufflehog(files) {
-  if (!has('trufflehog')) return { status: 'skipped: trufflehog not installed (brew install trufflehog)', findings: [] }
+  if (!has('trufflehog')) return { status: 'skipped: trufflehog not installed', findings: [] }
   const existing = files.filter((a) => existsSync(a))
   if (!existing.length) return { status: 'ran', findings: [] }
   const r = spawnSync('trufflehog', ['filesystem', '--results=verified', '--json', '--no-update', ...existing], {
@@ -206,7 +206,7 @@ function check(file) {
   return { file, removed: findings.length }
 }
 
-// The last run's result, so the hook (standalone.mjs) knows whether the review ran, stopped or failed.
+// The last run's result, so the pre-push (standalone.mjs) knows whether the review ran, stopped or failed.
 function writeState(state) {
   try {
     const root = git('rev-parse', '--show-toplevel').trim()

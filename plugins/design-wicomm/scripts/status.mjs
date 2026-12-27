@@ -17,7 +17,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FILES, docPath, hash, baseVersion } from "./project-base.mjs";
-import { projectConfig, projectFile } from "../hooks/config.mjs";
+import { projectConfig, projectFile } from "./lib/config.mjs";
 import { rejectUnknownFlags } from "./lib/cli.mjs";
 
 /** The review scores: the last `Nota: N/M` (or `Score: N/M`) of each file, in name order (the date comes first in the name). */

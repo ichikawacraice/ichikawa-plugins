@@ -2,7 +2,7 @@
 
 The same for `/security:review` and `/security:scan`, in the chat and in the file. Sections with no content show "none" (they don't disappear), except "Dismissed" and "Finding details", which disappear when empty.
 
-The report is written in English. The verdict phrases below are fixed literal English whatever the user's language: the pre-push and the Claude Code hook (`scripts/standalone.mjs`) look for "fix before merge" to decide whether there is a high finding.
+The report is written in English. The verdict phrases below are fixed literal English whatever the user's language: the opt-in pre-push (`scripts/standalone.mjs`) looks for "fix before merge" to decide whether there is a high finding.
 
 ## Severity
 

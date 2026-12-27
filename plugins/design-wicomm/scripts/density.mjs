@@ -29,7 +29,7 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LEGACY_FILE, PROJECT_FILE, projectConfig, readProjectJson } from "../hooks/config.mjs";
+import { LEGACY_FILE, PROJECT_FILE, projectConfig, readProjectJson } from "./lib/config.mjs";
 import { rejectUnknownFlags } from "./lib/cli.mjs";
 
 const VALID = ["instrumento", "site"];

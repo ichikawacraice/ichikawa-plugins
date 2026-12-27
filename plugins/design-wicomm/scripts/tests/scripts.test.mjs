@@ -60,6 +60,17 @@ describe('measure-drift', () => {
     assert.deepEqual(m.stack.shadcn, { style: 'new-york', registries: [] });
     assert.deepEqual(m.stack.components, ['button']);
   });
+  it('screens beside src/ (app, pages, components) count too; scripts and config do not', () => {
+    const root = folder('beside-src');
+    write(root, 'web/package.json', '{}');
+    write(root, 'web/src/a.tsx', '<i className="h-[31px]" />');
+    write(root, 'web/app/page.tsx', '<i className="h-[32px]" />');
+    write(root, 'web/components/b.tsx', '<i className="h-[33px]" />');
+    write(root, 'web/scripts/seed.tsx', '<i className="h-[34px]" />');
+    const m = measureProject(root, 'web');
+    assert.equal(m.files, 3);
+    assert.equal(m.looseValue.total, 3);
+  });
   it('a store (FastStore, VTEX, Wake) is recognized, so the skill stops (out of scope)', () => {
     const root = folder('store');
     write(root, 'package.json', JSON.stringify({ dependencies: { react: '18', '@faststore/core': '3' } }));

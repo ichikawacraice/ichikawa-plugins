@@ -26,7 +26,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { projectFile } from "../hooks/config.mjs";
+import { projectFile } from "./lib/config.mjs";
 import { rejectUnknownFlags } from "./lib/cli.mjs";
 
 export const PLUGIN_BASE = join(dirname(fileURLToPath(import.meta.url)), "..", "base");

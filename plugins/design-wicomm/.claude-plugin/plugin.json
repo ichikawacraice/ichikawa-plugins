@@ -11,12 +11,6 @@
     "wicomm"
   ],
   "userConfig": {
-    "pasta_do_front": {
-      "type": "string",
-      "title": "Front folder",
-      "description": "Folder of the screens (e.g. web). Empty uses `pasta` from design/design-system.json; if the project says the folder, it wins.",
-      "default": ""
-    },
     "largura": {
       "type": "number",
       "title": "Reference width (px)",
