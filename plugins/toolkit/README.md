@@ -2,7 +2,7 @@
 
 Our process skills and two agents. No hooks and no `bin/`, so it behaves the same on the machine and in a claude.ai thread. The skill packs come with [`skill-packs`](../skill-packs/README.md), the one plugin to install.
 
-- Skills (`skills/`): `delivery-flow`, `lean-tests`, `ui-tests`, `safe-migrations`, `click-audit`, `performance`, `technical-seo`, `google-cloud`, `triage-issue`.
+- Skills (`skills/`): `delivery-flow`, `lean-tests`, `ui-tests`, `safe-migrations`, `click-audit`, `performance`, `technical-seo`, `google-cloud`, `codex-images` (needs the user's machine, where Codex is signed in), `triage-issue`.
 - Agents (`agents/`): `reviewer` (read only, for a risky change, separate from whoever wrote it) and `executor` (one well-defined task from a plan).
 
 Install, update and the cloud setup: the [root README](../../README.md#install-and-update).
