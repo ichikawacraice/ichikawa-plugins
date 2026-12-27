@@ -75,7 +75,7 @@ And always:
 
 Failing sometimes is a defect, not bad luck.
 1. **Measure:** `npx playwright test --repeat-each=10 <file>` (or the component file run several times). One failure in ten is already flaky.
-2. **Find the cause** (`systematic-debugging`), almost always: a fixed wait; a click before the element is ready or during an animation; state shared between tests; data another test deleted; the real clock on a loaded machine.
+2. **Find the cause** (`mattpocock-skills:diagnosing-bugs`), almost always: a fixed wait; a click before the element is ready or during an animation; state shared between tests; data another test deleted; the real clock on a loaded machine.
 3. **Quarantine it while it isn't fixed:** mark the test, don't delete it. `test.fixme(true, 'flaky: <cause>; <who fixes it>; until <date>')` in Playwright; in the others, `it.skip` with the same comment. Run `--repeat-each=10` before taking it out of quarantine. A quarantine without an owner and a date is a deleted test.
 4. **Fix the cause.** Automatic retry hides the defect; it's only acceptable in CI and doesn't count as a fix.
 
@@ -98,4 +98,4 @@ In the session, don't:
 
 ## What goes in the report
 
-The command that ran and the real output (the last lines and the exit code), not your summary of it. A screen test that "passed" without the screen live (the server didn't start, the route gave 404) didn't pass: say what the test saw (`verification-before-completion`).
+The command that ran and the real output (the last lines and the exit code), not your summary of it. A screen test that "passed" without the screen live (the server didn't start, the route gave 404) didn't pass: say what the test saw.

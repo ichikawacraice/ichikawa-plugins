@@ -14,7 +14,7 @@ A migration that passes on an empty database can lock production for minutes, or
 
 The underlying rule: **the code that is live works before and after each migration.** A change that breaks the current code is split into steps, each in a deploy (and in its own PR).
 
-Out of scope: which index to create, query performance, RLS and modeling — use the `supabase-postgres-best-practices` skill. A migration is a risky change: ask for review (`requesting-code-review`).
+Out of scope: which index to create, query performance, RLS and modeling — use the `supabase-postgres-best-practices` skill. A migration is a risky change: ask the `toolkit:reviewer` agent for a review.
 
 ## How to apply
 

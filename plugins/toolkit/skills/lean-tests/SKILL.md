@@ -82,7 +82,7 @@ The scripts in `scripts/` are templates: copy them to the project's `scripts/` a
 1. **Read the project's instructions and the `package.json`.** Is there an affected-tests command? How long does the suite take? Where does the full gate run?
 2. **Measure one suite run with the JSON reporter** and run `slowest`. Note the total time, the 10 worst files and the fraction they take (usually 1% of the files taking half the time).
 3. **For each of the worst, find the cause:** `sleep` or a production wait; real network or CLI; browser or repository built per case; monster file; barrel import (collection time shows up high); database recreated per test.
-4. **Write the plan** (`writing-plans`): the selection step to set up; the fixes for the worst, one per task, each with the time before and after; the instruction lines with the four commands and the blind spot.
+4. **Write the plan** (`mattpocock-skills:grilling` if a decision is still open): the selection step to set up; the fixes for the worst, one per task, each with the time before and after; the instruction lines with the four commands and the blind spot.
 5. **Changing the test strategy is an architecture decision:** record it as an ADR, with the measured numbers.
 
 ## Every rule with a guard
@@ -104,7 +104,7 @@ Two lists that must agree (the expensive ones and the CI's, the setup and the co
 | "It's just a doc, no tests run" | If some test reads that doc, it runs. Let the selection decide; don't skip by hand. |
 | "I'll run the whole suite to be safe" | That's the release gate's job. On the PR, the affected tests and the typecheck. |
 | "I'll raise the timeout and it passes" | The timeout catches the hung test. A slow test is fixed at its cause. |
-| "It failed once, I reran it and it passed" | A flaky test is a bug. Find the clock it's waiting on (`systematic-debugging`). |
+| "It failed once, I reran it and it passed" | A flaky test is a bug. Find the clock it's waiting on (`mattpocock-skills:diagnosing-bugs`). |
 | "I'll write one test per function" | One per behavior. An internal function is proven through the outside behavior. |
 | "The selection found nothing, so it's green" | "Nothing to run" and "ran and passed" must come out different. |
 | "The slow test is just slow" | Measure collection and setup separately: it's almost always an import, a browser or a wait. |
