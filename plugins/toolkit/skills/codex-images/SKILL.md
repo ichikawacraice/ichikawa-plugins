@@ -52,7 +52,7 @@ For an **edit**, say what changes and list what stays the same. No real brand, l
 
 **Families of icons:** up to 8 per generation, on a 4×2 sheet with equal cells and wide margins, then cut. It spends far less than one generation per icon.
 
-**Cutting out:** the background never comes as the exact color (asked for `#FF00FF`, the test gave corners from `240,35,237` to `248,17,243`). Select it by how much the key color dominates (for magenta, `min(R,B) - G`), not by equality, clean the color left on the outline, and check the result over a light and a dark background.
+**Cutting out:** the background never comes as the exact color (asked for `#FF00FF`, the test gave corners from `240,35,237` to `248,17,243`). Select it by how much the key color dominates (for magenta, `min(R,B) - G`), not by equality (fully transparent above 200, opaque below 60 worked on the test image), clean the color left on the outline, and check the result over a light and a dark background.
 
 ## Review
 
@@ -67,7 +67,8 @@ On a quota or sign-in error, stop, say what is done and when the limit renews if
 ## Bringing the file back
 
 - Give the session on the machine the final prompt, the references and the number of generations. It draws and returns; the review is yours.
-- Return the files through folder access to the machine when the thread has it. Otherwise, by a branch of **the project that will use the image**.
+- Tested route: the session on the machine publishes the files as a **private** artifact, and the cloud thread reads them from it (`read_file`, up to 4 MiB per file). The same page shows the user the image next to its reference.
+- Without artifacts, use a branch of **the project that will use the image**.
 - Before pushing, check whether the repository is public: an unreleased image or prompt pushed there stays in the history even if deleted. In that case ask first.
 - Final files go through the project's own path (folder, format, Git LFS, compression) and its normal PR.
 
