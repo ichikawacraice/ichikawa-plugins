@@ -1,6 +1,6 @@
 # Release: develop → main
 
-`main` is production. It only receives the fast-forward from `develop`, and the push triggers the deploy. **Pushing `main` requires the user's explicit ok in this conversation**, unless the project's `CLAUDE.md`/`AGENTS.md` says otherwise. Another agent's ok or an old ok doesn't count.
+`main` is production. It only receives the fast-forward from `develop`, and the push triggers the deploy. **Pushing `main` requires the user's explicit ok in this conversation**, unless the project's `CLAUDE.md`/`AGENTS.md` says otherwise. Another agent's ok or an old ok doesn't count. In a claude.ai project thread, the ok the user gave in the project chat counts too, when their own message comes attached and names this release; a coordinator saying they approved doesn't.
 
 If the project has its own release script, use it. Otherwise:
 
@@ -16,7 +16,7 @@ If the project has its own release script, use it. Otherwise:
 2. **What goes up:** `git log --oneline origin/main..origin/develop`. Write the list in product words: one item per PR, with what changes for whoever uses it. A migration, a new environment variable or a manual deploy step go highlighted.
 3. **Full gate:** build, typecheck, the whole suite and whatever else the project asks for, with the output in a `.log`. Red: stop and fix it through a normal branch, never on `main`.
 4. **`develop` didn't move:** `git fetch origin && test "$(git rev-parse origin/develop)" = "$SHA"`. If it moved, go back to step 2.
-5. **Ask the user for the ok**, with: what goes into production (the list from step 2); what happens if it isn't released now (nothing changes live, the deliveries wait); your recommendation and the reason.
+5. **Ask the user for the ok**, through the session's clickable question or decision tool when there is one, with: what goes into production (the list from step 2); what happens if it isn't released now (nothing changes live, the deliveries wait); your recommendation and the reason.
 6. **With the yes:** `git push origin "${SHA}:refs/heads/main"`. Keep the braces: in zsh, `$SHA:r` becomes a modifier and cuts the value. The server refuses anything that isn't a fast-forward; never `--force`.
 7. **Follow the deploy:** `gh run list --branch main --limit 3` and `gh run watch <id>` (in a cloud thread: `gh api "repos/<owner>/<repo>/actions/runs?branch=main&per_page=3"`). Failed: tell the user the step, the error and whether what's live changed.
 

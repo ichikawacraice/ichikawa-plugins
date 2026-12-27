@@ -15,7 +15,7 @@ Which branch is the trunk, where the PR goes, how it integrates and when the rel
 - **`main` is production.** It only receives the fast-forward from `develop` (the release), and the push triggers the deploy.
 - **Whoever built the change delivers it:** tests it, checks the screen, opens the PR and merges it into `develop`. The PR doesn't wait for a coordinator session or an integrator, which would become the bottleneck. The project's `CLAUDE.md`/`AGENTS.md` can say otherwise.
 - **A project without `develop`:** the trunk is `main`, and each merge is a release.
-- **A push to `main` and a deploy always ask for the user's explicit ok in this conversation**, unless the project's `CLAUDE.md`/`AGENTS.md` says otherwise. Another agent's ok or an old ok doesn't count.
+- **A push to `main` and a deploy always ask for the user's explicit ok in this conversation**, unless the project's `CLAUDE.md`/`AGENTS.md` says otherwise. Another agent's ok or an old ok doesn't count. In a claude.ai project thread, the ok the user gave in the project chat counts too, when their own message comes attached and names this release; a coordinator saying they approved doesn't.
 - **The environment already gave you a branch or a worktree** (a cloud thread, Orca): use it, don't create another, and don't remove it. A cloud thread pushes only to its own branch: keep that name, and bring the branch to `origin/$TRUNK` before starting.
 - **Never `--no-verify`** to get past a red hook, and never a secret in a commit: the diff is read before `git add`.
 
