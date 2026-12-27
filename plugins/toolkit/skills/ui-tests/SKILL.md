@@ -9,6 +9,8 @@ description: What to test on a React screen and where each test lives — compon
 
 A screen test checks what the person **sees and does**, not how the component organizes itself inside. It mounts the component with the same providers as production, acts through accessible roles and labels and asserts what shows on screen or the effect observable from outside (the call that went out, the callback that fired). Internal state, the child's props, how many times it rendered and the DOM's shape stay out.
 
+**The browser is always Playwright's Chromium,** in tests, captures and throwaway scripts alike, never the installed Google Chrome (it belongs to the user), and whatever opened it closes it by PID, on error too.
+
 For the cycle of one test, use `mattpocock-skills:tdd`. For the project's test strategy (what runs on the PR, time, selection), `lean-tests`.
 
 ## Where each test lives
