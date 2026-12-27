@@ -39,65 +39,54 @@ function environment(verdict = 'fix before merge') {
   return { dir, root, env, calls: () => readFileSync(counter, 'utf8').length, args: () => JSON.parse(readFileSync(env.FAKE_ARGS, 'utf8')) }
 }
 
-function hook(root, env, command) {
-  const r = spawnSync('node', [SCRIPT, '--claude-hook'], {
-    cwd: root,
-    env,
-    encoding: 'utf8',
-    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: root }),
-  })
-  assert.equal(r.status, 0, r.stderr)
-  return r.stdout.trim() ? JSON.parse(r.stdout) : null
-}
-
 function withRemote(root) {
   const remote = mkdtempSync(join(tmpdir(), 'security-remote-'))
   execFileSync('git', ['init', '-q', '--bare', remote])
   execFileSync('git', ['remote', 'add', 'origin', remote], { cwd: root })
 }
 
-test("Claude hook: git push reviews, warns about the high finding without blocking, and doesn't repeat on the same sha", () => {
-  const { root, env, calls, args } = environment()
-  assert.equal(hook(root, env, 'ls -la'), null)
-  assert.equal(calls(), 0)
+// Runs what git runs: the script with no action. Output piped, so it never asks.
+function prePush(root, env) {
+  const r = spawnSync('node', [SCRIPT], { cwd: root, env, encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  return r.stderr
+}
 
-  const out = hook(root, env, 'git push -u origin my-branch')
+test("pre-push: reviews once per sha, warns about the high finding, and only allows the plugin's script", () => {
+  const { root, env, calls, args } = environment()
+  const out = prePush(root, env)
   assert.equal(calls(), 1)
   // the session nobody watches only runs the plugin's script, never any `node`
   assert.ok(args().includes(`Bash(node "${PREPARE}":*)`), args().join(' '))
   assert.ok(!args().includes('Bash(node:*)'))
-  assert.match(out.systemMessage, /high-severity/)
-  assert.match(out.systemMessage, /\.security\/\d{4}-\d{2}-\d{2}-[0-9a-f]{7}-review-light\.md/)
-  assert.equal(out.hookSpecificOutput.hookEventName, 'PreToolUse')
-  assert.equal(out.hookSpecificOutput.permissionDecision, undefined)
+  assert.match(out, /high-severity/)
+  assert.match(out, /\.security\/\d{4}-\d{2}-\d{2}-[0-9a-f]{7}-review-light\.md/)
 
-  assert.equal(hook(root, env, 'gh pr create -B main -t x'), null)
+  prePush(root, env)
   assert.equal(calls(), 1)
   assert.equal(execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }), '')
 })
 
-test('Claude hook: with no high finding it only informs', () => {
+test('pre-push: with no high finding it only informs', () => {
   const { root, env } = environment('good to go')
-  const out = hook(root, env, 'cd x && gh pr create --fill')
-  assert.match(out.systemMessage, /no high finding/)
-  assert.equal(out.hookSpecificOutput, undefined)
+  assert.match(prePush(root, env), /no high finding/)
 })
 
-test("Claude hook: a missing claude doesn't block and tries again on the next push", () => {
+test("pre-push: a missing claude doesn't block and tries again on the next push", () => {
   const { root, env } = environment()
   env.SECURITY_CLAUDE = join(root, 'does-not-exist')
-  assert.match(hook(root, env, 'git push').systemMessage, /didn't run/)
-  assert.match(hook(root, env, 'git push').systemMessage, /didn't run/)
+  assert.match(prePush(root, env), /didn't run/)
+  assert.match(prePush(root, env), /didn't run/)
 })
 
-test("Claude hook: a review that doesn't reach the prepare step isn't cached as \"no finding\"", () => {
+test("pre-push: a review that doesn't reach the prepare step isn't cached as \"no finding\"", () => {
   const { root, env, calls } = environment()
   const idle = join(root, '..', 'claude-that-does-nothing.mjs')
   writeFileSync(idle, "#!/usr/bin/env node\nimport { appendFileSync } from 'node:fs'\nappendFileSync(process.env.FAKE_COUNTER, 'x')\n")
   chmodSync(idle, 0o755)
   env.SECURITY_CLAUDE = idle
-  assert.match(hook(root, env, 'git push').systemMessage, /didn't reach the prepare step/)
-  assert.match(hook(root, env, 'git push').systemMessage, /didn't reach the prepare step/)
+  assert.match(prePush(root, env), /didn't reach the prepare step/)
+  assert.match(prePush(root, env), /didn't reach the prepare step/)
   assert.equal(calls(), 2)
 })
 

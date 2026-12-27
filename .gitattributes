@@ -1,10 +1,7 @@
 # Every text file comes out with LF on any machine, even with core.autocrlf=true (Git for Windows' default).
-# The scripts read frontmatter with `^---\n`, bin/questions is bash and the tests compare text byte by byte;
+# The scripts read frontmatter with `^---\n` and the tests compare text byte by byte;
 # the copy Claude Code installs (the marketplace clone) follows this file too.
 * text=auto eol=lf
-
-# The .cmd is for Windows' cmd.exe, which expects CRLF.
-*.cmd text eol=crlf
 
 *.jpg binary
 *.png binary

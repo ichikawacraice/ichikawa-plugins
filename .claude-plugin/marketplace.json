@@ -4,19 +4,9 @@
     "name": "ichikawacraice"
   },
   "metadata": {
-    "description": "Claude Code plugins: an orchestrator with owner sessions and a question queue for the operator, a bar above the prompt, a security review without CI, and Wicomm's internal design system."
+    "description": "Helper plugins for Claude Code, on the machine and in the cloud: process skills, a security review without CI, and Wicomm's internal design system."
   },
   "plugins": [
-    {
-      "name": "orchestration",
-      "source": "./plugins/orchestration",
-      "description": "The orchestrator opens one owner session per item, questions to the operator go to the Inari app (or the `questions` CLI), and the process comes along: plan, TDD, debug, review, release develop→main — no merge queue."
-    },
-    {
-      "name": "prompt-bar",
-      "source": "./plugins/prompt-bar",
-      "description": "The bar above the prompt: the cache clock, theme and app sky, away mode, and the buttons and watchers the other enabled plugins declare (bar.json)."
-    },
     {
       "name": "design-wicomm",
       "source": "./plugins/design-wicomm",
@@ -30,12 +20,12 @@
     {
       "name": "toolkit",
       "source": "./plugins/toolkit",
-      "description": "Our process skills (lean-tests, ui-tests, safe-migrations, click-audit, performance, technical-seo, delivery-flow, google-cloud) plus the official and community skill packs they depend on."
+      "description": "Our process skills (lean-tests, ui-tests, safe-migrations, click-audit, performance, technical-seo, delivery-flow, google-cloud, triage-issue) and the reviewer and executor agents. No hooks."
     },
     {
       "name": "skill-packs",
       "source": "./plugins/skill-packs",
-      "description": "toolkit plus every skill pack it relies on, in one install"
+      "description": "toolkit, security and the skill packs we use, in one install"
     },
     {
       "name": "mattpocock-skills",
@@ -47,10 +37,12 @@
       "strict": false,
       "skills": [
         "./engineering/codebase-design",
+        "./engineering/diagnosing-bugs",
         "./engineering/domain-modeling",
         "./engineering/improve-codebase-architecture",
         "./engineering/prototype",
         "./engineering/research",
+        "./engineering/tdd",
         "./productivity/grill-me",
         "./productivity/grilling",
         "./productivity/handoff"
@@ -97,8 +89,6 @@
   ],
   "allowCrossMarketplaceDependenciesOn": [
     "claude-plugins-official",
-    "googlechrome",
-    "impeccable",
-    "trailofbits"
+    "impeccable"
   ]
 }

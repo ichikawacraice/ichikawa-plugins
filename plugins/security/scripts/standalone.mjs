@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// /security:review without anyone asking: runs `claude -p` with the command, once per sha,
+// The opt-in pre-push (/security:enable-in-repo): runs `claude -p` with the command, once per sha,
 // and says whether there was a high finding. Never blocks anything on its own.
 //
-//   node standalone.mjs --claude-hook        the plugin's PreToolUse (Claude Code's JSON on stdin)
 //   node standalone.mjs --enable | --disable installs or removes the current repository's pre-push
 //   node standalone.mjs                      git's pre-push (copied to .git/security/pre-push.mjs)
 //
@@ -17,7 +16,6 @@ const MARKER = 'security:pre-push'
 // The pre-push the plugin installed when it was called `seguranca`: still ours, so enable replaces it and disable removes it.
 const LEGACY_MARKER = 'seguranca:pre-push'
 const HIGH = /fix before (merge|the next deploy)/i
-const TRIGGER = /\bgh\s+pr\s+create\b|\bgit\s+(?:-C\s+\S+\s+)?push\b/
 
 function git(root, ...args) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
@@ -105,7 +103,7 @@ export function reviewStandalone(cwd, base) {
   const warnings = []
   const warned = join(folder, 'warned-gitleaks')
   if (!hasGitleaks() && !existsSync(warned)) {
-    warnings.push('gitleaks not installed: the review goes on with the reviewer only. Install it with `brew install gitleaks` (Windows: `winget install --id Gitleaks.Gitleaks -e`).')
+    warnings.push('gitleaks not installed: the review goes on with the reviewer only. /security:review offers the install command for this machine.')
     writeFileSync(warned, '')
   }
 
@@ -136,19 +134,6 @@ function sentence(r) {
   return r.high
     ? `⚠️ security: high-severity finding or secret in this push.${where} Fix it before merge, or say in the PR why not.`
     : `security: no high finding.${where}`
-}
-
-function claudeHook() {
-  const input = JSON.parse(readFileSync(0, 'utf8') || '{}')
-  const command = input.tool_input?.command || ''
-  if (!TRIGGER.test(command)) return
-  const r = reviewStandalone(input.cwd || process.cwd())
-  if (!r || r.repeated) return
-  const text = [...r.warnings, sentence(r)].join('\n')
-  // No permissionDecision: the command goes on either way.
-  const out = { systemMessage: text }
-  if (r.high) out.hookSpecificOutput = { hookEventName: 'PreToolUse', additionalContext: `${text} Tell the developer before going on.` }
-  console.log(JSON.stringify(out))
 }
 
 function askInTerminal(question) {
@@ -227,13 +212,12 @@ function disable() {
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const action = process.argv[2]
   try {
-    if (action === '--claude-hook') claudeHook()
-    else if (action === '--enable') console.log(enable())
+    if (action === '--enable') console.log(enable())
     else if (action === '--disable') console.log(disable())
     else process.exitCode = prePush() // git calls it with <remote> <url>
   } catch (error) {
     console.error(`security: ${error.message}`)
-    // In Claude's hook and in the pre-push, an error never blocks the command.
+    // In the pre-push, an error never blocks the push.
     process.exitCode = action === '--enable' || action === '--disable' ? 2 : 0
   }
 }

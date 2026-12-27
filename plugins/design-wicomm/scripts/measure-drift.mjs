@@ -5,7 +5,7 @@
  * Usage: `node measure-drift.mjs <project root> [--folder <front folder>] [--idiom <file>] [--json]`.
  *
  * Measures what the `audit-project` skill asks for in numbers, separating the ui folder (the components) from the screens:
- * - loose value (the patterns of the write-time warning, `hooks/loose-value.mjs`, plus the compound arbitrary), with the
+ * - loose value (the patterns of `lib/loose-value.mjs`, plus the compound arbitrary), with the
  *   values that repeat most in each of the worst files;
  * - the Tailwind palette used directly (COR-05), outside and inside the color idiom;
  * - the color with alpha that generates no CSS in Tailwind v3 (theme color `var(--x)` without `<alpha-value>`, opacity
@@ -24,8 +24,8 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { projectConfig } from "../hooks/config.mjs";
-import { DIRECT_PALETTE, FOREIGN_ICON, PATTERNS } from "../hooks/loose-value.mjs";
+import { projectConfig } from "./lib/config.mjs";
+import { DIRECT_PALETTE, FOREIGN_ICON, PATTERNS } from "./lib/loose-value.mjs";
 import { readColor } from "./lib/contrast.mjs";
 import { animationsWithoutEscape, declarations, openingTags, sourceLiterals, splitVariant, literalTokens } from "./lib/source.mjs";
 import { readTailwindConfig } from "./lib/tailwind-config.mjs";
@@ -459,7 +459,9 @@ function wicommConfig(root) {
 export function measureProject(root, folder = ".", { idiom } = {}) {
   const front = join(root, folder);
   const st = stack(front);
-  const all = screenFiles(join(front, existsSync(join(front, "src")) ? "src" : "")).map((c) => ({ path: relativeWithSlash(root, c), text: readFileSync(c, "utf-8") }));
+  // With `src/`, the framework folders beside it hold screens too (Next's `app/` and `pages/`, a shared `components/`).
+  const folders = existsSync(join(front, "src")) ? ["src", "app", "pages", "components"] : [""];
+  const all = folders.flatMap((f) => screenFiles(join(front, f))).map((c) => ({ path: relativeWithSlash(root, c), text: readFileSync(c, "utf-8") }));
   const logic = all.filter((a) => LOGIC.test(a.path));
   const screens = all.filter((a) => !LOGIC.test(a.path));
   const withClasses = logic.filter((a) => buildsClasses(a.text));

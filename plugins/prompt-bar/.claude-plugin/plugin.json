@@ -1,6 +1,0 @@
-{
-  "name": "prompt-bar",
-  "description": "The bar above the prompt: how much of the 1 h cache is left, the away button and the buttons the other enabled plugins declare in bar.json.",
-  "author": { "name": "ichikawacraice" },
-  "types": "./types/index.d.ts"
-}

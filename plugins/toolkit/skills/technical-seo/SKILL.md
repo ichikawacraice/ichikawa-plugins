@@ -20,7 +20,7 @@ Fix what blocks indexing before touching copy. Read the route's code and the rea
 4. **Go through the checklist** by severity: [references/checklist.md](references/checklist.md).
 5. **Validate:** Google's Rich Results Test and Search Console reports. Don't recommend switching platforms.
 
-Which modern pattern to write: `modern-web-guidance`. This skill measures.
+This skill measures; which modern pattern to write is the framework's own documentation.
 
 ## Rules that knock out a storefront most often
 

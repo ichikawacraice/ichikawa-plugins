@@ -5,10 +5,10 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { codexPlan, readSubset, readCodexPlugins } from '../bin/codex.mjs';
+import { codexPlan, readSubset, readCodexPlugins } from '../scripts/codex.mjs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
-const SCRIPT = join(ROOT, 'plugins/toolkit/bin/codex.mjs');
+const SCRIPT = join(ROOT, 'plugins/toolkit/scripts/codex.mjs');
 const H = '/h';
 const subset = readSubset(ROOT);
 const codexPlugins = readCodexPlugins(ROOT);
@@ -20,13 +20,13 @@ test('the subset comes from the strict:false entries of the Claude marketplace',
     'https://github.com/mattpocock/skills.git', 'https://github.com/vercel-labs/agent-skills.git',
     'https://github.com/shadcn-ui/ui.git', 'https://github.com/wshobson/agents.git',
   ]);
-  assert.equal(subset.flatMap((s) => s.skills).length, 13);
-  assert.ok(codexPlugins.includes('toolkit') && codexPlugins.includes('superpowers'));
+  assert.equal(subset.flatMap((s) => s.skills).length, 15);
+  assert.deepEqual(codexPlugins, ['toolkit', 'impeccable']);
 });
 
-test('nothing installed: marketplace, one plugin per Codex entry, 4 clones, 13 links', () => {
+test('nothing installed: marketplace, one plugin per Codex entry, 4 clones, 15 links', () => {
   const steps = codexPlan(base);
-  assert.deepEqual(kinds(steps), { marketplace: 1, plugin: codexPlugins.length, clone: 4, link: 13 });
+  assert.deepEqual(kinds(steps), { marketplace: 1, plugin: codexPlugins.length, clone: 4, link: 15 });
   assert.deepEqual(steps[0], { kind: 'marketplace', target: 'ichikawacraice/ichikawa-plugins' });
   assert.ok(steps.some((s) => s.kind === 'plugin' && s.target === 'toolkit@ichikawa-plugins'));
   assert.deepEqual(steps.find((s) => s.kind === 'clone' && s.target.endsWith('mattpocock-skills')),
@@ -43,7 +43,7 @@ test('vendor already cloned: pull instead of clone; a correct link is left alone
   });
   assert.ok(steps.some((s) => s.kind === 'pull' && s.target === '/h/.agents/vendor/mattpocock-skills'));
   assert.equal(steps.filter((s) => s.kind === 'clone').length, 3);
-  assert.equal(steps.filter((s) => s.kind === 'link').length, 12);
+  assert.equal(steps.filter((s) => s.kind === 'link').length, 14);
 });
 
 test('a link to outside the vendor, or a real folder, is never touched', () => {

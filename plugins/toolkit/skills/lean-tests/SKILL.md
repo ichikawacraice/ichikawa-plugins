@@ -11,7 +11,7 @@ A test is a cost: each file charges on every PR, on every machine, forever. The 
 
 The rules come from a project that went from a 9-min PR and a 40-min suite: over the last 100 PRs, worker time fell from 37.9 h to 8.5 h and intermittent failures went from 6% to 0. The numbers are theirs. Reuse the shape and measure your own.
 
-For the cycle of one test, use `test-driven-development`. For screen tests (React), `ui-tests`.
+For the cycle of one test, use `mattpocock-skills:tdd`. For screen tests (React), `ui-tests`.
 
 ## The three layers
 

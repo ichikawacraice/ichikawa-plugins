@@ -12,7 +12,7 @@ export function summarizeRules(json) {
 }
 
 export function runRules(engine, targets) {
-  if (!engine) return { status: 'skipped: semgrep/opengrep not installed (brew install semgrep)', findings: [] }
+  if (!engine) return { status: 'skipped: semgrep/opengrep not installed', findings: [] }
   const existing = targets.filter((a) => existsSync(a))
   if (!existing.length) return { status: 'ran', findings: [] }
   const r = spawnSync(engine, ['scan', '--config', RULES, '--json', '--metrics=off', '--quiet', ...existing], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })

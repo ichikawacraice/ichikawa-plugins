@@ -1,3 +1,0 @@
-#!/usr/bin/env bash
-# `questions` on the PATH of sessions with the plugin enabled.
-exec node "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/cli.mjs" "$@"

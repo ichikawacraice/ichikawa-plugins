@@ -35,8 +35,8 @@ Without all four, the work is measuring, not optimizing. An unrealistic request 
 | JS per page (gzip) | < 200 KB, as a starting point |
 | API | p50, p95, p99 (the average hides the tail) |
 
-Which modern pattern to write: `modern-web-guidance`. This skill measures.
-Measuring in a real browser (performance trace, LCP/INP/CLS, network, console): the `chrome-devtools-mcp` tools, when installed.
+This skill measures; which modern pattern to write is the framework's own documentation.
+Measuring in a real browser (performance trace, LCP/INP/CLS, network, console): Playwright or the browser tools the session has.
 Baseline target goes in the project's CLAUDE.md/AGENTS.md (`This project's Baseline target is …`); none means Widely available.
 
 Lab (Lighthouse, the Performance panel with mobile throttling, against a production build) finds the cause; field (CrUX, Search Console, RUM) says whether it matters.

@@ -10,7 +10,7 @@ A security review that runs on your machine, in any repository (GitHub, Bitbucke
 - Three levels: `light` (cheap), `medium` (the default) and `deep` (in detail, with Opus).
 - The report goes to the chat and to `.security/` inside the repository, with tables of findings by severity (🔴🟠🟡⚪), attack surface, secrets and dependencies. It never shows a secret's value.
 
-**On this page:** [Install](#install-once-per-machine) · [The commands](#the-commands) · [Use it on your PR](#use-it-on-your-pr) · [Scan the repository](#scan-the-repository) · [Scan the published store](#scan-the-published-store) · [The levels](#the-levels) · [Hooks](#running-on-its-own-hooks) · [Read the result](#read-the-result) · [House rules](#the-house-rules-what-it-enforces) · [What it doesn't catch](#what-it-doesnt-catch) · [Upgrading](#upgrading-from-seguranca) · [Maintain](#maintaining-the-plugin)
+**On this page:** [Install](#install-once-per-machine) · [The commands](#the-commands) · [Use it on your PR](#use-it-on-your-pr) · [Scan the repository](#scan-the-repository) · [Scan the published store](#scan-the-published-store) · [The levels](#the-levels) · [Hooks](#running-on-its-own) · [Read the result](#read-the-result) · [House rules](#the-house-rules-what-it-enforces) · [What it doesn't catch](#what-it-doesnt-catch) · [Upgrading](#upgrading-from-seguranca) · [Maintain](#maintaining-the-plugin)
 
 ## Why it exists
 
@@ -33,7 +33,7 @@ On the first run, the command checks the tools below and asks once whether to in
 brew install gitleaks trufflehog semgrep osv-scanner
 ```
 
-On Windows, see [On Windows](#on-windows). The scripts and hooks are Node, which Claude Code already ships, and work on macOS, Linux and Windows.
+On Windows, see [On Windows](#on-windows). On Linux (a cloud thread included) there is no brew: `/security:review` shows where to download each one, and without them the review goes on with the reviewer only. The scripts are Node, which Claude Code already ships, and work on macOS, Linux and Windows.
 
 ### On Windows
 
@@ -45,7 +45,7 @@ pip install semgrep    # or: uv tool install semgrep
 
 TruffleHog and Semgrep are not on winget. For TruffleHog, download `trufflehog_<version>_windows_amd64.tar.gz` from the [releases](https://github.com/trufflesecurity/trufflehog/releases) and put `trufflehog.exe` in a PATH folder.
 
-The hook calls the `claude` on the PATH (the installer's, `~/.local/bin/claude.exe`), which has its own login, separate from the desktop app. The warning `claude -p exited with 1` is usually that login expiring: run `claude` in a terminal and sign in again.
+The pre-push calls the `claude` on the PATH (the installer's, `~/.local/bin/claude.exe`), which has its own login, separate from the desktop app. The warning `claude -p exited with 1` is usually that login expiring: run `claude` in a terminal and sign in again.
 
 | Tool | What for | Without it |
 |---|---|---|
@@ -58,7 +58,7 @@ The hook calls the `claude` on the PATH (the installer's, `~/.local/bin/claude.e
 
 | Command | What it looks at | When |
 |---|---|---|
-| `/security:review [level] [base]` | your branch's diff | before opening the PR (and on its own, in the hooks) |
+| `/security:review [level] [base]` | your branch's diff | before opening the PR (and on its own, in the opt-in pre-push) |
 | `/security:scan [level] [scope]` | the whole repository, or what changed in a range | joining a project, before an important deploy, from time to time |
 | `/security:scan-store <url>` | the published store: the HTML and JS sent to the browser | after a deploy, when taking over a store |
 
@@ -135,7 +135,7 @@ Run it only on your own store, Wicomm's, or with the client's authorization.
 
 | | Light | Medium | Deep |
 |---|---|---|---|
-| What for | day to day, hooks | the default | a new project, before something important |
+| What for | day to day, the pre-push | the default | a new project, before something important |
 | Secrets | gitleaks on the target | + the whole git history + TruffleHog (does the key still work?) | same as medium |
 | Model-free house rules | yes | yes | yes |
 | Surface map | yes | yes | yes |
@@ -147,11 +147,9 @@ Run it only on your own store, Wicomm's, or with the client's authorization.
 
 Medium also asks for confirmation when it goes past 10 batches (about 250 files). In `review`, light has no second read: the finding comes out marked "(not confirmed)".
 
-## Running on its own (hooks)
+## Running on its own
 
-You don't need to remember to run it.
-
-**In Claude Code, it comes enabled.** When Claude is about to run `gh pr create` or `git push` (through the Bash tool, or PowerShell on Windows), the plugin runs `/security:review light` first, with the default base. The command **goes on either way**: the hook only shows the result and, if there is a high finding or a secret, tells you and Claude. It runs once per commit: a second push of the same commit doesn't repeat it. The first push of a new commit waits for the review, 20 seconds to 2 minutes.
+The plugin has no Claude Code hooks: `/security:review` runs when you or Claude call it. The skill `toolkit:delivery-flow` calls it once before a PR whose diff touches authentication, permission, secrets, money or a migration.
 
 **On `git push` from the terminal, optional per repository:**
 
@@ -226,10 +224,10 @@ Removing it from the code isn't enough: anyone with access to the repository rea
 
 ## Maintaining the plugin
 
-- Tests of the model-free part (preparation, tools, house rules, surface map, the scan's target and batches, hooks with a fake `claude`, pre-push on a local remote, and `scan-store` against a fake store on a local server that records the methods it receives): `node --test plugins/security/scripts/tests/*.test.mjs`. The rules test is skipped without Semgrep; without gitleaks, the tests that depend on it are skipped or stop checking the secret. On Windows, the "only git and node" PATH uses the two folders in place of the symlink, which needs administrator.
+- Tests of the model-free part (preparation, tools, house rules, surface map, the scan's target and batches, the pre-push with a fake `claude` and on a local remote, and `scan-store` against a fake store on a local server that records the methods it receives): `node --test plugins/security/scripts/tests/*.test.mjs`. The rules test is skipped without Semgrep; without gitleaks, the tests that depend on it are skipped or stop checking the secret. On Windows, the "only git and node" PATH uses the two folders in place of the symlink, which needs administrator.
 - The model-free house rules are in [`rules/house.yaml`](rules/house.yaml); the public route without a session comes from the map (`scripts/surface.mjs`).
 - gitleaks runs with the plugin's config ([`rules/gitleaks.toml`](rules/gitleaks.toml): the default rules plus credential in a constant) and with `--ignore-gitleaks-allow`. The `.gitleaks.toml` and `gitleaks:allow` comments of the repository under review don't hide a secret from the review.
-- In the hooks, the unattended `claude -p` can only run the plugin's `prepare.mjs`, not any `node`. The pre-push and the `scan` mark live in git's common dir: they hold for every worktree.
+- In the pre-push, the unattended `claude -p` can only run the plugin's `prepare.mjs`, not any `node`. The pre-push and the `scan` mark live in git's common dir: they hold for every worktree.
 - **Regression test (with a model, before changing a prompt or a rule):** build the synthetic repository of the case that gave rise to the plugin and run the review on it. It must find the route without a session (`CASA-1`) and the plan coming from the body (`CASA-2`).
 
   ```bash

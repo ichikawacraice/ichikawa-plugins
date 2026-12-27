@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { findings } from '../../hooks/loose-value.mjs';
+import { findings } from '../lib/loose-value.mjs';
 import { measure, measureProject, stack } from '../measure-drift.mjs';
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'wicontrol');
@@ -19,7 +19,7 @@ after(() => { for (const d of tempDirs) rmSync(d, { recursive: true, force: true
 const copy = () => { const d = realpathSync(mkdtempSync(join(tmpdir(), 'wicomm-wicontrol-'))); tempDirs.push(d); cpSync(FIXTURE, d, { recursive: true }); return d; };
 
 describe('the measurement of the WiControl pilot, fix by fix', () => {
-  it('(1) rgba inside an arbitrary value is a literal color, in the script and in the warning', () => {
+  it('(1) rgba inside an arbitrary value is a literal color, in the script and in the patterns', () => {
     assert.ok(findings('<div className="shadow-[0_10px_30px_rgba(15,23,42,0.06)]" />').some((a) => a.rule === 'CONV-04'));
     const r = measure([{ path: 'a.tsx', text: '<i className="shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]" />' }]);
     assert.equal(cat(r.looseValue.byCategory)['literal color (CONV-04)'], 1);
@@ -28,7 +28,7 @@ describe('the measurement of the WiControl pilot, fix by fix', () => {
   it('(2) the Tailwind palette used directly is measured (COR-05), and the color idiom is kept apart', () => {
     assert.equal(m.palette.total, 5, 'text-zinc-700, bg-emerald-500/10, bg-rose-500/12 and the two from colors.ts');
     assert.deepEqual(cat(m.palette.byFamily), { emerald: 3, rose: 1, zinc: 1 });
-    assert.ok(findings('<p className="hover:text-zinc-700" />').some((a) => a.rule === 'COR-05'), 'the write-time warning too');
+    assert.ok(findings('<p className="hover:text-zinc-700" />').some((a) => a.rule === 'COR-05'), 'the patterns too');
     assert.deepEqual(findings('<p className="text-zinc-700" />', { inIdiom: true }), [], 'inside the color idiom, silent');
     const withIdiom = measureProject(FIXTURE, 'frontend', { idiom: 'frontend/src/lib/colors.ts' });
     assert.equal(withIdiom.palette.total, 3);

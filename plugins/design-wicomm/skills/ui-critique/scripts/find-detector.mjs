@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Prints the path of the installed Impeccable detect.mjs, for the UI critic to run it.
 // Order: `impeccable@*` plugin registered in ~/.claude/plugins/installed_plugins.json (project/local scope whose
-// projectPath contains the cwd, then user); <project root>/.claude/skills/impeccable; ~/.claude/skills/impeccable.
+// projectPath contains the cwd, then user); a plugin synced from the claude.ai account (~/.claude/plugins/synced); <project root>/.claude/skills/impeccable; ~/.claude/skills/impeccable.
 // Exits 1, with the places checked on stderr, when it finds nothing.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 
@@ -41,9 +41,22 @@ function installed() {
   }
 }
 
+// ~/.claude/plugins/synced/<account>/<plugin>: the plugin folder may be named by id, so the detector's presence decides.
+function synced() {
+  const list = (d) => {
+    try {
+      return readdirSync(d).sort().map((n) => join(d, n));
+    } catch {
+      return [];
+    }
+  };
+  return list(join(H, '.claude', 'plugins', 'synced')).flatMap(list).map((p) => join(p, DETECTOR)).filter((f) => existsSync(f));
+}
+
 const root = projectRoot(cwd);
 const candidates = [
   ...installed(),
+  ...synced(),
   ...(root ? [join(root, '.claude', DETECTOR)] : []),
   join(H, '.claude', DETECTOR),
 ];

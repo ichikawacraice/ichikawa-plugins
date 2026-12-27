@@ -111,7 +111,7 @@ function fixedIn(vuln, name) {
 
 function dependencies(level) {
   if (process.env.SECURITY_SKIP_DEPENDENCIES) return { status: 'skipped: turned off by SECURITY_SKIP_DEPENDENCIES', findings: [] }
-  if (!has('osv-scanner')) return { status: 'skipped: osv-scanner not installed (brew install osv-scanner)', findings: [] }
+  if (!has('osv-scanner')) return { status: 'skipped: osv-scanner not installed', findings: [] }
   const r = spawnSync('osv-scanner', ['scan', 'source', '--format', 'json', '-r', '.'], { encoding: 'utf8', maxBuffer: BUFFER })
   if (!r.stdout.trim().startsWith('{')) return { status: `skipped: osv-scanner failed (exit ${r.status})`, findings: [] }
   const findings = []
