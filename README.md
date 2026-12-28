@@ -233,7 +233,7 @@ node --test plugins/security/scripts/tests/*.test.mjs
 ```
 
 - Validate a plugin: `claude plugin validate plugins/<name>`. No hooks and no top-level `bin/`: claude.ai refuses the second.
-- Release: with the gate green, `git push origin <develop sha>:refs/heads/main` (skill `toolkit:delivery-flow`).
+- Release: with the gate green, a PR from `develop` to `main`, merged with a merge commit, never a direct push: claude.ai accounts don't sync on a direct push. Steps in [`CLAUDE.md`](CLAUDE.md#release-after-every-pr).
 
 ---
 
