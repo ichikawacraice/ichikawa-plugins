@@ -16,7 +16,7 @@ Helper skills that work the same on the machine and in a claude.ai thread (the o
 
 ## Release after every PR
 
-In this repository the release goes out **right after each PR merged into `develop`** (the operator's request on 13/11/2026: a fix can't sit on `develop` while sessions run the old version). That request is the operator's standing ok for the push to `main` here; in other projects, the release still asks for the ok every time.
+In this repository the release goes out **right after each PR merged into `develop`** (the operator's request on 13/11/2026: a fix can't sit on `develop` while sessions run the old version). That request is the operator's standing ok for the release to `main` here; in other projects, the release still asks for the ok every time.
 
 Follow the `toolkit:delivery-flow` skill. The full gate (there is no CI in this repository), with the output shown:
 
@@ -26,7 +26,19 @@ node --test plugins/design-wicomm/scripts/tests/*.test.mjs
 node --test plugins/security/scripts/tests/*.test.mjs
 ```
 
-Green: `git push origin <develop sha>:refs/heads/main`, then `claude plugin marketplace update ichikawa-plugins` and `claude plugin update <plugin>@ichikawa-plugins` for each plugin that changed. A session opened before the release only picks up the new version when restarted.
+Green: **publish through a merged PR, never by a direct push to `main`.** The claude.ai account keeps its own copy of the kit, the one the app's sessions load, and a direct push doesn't sync it ([claude-code#93825](https://github.com/anthropics/claude-code/issues/93825)). In this repository this replaces the fast-forward push of `toolkit:delivery-flow`.
+
+```bash
+SHA=$(git rev-parse origin/develop)          # the commit the gate passed on
+gh pr create --base main --head develop --title "release: <subject>" --body-file <file>
+gh pr merge <N> --merge --match-head-commit "$SHA"   # merge commit; no --delete-branch, the head is develop
+git fetch origin && git push origin "origin/main:refs/heads/develop"   # develop catches up with the merge commit
+```
+
+- **Never squash the release:** it would leave `develop` and `main` with different histories.
+- **The last push is refused** when `develop` moved meanwhile. Don't force it: the next release PR still merges, and the push goes through then.
+
+Then, on the machine, `claude plugin marketplace update ichikawa-plugins` and `claude plugin update <plugin>@ichikawa-plugins` for each plugin that changed. A session opened before the release only picks up the new version when restarted.
 
 A change under `plugins/toolkit/` also bumps `version` (patch) in `plugins/toolkit/.codex-plugin/plugin.json`, otherwise Codex keeps the old copy.
 
@@ -37,7 +49,7 @@ The whole gate takes a few seconds. Below ~1 min a selector isn't worth it: **af
 - One file: `node --test <file>`.
 - Affected tests: the gate commands above.
 - Typecheck: none, there is no TypeScript.
-- Release gate: the same commands, before the push to `main`.
+- Release gate: the same commands, before merging the release PR.
 - Blind spot: none while "affected" is the whole gate. Tests read docs and skills by path (`readFileSync`), so whoever builds step 1 treats a change in `docs/` and `skills/` as affecting the owning plugin.
 - In a cloud container, 8 tests of `atelier-copy.test.mjs` fail for lack of a `wicomm-atelie` checkout (`WICOMM_ATELIE`) and 3 of security are skipped without gitleaks and semgrep: environment, not code. Run them on a machine that has both when the change touches `base/`, `theme/`, `scripts/lib/`, `scripts/data/` or the scanners.
 - A test server asks for port 0 and reads the one the system gave; drawing a port collides between sessions and lands on 5060, which `fetch` refuses (the guard is in `plugins/toolkit/tests/test-guards.test.mjs`).

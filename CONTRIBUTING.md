@@ -44,7 +44,7 @@ Você precisa de uma conta no GitHub, do [`gh`](https://cli.github.com) logado (
    gh pr create --repo ichikawacraice/ichikawa-plugins --base develop
    ```
 
-   Pelo site, troque a base de `main` para `develop`: a `main` é o que as máquinas instalam e não recebe PR.
+   Pelo site, troque a base de `main` para `develop`: a `main` é o que as máquinas instalam e só recebe o PR de release, aberto por quem mantém o kit.
 
 No PR, diga o que muda, por quê e o resultado dos testes. Um assunto por PR; para mudança grande, abra uma issue antes.
 
