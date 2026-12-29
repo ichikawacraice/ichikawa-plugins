@@ -1,6 +1,6 @@
 ---
 name: close-finished-threads
-description: 'Standing rule for every claude.ai project thread, at the end of every turn, without being asked. Nothing pending from anyone: resolve the thread in that same turn. Something pending: leave it open and put what is missing, and who owes it, at the end of the thread title, such as "Fix the export · falta você: approve the PR" or "Approve the templates · esperando a Meta". Never leave a thread open and idle with no pending item in its title. In doubt, leave it open and name the doubt. Use before the last message of a turn in a project thread, when a PR merges, when a wait ends, or when someone asks what is still pending ("o que falta?", "sem atividade", "já acabou?"). Not for a session outside a claude.ai project.'
+description: 'MUST invoke before the last message of every claude.ai project thread turn: resolves it if done, else puts "· falta você: step" in its title. Standing rule, even when nobody asks and even when the message already says what is missing: the user reads only the titles in the thread list. Resolve in the same turn the work ends. While something is pending, leave the thread open and rename it with the step and who owes it, such as "Fix the export · falta você: approve the PR" or "Approve the templates · esperando a Meta". In doubt, leave it open and name the doubt. Use also when a PR merges, when a wait ends, or when someone asks what is still pending ("o que falta?", "sem atividade", "já acabou?"). Not for a session outside a claude.ai project.'
 ---
 
 # Close finished threads
