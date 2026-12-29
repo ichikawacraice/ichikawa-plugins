@@ -50,6 +50,7 @@ The kit adds what Claude doesn't bring: our delivery flow, test strategy, safe m
 | `google-cloud` | Deploy and operate on Google Cloud. |
 | `codex-images` | Generates art and images with Codex on your Mac, on the ChatGPT plan: prompt with an approved reference, small batches, review. Mac only; a cloud thread asks the Mac for the image. |
 | `triage-issue` | Checks an issue against the code and drafts the reply; publishes nothing on its own. |
+| `close-finished-threads` | In a claude.ai project thread, always on: resolves the thread when nothing is pending; otherwise the title says what is missing and from whom. |
 
 Agents: `reviewer` (read only, for a risky change) and `executor` (writes the code of an already closed plan). Details and Codex: [`plugins/toolkit/README.md`](plugins/toolkit/README.md).
 
