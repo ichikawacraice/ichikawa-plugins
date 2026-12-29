@@ -15,6 +15,7 @@ const REPORT_ONLY = [
   'plugins/design-wicomm/skills/accessibility/SKILL.md', // read-only accessibility audit
   'plugins/design-wicomm/skills/ui-critique/SKILL.md', // runs inside ui-critic; saves nothing
   'plugins/toolkit/agents/reviewer.md', // read-only review
+  'plugins/toolkit/skills/close-finished-threads/SKILL.md', // renames and resolves a thread; no file
   'plugins/security/agents/mapper.md', // read-only surface map
   'plugins/security/agents/reviewer.md', // read-only findings
   'plugins/security/agents/variants.md', // read-only variant hunt
