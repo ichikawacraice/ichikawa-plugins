@@ -5,7 +5,7 @@ Our process skills and two agents. No hooks and no `bin/`, so it behaves the sam
 - Skills (`skills/`): `delivery-flow`, `lean-tests`, `ui-tests`, `safe-migrations`, `click-audit`, `performance`, `technical-seo`, `google-cloud`, `codex-images` (needs the user's machine, where Codex is signed in), `triage-issue`, `close-finished-threads`.
 - Agents (`agents/`): `reviewer` (read only, for a risky change, separate from whoever wrote it) and `executor` (one well-defined task from a plan).
 
-`close-finished-threads` is a standing rule, not a task: a plugin without hooks can only reach every session through the skill list, so the whole rule is in its `description` (and its gist in the name, which stays listed even when Claude Code drops descriptions to save context). Keep it there when editing.
+`close-finished-threads` is a standing rule, not a task: a plugin without hooks can only reach every session through the skill list, so the whole rule is in its `description` (and its gist in the name, which stays listed even when Claude Code drops descriptions to save context). Keep it there when editing, with both halves (resolve, or say in the title) in the first 145 characters: the Claude app can cut the rest.
 
 Install, update and the cloud setup: the [root README](../../README.md#install-and-update).
 
