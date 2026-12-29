@@ -20,7 +20,7 @@
     {
       "name": "toolkit",
       "source": "./plugins/toolkit",
-      "description": "Our process skills (lean-tests, ui-tests, safe-migrations, click-audit, performance, technical-seo, delivery-flow, google-cloud, codex-images, triage-issue) and the reviewer and executor agents. No hooks."
+      "description": "Our process skills (lean-tests, ui-tests, safe-migrations, click-audit, performance, technical-seo, delivery-flow, google-cloud, codex-images, triage-issue, close-finished-threads) and the reviewer and executor agents. No hooks."
     },
     {
       "name": "skill-packs",

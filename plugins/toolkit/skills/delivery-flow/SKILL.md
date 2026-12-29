@@ -54,7 +54,7 @@ git merge --ff-only origin/$TRUNK
    - Trunk `develop`: with step 1 green, repeat the step 2 check and merge exactly the commit you tested: `gh pr merge <N> --squash --delete-branch --match-head-commit <sha>` (with `--auto` if the project requires green CI). With `gh api`: `gh api -X PUT repos/<owner>/<repo>/pulls/<N>/merge -f merge_method=squash -f sha=<sha>`. If the project or the user keeps merges for someone else, leave the PR open and hand over the link and what's missing.
    - Trunk `main`: the merge is a deploy, so **only with the user's explicit ok**. Say what goes into production, what happens if it isn't integrated now (the PR stays open, nothing changes live) and your recommendation.
    - Never a local squash followed by a direct push to the trunk.
-5. **Clean up.** After the merge: `git switch $TRUNK && git pull --ff-only` and `git branch -D <branch>` if the local one is left over (the squash makes `-d` refuse). A PR waiting for review or CI: keep the branch.
+5. **Clean up.** After the merge: `git switch $TRUNK && git pull --ff-only` and `git branch -D <branch>` if the local one is left over (the squash makes `-d` refuse). A PR waiting for review or CI: keep the branch. In a claude.ai project thread, finish with `toolkit:close-finished-threads`: resolve it, or say in the title what is still missing.
 
 ## Release (develop → main)
 
