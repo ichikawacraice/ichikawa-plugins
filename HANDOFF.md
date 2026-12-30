@@ -8,7 +8,7 @@ This branch shares no history with the trunk and never gets a PR or a merge.
 1. Read this file. The repository is public, so `PROJECT.md` (instructions, preferences, schedule), the memory and the environment are in the user's local handoff folder, on their machine. Ask for access to it, or for the files as attachments. Don't open `variables.env` if there is one.
 2. Compare with the repository: `develop` and `main` at `b8bbc5b`. Newer commits win over this file.
 3. Check what this account already has, then rebuild what is missing: project instructions, environment, memory, plugins, connectors. Recreate the environment identical to `ENVIRONMENT.md`; what the tools can't write, the user does on the screen, never in the chat.
-4. Don't create the schedule in `PROJECT.md` until the user decides which account keeps it: it is still on in the old one, and two copies would run twice.
+4. Create the schedule in `PROJECT.md`, after the memory is written: it is already paused in the old account, and the user chose to move it here.
 5. Resume the open work below, one thread per item.
 6. Tell the user, in Portuguese, what is ready, what only they can do, and what comes first.
 
