@@ -52,7 +52,7 @@ With the `toolkit` plugin installed, `toolkit:project-handoff` has the full step
 1. Connect GitHub (https://claude.ai/connect-github) with access to <repositories>.
 2. Create the project "<name>" and attach <repositories>.
 3. <plugins to enable at https://claude.ai/customize/plugins, connectors to sign in to>
-4. Fill in `variables.env` in the local handoff folder and paste it into the environment's settings.
+4. Paste `variables.env`, from the local handoff folder, into the environment's settings. Still empty there: <names, and where each value is found>.
 
 ## Project instructions                          (always, word for word)
 
@@ -83,10 +83,10 @@ One file per memory document, same name and content, including the index. In a p
 # Environment: <name>
 
 Network: <open, or every allowed host>. Repositories: <list>.
-The script is in `setup.sh`; the variables to fill in, in `variables.env`.
+The script is in `setup.sh`; the variables, filled in, in `variables.env`.
 
 | Variable or network secret | Host and header (network secret) | What it is for | Where the value is found |
 |---|---|---|---|
 ```
 
-`variables.env` has one `NAME=` per line, with no value, and `setup.sh` is the script exactly as saved. No variable: write that in `ENVIRONMENT.md` and skip `variables.env`.
+`variables.env` starts with one `NAME=` per line and is filled in by `scripts/fill-env.mjs`; `ENVIRONMENT.md` never has a value. `setup.sh` is the script exactly as saved. No variable: write that in `ENVIRONMENT.md` and skip `variables.env`.
