@@ -33,12 +33,21 @@ Conversations, memory, project instructions, environments and schedules belong t
 | File | Content |
 |---|---|
 | `ENVIRONMENT.md` | Environment name, network, what each variable and network secret is for and where its value is found |
-| `variables.env` | `NAME=` per variable, for the user to fill in and paste into the environment's settings |
+| `variables.env` | The variables, already filled in, for the user to paste into the environment's settings |
 | `setup.sh` | The environment's setup script, whole |
 | `PROJECT.md`, `memory/` | Only when the repository is public |
 
-- **Values are the user's.** The tools return only names. Never ask for a value in the chat, never read the values in `variables.env` and never overwrite it: list only the names (`cut -d= -f1 variables.env`), add the missing ones at the end, and say which are no longer used.
-- **From a cloud thread,** write there through the access to the user's machine. Machine out of reach: deliver the files as attachments and say in which folder to put them.
+- **`variables.env` goes out filled in.** The user doesn't copy by hand what the agent can already reach. Write one `NAME=` per variable and fill it with the script, which prints names and sources, never values:
+  ```bash
+  node <this skill's folder>/scripts/fill-env.mjs <variables.env> <the project's .env files>   # on the machine
+  node <this skill's folder>/scripts/fill-env.mjs <variables.env> --from-env                   # in a session that has them
+  ```
+  - **Which file:** the ones for the same environment the cloud session uses, usually development or test. A production file only when `ENVIRONMENT.md` says that environment uses production.
+  - **`conflict`:** the sources disagree. Find in the project's docs which one the environment uses and run again with that file alone; still in doubt, leave it empty and ask.
+  - **`missing`:** tell the user the name and where the value is found. Never ask for it in the chat.
+  - **Only in the cloud session:** fill a copy there, send it to the machine through the project's folder and delete that copy right after.
+- **A value never leaves that file:** not to the chat, a commit, a log, the memory or an attachment. Don't print the file; to list the names, `cut -d= -f1`. What the user typed is never overwritten: add missing names at the end, and say which are no longer used.
+- **From a cloud thread,** write there through the access to the user's machine. Machine out of reach: deliver the files as attachments, with `variables.env` still empty, and say in which folder to put them.
 - **It changes little.** On later handoffs, touch it only when the environment changed.
 
 Templates of the files: [references/templates.md](references/templates.md).
