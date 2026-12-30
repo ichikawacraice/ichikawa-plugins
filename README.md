@@ -51,7 +51,7 @@ The kit adds what Claude doesn't bring: our delivery flow, test strategy, safe m
 | `codex-images` | Generates art and images with Codex on your Mac, on the ChatGPT plan: prompt with an approved reference, small batches, review. Mac only; a cloud thread asks the Mac for the image. |
 | `triage-issue` | Checks an issue against the code and drafts the reply; publishes nothing on its own. |
 | `close-finished-threads` | In a claude.ai project thread, always on: resolves the thread when nothing is pending; otherwise the title says what is missing and from whom. |
-| `project-handoff` | Leaving for another claude.ai account and coming back: saves the state of the project and its threads to the `handoff` branch, and rebuilds the project from it. |
+| `handoff` | Leaving for another claude.ai account and coming back: saves the state of the project and its threads to the `handoff` branch, and rebuilds the project from it. |
 
 Agents: `reviewer` (read only, for a risky change) and `executor` (writes the code of an already closed plan). Details and Codex: [`plugins/toolkit/README.md`](plugins/toolkit/README.md).
 
@@ -177,10 +177,10 @@ Tests, typecheck and build run in the container. A thread opened through Remote 
 
 ### Continuing in another account
 
-A project doesn't move between claude.ai accounts, so `toolkit:project-handoff` carries it through the repository, on a `handoff` branch that never merges:
+A project doesn't move between claude.ai accounts, so `toolkit:handoff` carries it through the repository, on a `handoff` branch that never merges:
 
-1. **Leaving:** in the project's main chat, ask for "handoff de saída". You get a prompt to copy.
-2. **Arriving:** in the other account, connect GitHub, create a project with the same repository and paste the prompt. Claude rebuilds the rest and lists what only you can do.
+1. **Leaving:** in the project's main chat, type `/toolkit:handoff saida`, or just ask for "handoff de saída". You get a prompt to copy.
+2. **Arriving:** in the other account, connect GitHub, create a project with the same repository and paste the prompt (with the kit already installed there, `/toolkit:handoff entrada <owner>/<repo>` does the same). Claude rebuilds the rest and lists what only you can do.
 
 The cloud environment (name, repositories, network, setup script, variables) is copied too, and recreated identical, but it never goes to the branch: it stays in `~/Developer/handoff/<repo>/` on your machine, with the variables already filled in. What is left for you: approve the environment, paste the variables file once if it holds a secret, and add the network secrets, which nobody can read again after saving. In a public repository, the project's instructions and memory stay there too.
 

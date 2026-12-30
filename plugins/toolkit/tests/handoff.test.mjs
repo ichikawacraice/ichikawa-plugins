@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { findSecrets, problems, publish, repoIsPublic } from '../skills/project-handoff/scripts/publish.mjs';
+import { findSecrets, problems, publish, repoIsPublic } from '../skills/handoff/scripts/publish.mjs';
 
 const ID = ['-c', 'user.name=t', '-c', 'user.email=t@example.com'];
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -86,8 +86,8 @@ test('refuses secrets and stray files, without printing the value', (t) => {
 });
 
 test('the template carries the entry steps, for an account that does not have the kit yet', () => {
-  const templates = readFileSync(join(import.meta.dirname, '../skills/project-handoff/references/templates.md'), 'utf8');
-  const skill = readFileSync(join(import.meta.dirname, '../skills/project-handoff/SKILL.md'), 'utf8');
+  const templates = readFileSync(join(import.meta.dirname, '../skills/handoff/references/templates.md'), 'utf8');
+  const skill = readFileSync(join(import.meta.dirname, '../skills/handoff/SKILL.md'), 'utf8');
   assert.match(skill, /siga a seção "Entering"/);
   assert.match(templates, /^## Entering/m);
 });

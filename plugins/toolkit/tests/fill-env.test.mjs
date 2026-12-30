@@ -4,9 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fill, format, parseEnv } from '../skills/project-handoff/scripts/fill-env.mjs';
+import { fill, format, parseEnv } from '../skills/handoff/scripts/fill-env.mjs';
 
-const SCRIPT = join(import.meta.dirname, '../skills/project-handoff/scripts/fill-env.mjs');
+const SCRIPT = join(import.meta.dirname, '../skills/handoff/scripts/fill-env.mjs');
 const source = (label, text) => ({ label, entries: parseEnv(text) });
 const values = (text) => Object.fromEntries(parseEnv(text).map((e) => [e.name, e.value]));
 
