@@ -51,6 +51,7 @@ The kit adds what Claude doesn't bring: our delivery flow, test strategy, safe m
 | `codex-images` | Generates art and images with Codex on your Mac, on the ChatGPT plan: prompt with an approved reference, small batches, review. Mac only; a cloud thread asks the Mac for the image. |
 | `triage-issue` | Checks an issue against the code and drafts the reply; publishes nothing on its own. |
 | `close-finished-threads` | In a claude.ai project thread, always on: resolves the thread when nothing is pending; otherwise the title says what is missing and from whom. |
+| `project-handoff` | Leaving for another claude.ai account and coming back: saves the state of the project and its threads to the `handoff` branch, and rebuilds the project from it. |
 
 Agents: `reviewer` (read only, for a risky change) and `executor` (writes the code of an already closed plan). Details and Codex: [`plugins/toolkit/README.md`](plugins/toolkit/README.md).
 
@@ -173,6 +174,15 @@ A thread runs in a cloud container, not on your machine, so it doesn't read `~/.
 - **what is in the repository:** `CLAUDE.md` and `.claude/` skills, agents and commands. Hooks, permissions and environment variables of `.claude/settings.json`, and `.mcp.json`, don't apply there.
 
 Tests, typecheck and build run in the container. A thread opened through Remote Control is the exception: it runs on your machine.
+
+### Continuing in another account
+
+A project doesn't move between claude.ai accounts, so `toolkit:project-handoff` carries it through the repository, on a `handoff` branch that never merges:
+
+1. **Leaving:** in the project's main chat, ask for "handoff de saída". You get a prompt to copy.
+2. **Arriving:** in the other account, connect GitHub, create a project with the same repository and paste the prompt. Claude rebuilds the rest and lists what only you can do.
+
+Environment variables and setup scripts never go to the branch: they stay in `~/Developer/handoff/<repo>/` on your machine, and you fill in the values. In a public repository, the project's instructions and memory stay there too.
 
 ---
 
