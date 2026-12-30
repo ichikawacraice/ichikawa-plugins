@@ -182,7 +182,7 @@ A project doesn't move between claude.ai accounts, so `toolkit:project-handoff` 
 1. **Leaving:** in the project's main chat, ask for "handoff de saída". You get a prompt to copy.
 2. **Arriving:** in the other account, connect GitHub, create a project with the same repository and paste the prompt. Claude rebuilds the rest and lists what only you can do.
 
-Environment variables and setup scripts never go to the branch: they stay in `~/Developer/handoff/<repo>/` on your machine, already filled in from the cloud session or the project's own `.env` files, ready to paste. In a public repository, the project's instructions and memory stay there too.
+The cloud environment (name, repositories, network, setup script, variables) is copied too, and recreated identical, but it never goes to the branch: it stays in `~/Developer/handoff/<repo>/` on your machine, with the variables already filled in. What is left for you: approve the environment, paste the variables file once if it holds a secret, and add the network secrets, which nobody can read again after saving. In a public repository, the project's instructions and memory stay there too.
 
 ---
 
