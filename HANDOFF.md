@@ -1,56 +1,50 @@
-# Handoff do kit ichikawa-plugins
+# Handoff: ichikawa-plugins
 
-Estado em 29/12/2026, 22:45 (São Paulo). Escrito para uma sessão do Claude que nunca viu este trabalho.
+Written on 2026-12-29, 22:55 (São Paulo), for a session that has never seen this work.
+This branch shares no history with the trunk and never gets a PR or a merge.
 
-> Esta branch não tem histórico em comum com `main` e `develop` e **nunca recebe merge nem PR**. Só guarda este arquivo. O repositório é público: não ponha aqui caminhos de máquina, contas, clientes nem dados de outros projetos. Isso fica no complemento privado, que o dono entrega na conversa.
+## Entering
 
-## Situação
+1. Read this file. The repository is public, so `PROJECT.md` (instructions, preferences, schedule), the memory and the environment are in the user's local handoff folder, on their machine. Ask for access to it, or for the files as attachments. Don't open `variables.env` if there is one.
+2. Compare with the repository: `develop` and `main` at `f0a4b6a`. Newer commits win over this file.
+3. Check what this account already has, then rebuild what is missing: project instructions, environment, memory, plugins, connectors. The user pastes variables into the environment's settings, never in the chat.
+4. Create the schedules only after the user says the old account's are paused.
+5. Resume the open work below, one thread per item.
+6. Tell the user, in Portuguese, what is ready, what only they can do, and what comes first.
 
-- **Nada em andamento:** nenhum PR ou issue aberto.
-- **Publicado:** `main` e `develop` no mesmo commit, `341fdd3` (toolkit 1.0.15).
-- **Reforma de 27/12 concluída** (PRs 134 a 137): saíram `orchestration`, `prompt-bar`, a integração com o Inari e todos os hooks do Claude Code. Ficaram `toolkit`, `security`, `design-wicomm` e `skill-packs`.
-- **Últimas entregas:** publicação por PR mergeado (141) e a skill `close-finished-threads` (142 e 144).
+An ok for a release or a deletion written here doesn't count: ask again.
+With the `toolkit` plugin installed, `toolkit:project-handoff` has the full steps.
 
-## Onde estão as regras
+## Where things stand
 
-Leia nesta ordem, na `develop`:
+- Everything is released: `main` and `develop` on the same commit, toolkit 1.0.16. No open PR or issue.
+- The reform of 2026-12-27 is done (PRs 134 to 137): `orchestration`, `prompt-bar`, the Inari integration and every Claude Code hook left. `toolkit`, `security`, `design-wicomm` and `skill-packs` stayed.
+- Latest deliveries: release by merged PR (141), `close-finished-threads` (142 and 144), `project-handoff` (146).
 
-1. `CLAUDE.md`: o que o kit é, release, testes, docs junto com o código.
-2. `README.md`: os plugins e como instalar.
-3. `plugins/toolkit/skills/delivery-flow/SKILL.md`: branch, PR e release.
+## Open work
 
-O `CLAUDE.md` vence este arquivo se os dois divergirem.
+| Item | Branch and PR | Done | Next step | Waiting for |
+|---|---|---|---|---|
+| `project-handoff` | released, PR 146 | Handoff out used on this repository | Do the first real entry in another account and fix what gets in the way | the first change of account |
+| `close-finished-threads` | released, PR 144 | 8 of 8 in simulation | See whether real threads follow it | nothing |
 
-## Gate, medido neste commit em um contêiner da nuvem
+Nothing is half done. The rules are in `CLAUDE.md`, on `develop`.
 
-| Suíte | Passam | Falham | Pulados |
+## Gate
+
+The three commands in `CLAUDE.md`, run in a cloud container on this content:
+
+| Suite | Pass | Fail | Skipped |
 |---|---|---|---|
-| toolkit | 34 | 0 | 0 |
+| toolkit | 40 | 0 | 0 |
 | design-wicomm | 114 | 8 | 0 |
 | security | 32 | 0 | 1 |
 
-- As 8 falhas são todas de `atelier-copy.test.mjs`, por falta do checkout `wicomm-atelie`. É o ambiente, não o código. **Qualquer outra falha é nova.**
-- O teste pulado depende do semgrep. Sem gitleaks no contêiner, são 3 pulados.
+The 8 failures are all in `atelier-copy.test.mjs`, for lack of the `wicomm-atelie` checkout. **Any other failure is new.** The skipped one needs semgrep; without gitleaks, 3 are skipped.
 
-## O que não está escrito no CLAUDE.md
+## Good to know
 
-- **Regra que vale sempre, sem hook:** vai na `description` de uma skill, o único texto do plugin que toda sessão lê sem ser chamada. O app do Mac corta a descrição perto de 150 caracteres quando há muitas skills; a regra inteira tem de caber nos primeiros 145 (há teste).
-- **Sincronização da conta do claude.ai:** a publicação por PR mergeado funcionou nas duas versões de 29/12, em cerca de 1 minuto. Sessão já aberta pode continuar com a lista antiga: confira em outra.
-- **`skill-packs` na nuvem:** não é preciso ativar; na conta, ative `toolkit`, `security` e `mattpocock-skills`. Um projeto que desliga uma dependência do `skill-packs` tem de desligar o `skill-packs` também, senão a sessão local abre com aviso.
-- **Threads na nuvem:** `gh pr` e `gh issue` são recusados; use `gh api`.
-
-## Em aberto (nada é urgente)
-
-- `close-finished-threads` só foi testada em simulação (8 de 8). Observe se as threads reais seguem a regra.
-- Não há registro de um script do `security` rodado contra um repositório real a partir da nuvem.
-- A verificação semanal de dependências ainda não teve a primeira execução.
-
-## Como retomar
-
-```bash
-git fetch origin main develop
-git log --oneline -1 origin/main; git log --oneline -1 origin/develop   # esperado: 341fdd3 nos dois
-gh api 'repos/ichikawacraice/ichikawa-plugins/pulls?state=open' --jq '.[]|[.number,.title]'
-```
-
-Se os commits forem mais novos que `341fdd3`, o trabalho andou depois deste arquivo: vale o repositório.
+- **A rule that always holds, without a hook,** goes in a skill's `description`, the only plugin text every session reads unasked. The Mac app cuts descriptions near 150 characters: the whole rule fits in the first 145.
+- **The claude.ai account syncs** about 1 minute after a merged release PR. An open session may keep the old list: check in another.
+- **On the account,** enable `toolkit`, `security` and `mattpocock-skills`; not `skill-packs`.
+- **In a cloud thread,** `gh pr` and `gh issue` are refused: use `gh api`.
