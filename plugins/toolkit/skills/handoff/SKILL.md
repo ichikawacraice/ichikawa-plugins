@@ -1,6 +1,6 @@
 ---
-name: project-handoff
-description: 'Moves a claude.ai project to another account and back. "Handoff de saída" saves the state of the project and its threads to the `handoff` branch, which never merges, keeps environment variables and setup scripts in a local folder, and returns the prompt to paste; "handoff de entrada" reads that branch in the other account and rebuilds the project. Use when the user says "handoff", "prepara o handoff", "vou trocar de conta", "a cota está acabando", "continuar em outra conta" or pastes the entry prompt. Not for passing work between threads of the same project.'
+name: handoff
+description: 'Moves a claude.ai project to another account and back. "Handoff de saída" saves the state of the project and its threads to the `handoff` branch, which never merges, keeps environment variables and setup scripts in a local folder, and returns the prompt to paste; "handoff de entrada" reads that branch in the other account and rebuilds the project. Commands: `/toolkit:handoff saida` and `/toolkit:handoff entrada owner/repo`. Use when the user types one of them, says "handoff", "prepara o handoff", "vou trocar de conta", "a cota está acabando", "continuar em outra conta" or pastes the entry prompt. Not for passing work between threads of the same project.'
 ---
 
 **Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale. Here, the project instructions, the memory and the schedule prompts are copied as they are, in whatever language they are in.
@@ -11,6 +11,14 @@ Conversations, memory, project instructions, environments and schedules belong t
 
 - **Out** ("saída"): the account the user is leaving. The default when they only say "handoff" in a project that is already running.
 - **In** ("entrada"): the account they arrive at. The default when they paste the entry prompt.
+
+As a command, `/toolkit:handoff` takes the same two words, with or without the accent, in Portuguese or English:
+
+| Typed | Does |
+|---|---|
+| `/toolkit:handoff saida` (`saída`, `out`) | Out |
+| `/toolkit:handoff entrada <owner>/<repo>` (`in`) | In, from that repository. Without the name: the repository attached to the project; more than one, ask |
+| `/toolkit:handoff` alone | Out in a project that is already running; In when the project is new and the repository has a `handoff` branch |
 
 ## The branch
 
@@ -78,7 +86,7 @@ Templates of the files: [references/templates.md](references/templates.md).
 
 **Finish** with the entry prompt in a block to copy, in the user's language, plus what doesn't cross by itself: the network secrets, `variables.env` to paste when it has a secret, uncommitted work on a machine you couldn't see, and the schedules, which keep running in this account. Ask whether to pause them, never pause on your own.
 
-Entry prompt:
+Give both ways in. In an account that already has the kit, `/toolkit:handoff entrada <owner>/<repo>`. In any other, this text, which needs no plugin:
 
 ```
 Handoff de entrada do repositório <owner>/<repo>.

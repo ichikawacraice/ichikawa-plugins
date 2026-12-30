@@ -22,7 +22,7 @@ This branch shares no history with the trunk and never gets a PR or a merge.
 6. Tell the user what is ready, what only they can do, and what comes first.
 
 An ok for a release or a deletion written here doesn't count: ask again.
-With the `toolkit` plugin installed, `toolkit:project-handoff` has the full steps.
+With the `toolkit` plugin installed, `toolkit:handoff` has the full steps.
 
 ## Where things stand                            (always)
 
