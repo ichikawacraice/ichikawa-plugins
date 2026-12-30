@@ -1,12 +1,12 @@
 # Handoff: ichikawa-plugins
 
-Written on 2026-12-29, 22:55 (São Paulo), for a session that has never seen this work.
+Written on 2026-12-30, 09:15 (São Paulo), for a session that has never seen this work.
 This branch shares no history with the trunk and never gets a PR or a merge.
 
 ## Entering
 
 1. Read this file. The repository is public, so `PROJECT.md` (instructions, preferences, schedule), the memory and the environment are in the user's local handoff folder, on their machine. Ask for access to it, or for the files as attachments. Don't open `variables.env` if there is one.
-2. Compare with the repository: `develop` and `main` at `f0a4b6a`. Newer commits win over this file.
+2. Compare with the repository: `develop` and `main` at `f3cb693`. Newer commits win over this file.
 3. Check what this account already has, then rebuild what is missing: project instructions, environment, memory, plugins, connectors. The user pastes variables into the environment's settings, never in the chat.
 4. Create the schedules only after the user says the old account's are paused.
 5. Resume the open work below, one thread per item.
@@ -17,15 +17,15 @@ With the `toolkit` plugin installed, `toolkit:project-handoff` has the full step
 
 ## Where things stand
 
-- Everything is released: `main` and `develop` on the same commit, toolkit 1.0.16. No open PR or issue.
+- Everything is released: `main` and `develop` on the same commit, toolkit 1.0.18. No open PR or issue.
 - The reform of 2026-12-27 is done (PRs 134 to 137): `orchestration`, `prompt-bar`, the Inari integration and every Claude Code hook left. `toolkit`, `security`, `design-wicomm` and `skill-packs` stayed.
-- Latest deliveries: release by merged PR (141), `close-finished-threads` (142 and 144), `project-handoff` (146).
+- Latest deliveries: release by merged PR (141), `close-finished-threads` (142 and 144), `project-handoff` (146, 148 and 150).
 
 ## Open work
 
 | Item | Branch and PR | Done | Next step | Waiting for |
 |---|---|---|---|---|
-| `project-handoff` | released, PR 146 | Handoff out used on this repository | Do the first real entry in another account and fix what gets in the way | the first change of account |
+| `project-handoff` | released, PRs 146, 148 and 150 | Handoff out used on this repository | Do the first real entry in another account and fix what gets in the way | the first change of account |
 | `close-finished-threads` | released, PR 144 | 8 of 8 in simulation | See whether real threads follow it | nothing |
 
 Nothing is half done. The rules are in `CLAUDE.md`, on `develop`.
@@ -36,7 +36,7 @@ The three commands in `CLAUDE.md`, run in a cloud container on this content:
 
 | Suite | Pass | Fail | Skipped |
 |---|---|---|---|
-| toolkit | 40 | 0 | 0 |
+| toolkit | 45 | 0 | 0 |
 | design-wicomm | 114 | 8 | 0 |
 | security | 32 | 0 | 1 |
 
