@@ -30,7 +30,7 @@ test('reads multi-line, hash and unclosed-quote values without swallowing the ne
 });
 
 test('a value from the session survives being written and read again', () => {
-  for (const v of ['plain', 'a b', "it's", 'l1\nl2', '{"a":"b\\\\n"}', 'p#w', '$HOME', 'back\\slash\'n']) {
+  for (const v of ['plain', 'a b', "it's", 'l1\nl2', '{"a":"b\\\\n"}', 'p#w', '$HOME', 'back\\slash\'n', "it's\ntwo lines", 'q"\'\n\\n']) {
     assert.equal(values(`A=${format(v)}`).A, v);
   }
 });

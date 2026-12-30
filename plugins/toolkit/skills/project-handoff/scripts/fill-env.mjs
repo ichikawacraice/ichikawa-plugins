@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const ENTRY = /^\s*(?:export\s+)?([A-Za-z_]\w*)\s*=[ \t]*(.*)$/;
 
-/** Entries of a .env text: name, value as read, value as written, and the lines it takes. */
+/** Entries of a .env text: name, value and the line where it starts. */
 export function parseEnv(text) {
   const lines = text.split(/\r?\n/);
   const entries = [];
@@ -32,31 +32,31 @@ export function parseEnv(text) {
       }
       if (end < 0) { // the quote never closes: an ordinary character of a one-line value
         i = start;
-        raw = m[2].trim();
-        value = raw;
+        value = m[2].trim();
       } else {
         raw = raw.slice(0, end + 1);
         value = raw.slice(1, -1);
         if (quote === '"') value = value.replace(/\\([nr"\\])/g, (_, c) => ({ n: '\n', r: '\r' })[c] ?? c);
       }
     } else {
-      raw = raw.replace(/(^|\s)#.*$/, '').trim();
-      value = raw;
+      value = raw.replace(/(^|\s)#.*$/, '').trim();
     }
-    entries.push({ name: m[1], value, raw, start, end: i });
+    entries.push({ name: m[1], value, start });
   }
   return entries;
 }
 
+/** Written the way the environment's screen reads it: real line breaks inside quotes, escapes only as a last resort. */
 export function format(value) {
   if (/^[\w.:/@%+=,~?&-]*$/.test(value)) return value;
-  if (!/['\n\r]/.test(value)) return `'${value}'`;
+  if (!value.includes("'")) return `'${value}'`;
+  if (!/["\\]/.test(value)) return `"${value}"`;
   return `"${value.replace(/["\\]/g, '\\$&').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}"`;
 }
 
 /**
  * Fills only what is empty. A name with different values in the sources stays empty: choosing is a decision.
- * sources: [{ label, entries: [{ name, value, raw? }] }]
+ * sources: [{ label, entries: [{ name, value }] }]
  */
 export function fill(target, sources) {
   const lines = target.split('\n');
@@ -70,7 +70,7 @@ export function fill(target, sources) {
     if (!found.length) report.missing.push({ name });
     else if (new Set(found.map((f) => f.value)).size > 1) report.conflict.push({ name, from: found.map((f) => f.label) });
     else {
-      lines[start] = `${name}=${found[0].raw ?? format(found[0].value)}`;
+      lines[start] = `${name}=${format(found[0].value)}`;
       report.filled.push({ name, from: [found[0].label] });
     }
   }
