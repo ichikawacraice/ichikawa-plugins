@@ -12,6 +12,7 @@ Helper skills that work the same on the machine and in a claude.ai thread (the o
 - **No top-level `bin/`** in a plugin: claude.ai refuses it (`claude plugin validate plugins/<plugin>` warns).
 - **Everything runs on Linux.** What only serves the Mac says so.
 - **A new pack** in `skill-packs` comes in with its benefit stated in the PR.
+- **A command or skill that takes options** puts them in `argument-hint` and, in the same words, at the start of its `description`: the desktop app may show only the description (the guard is in `plugins/toolkit/tests/command-options.test.mjs`).
 - **Every PR says what changes for Izanagi, DrWise and Squadmind,** the projects that can't break.
 
 ## Release after every PR

@@ -34,6 +34,8 @@ The kit adds what Claude doesn't bring: our delivery flow, test strategy, safe m
 | [`security`](#security) | Security review of a diff, a repository or a published store | comes with `skill-packs` |
 | [`design-wicomm`](#design-wicomm) | Design system for **Wicomm-internal** React apps | only in the internal projects |
 
+A command that takes options shows them in the `/` menu, at the start of its description: `[saida|entrada owner/repo]` for `/toolkit:handoff`. `|` separates alternatives; `[ ]` is not typed.
+
 ---
 
 <a id="toolkit"></a>
@@ -51,7 +53,7 @@ The kit adds what Claude doesn't bring: our delivery flow, test strategy, safe m
 | `codex-images` | Generates art and images with Codex on your Mac, on the ChatGPT plan: prompt with an approved reference, small batches, review. Mac only; a cloud thread asks the Mac for the image. |
 | `triage-issue` | Checks an issue against the code and drafts the reply; publishes nothing on its own. |
 | `close-finished-threads` | In a claude.ai project thread, always on: resolves the thread when nothing is pending; otherwise the title says what is missing and from whom, and a pending approval becomes a question in the project chat. |
-| `handoff` | Leaving for another claude.ai account and coming back: saves the state of the project and its threads to the `handoff` branch, and rebuilds the project from it. |
+| `handoff` (`saida`, `entrada owner/repo`) | Leaving for another claude.ai account and coming back: saves the state of the project and its threads to the `handoff` branch, and rebuilds the project from it. |
 
 Agents: `reviewer` (read only, for a risky change) and `executor` (writes the code of an already closed plan). Details and Codex: [`plugins/toolkit/README.md`](plugins/toolkit/README.md).
 

@@ -1,6 +1,6 @@
 ---
-description: Security scan of the published store — keys and API URLs in the JS sent to the browser, and whether those APIs answer without login (GET and OPTIONS only).
-argument-hint: "<store url, e.g. https://test-store.com.br>"
+description: '[store url, e.g. https://test-store.com.br] Security scan of the published store — keys and API URLs in the JS sent to the browser, and whether those APIs answer without login (GET and OPTIONS only).'
+argument-hint: "[store url, e.g. https://test-store.com.br]"
 ---
 
 **Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
