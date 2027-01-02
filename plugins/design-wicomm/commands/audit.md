@@ -1,5 +1,5 @@
 ---
-description: Audits an existing React app against the base, read only, and records the drift numbers, the anatomy, the component map and the per-screen scores.
+description: '[project root] [front folder] Audits an existing React app against the base, read only, and records the drift numbers, the anatomy, the component map and the per-screen scores.'
 argument-hint: "[project root] [front folder]"
 ---
 

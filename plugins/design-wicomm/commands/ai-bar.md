@@ -1,6 +1,6 @@
 ---
-description: Installs the Wicomm AI bar (the Wicomm Station frame) in a Next app of the family, from the registry, the same in every app (ANATOMY, CASCO-05).
-argument-hint: "[this app's id: artemis, empiria, izanagi, octo, prometheus, talos]"
+description: '[artemis|empiria|izanagi|octo|prometheus|talos] Installs the Wicomm AI bar (the Wicomm Station frame) in a Next app of the family, from the registry, the same in every app (ANATOMY, CASCO-05).'
+argument-hint: "[artemis|empiria|izanagi|octo|prometheus|talos]"
 ---
 
 **Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.

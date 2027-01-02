@@ -1,5 +1,5 @@
 ---
-description: Starts a new Wicomm React app inside the design system (stamped base, configuration, first screen by the designer and the critic).
+description: '[front folder] Starts a new Wicomm React app inside the design system (stamped base, configuration, first screen by the designer and the critic).'
 argument-hint: "[front folder]"
 ---
 
