@@ -1,5 +1,5 @@
 ---
-description: Security review of your PR before you open it — secrets, model-free house rules and an AI read at the light, medium (default) or deep level.
+description: '[light|medium|deep] [base, e.g. origin/main] Security review of your PR before you open it — secrets, model-free house rules and an AI read at the light, medium (default) or deep level.'
 argument-hint: "[light|medium|deep] [base, e.g. origin/main]"
 ---
 

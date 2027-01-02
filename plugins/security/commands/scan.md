@@ -1,6 +1,6 @@
 ---
-description: Security scan of the whole repository or of what changed (since the last scan, a date or N commits), at the light, medium (default) or deep level, with a report in tables.
-argument-hint: "[light|medium|deep] [--since last|YYYY-MM-DD|<sha>] [--commits N]"
+description: '[light|medium|deep] [--since last|YYYY-MM-DD|sha] [--commits N] Security scan of the whole repository or of what changed (since the last scan, a date or N commits), at the light, medium (default) or deep level, with a report in tables.'
+argument-hint: "[light|medium|deep] [--since last|YYYY-MM-DD|sha] [--commits N]"
 ---
 
 **Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.

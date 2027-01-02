@@ -1,5 +1,5 @@
 ---
-description: Builds, from the audit, the plan to standardize on the base in slices (entry into the system, Tailwind v4, tokens with a bridge, primitives, shell, screens, removing the bridge).
+description: '[audit path] Builds, from the audit, the plan to standardize on the base in slices (entry into the system, Tailwind v4, tokens with a bridge, primitives, shell, screens, removing the bridge).'
 argument-hint: "[audit path]"
 ---
 

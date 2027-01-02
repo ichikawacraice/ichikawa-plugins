@@ -1,6 +1,7 @@
 ---
 name: triage-issue
-description: Triage of a GitHub issue or ticket, checking the report against the code — does the bug exist? already fixed? duplicate? missing information? — with severity, decision and a draft reply; nothing is published without being asked. Use when the operator passes an issue's number or link and asks "review this ticket", "is this really a bug?", "triage this issue", "was this already fixed?". For a pull request, review it with the toolkit:reviewer agent instead.
+description: '[issue number or link] Triage of a GitHub issue or ticket, checking the report against the code — does the bug exist? already fixed? duplicate? missing information? — with severity, decision and a draft reply; nothing is published without being asked. Use when the operator passes an issue''s number or link and asks "review this ticket", "is this really a bug?", "triage this issue", "was this already fixed?". For a pull request, review it with the toolkit:reviewer agent instead.'
+argument-hint: "[issue number or link]"
 ---
 
 **Language.** Write every artifact in English: code, identifiers, comments, file and folder names, docs, specs, plans and ADRs. Talk to the user, and write commit messages and PR text, in the language the user's own instructions ask for; with none, match the user's language. Product copy that end users read (UI text, emails) follows the product's locale.
